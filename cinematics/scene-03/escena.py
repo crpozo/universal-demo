@@ -61,21 +61,42 @@ def lente():
     o = pon(torno(redondear([(0, 0), (.0085, 0), (.0085, L + .004), (0, L + .004)], .001), neg, 48, nombre='vastago'), (base[0], base[1], .012)); o.rotation_euler = vv.to_track_quat('Z', 'Y').to_euler()
 
 def maqueta(p, giro):
-    """Maqueta de estudio de un espacio: niveles, escalera, columnas y arcos en yeso blanco."""
-    m = mat('yeso', (.74, .735, .72), .82, var=.05, grano=.12, esc_grano=900); g = bpy.data.objects.new('maqueta', None); bpy.context.scene.collection.objects.link(g); g.location = (*p, 0); g.rotation_euler = (0, 0, math.radians(giro))
-    def b(x, y, z, w, d, h): pon(caja(w, d, h, m, .0009, 2, 'maqueta'), (x, y, z), padre=g)
-    b(0, 0, 0, .30, .21, .010); b(-.10, .055, .010, .10, .10, .055); b(-.10, .055, .065, .112, .112, .005); b(0, .100, .010, .30, .008, .150); b(.146, .02, .010, .008, .165, .150)
-    for i in range(9): b(-.040 + .0098 * i + .005, .055, .010, .0098, .060, .055 * (8 - i) / 9 + .006)
-    for i in range(4): pon(torno(redondear([(0, 0), (.0052, 0), (.0052, .100), (0, .100)], .0006), m, 32, nombre='maqueta'), (-.135 + .087 * i, -.082, .010), padre=g)
-    b(-.002, -.082, .110, .296, .020, .010); b(.075, .045, .100, .145, .115, .006); b(.09, -.02, .010, .040, .026, .018); b(.03, -.03, .010, .026, .026, .012)
-    # muro con arcos
-    from math import pi
-    y0 = -.004; w = .060; arc = [(-w / 2, 0), (w / 2, 0), (w / 2, .1)] ; return g
+    """Maqueta de estudio de una oficina en yeso blanco: muros bajos con ventanas, puestos con silla y pantalla, sofá, planta y escalera."""
+    m = mat('yeso', (.76, .75, .73), .82, var=.05, grano=.10, esc_grano=900); md = mat('yeso_gris', (.42, .41, .40), .8, var=.05); ve = mat('musgo', (.16, .24, .12), .9, var=.05, grano=.4, esc_grano=1500); g = bpy.data.objects.new('maqueta', None); bpy.context.scene.collection.objects.link(g); g.location = (*p, 0); g.rotation_euler = (0, 0, math.radians(giro))
+    def b(x, y, z, w, d, h, q=m, r=0, bi=.0008): o = pon(caja(w, d, h, q, bi, 2, 'maqueta'), (x, y, z), (0, 0, r), padre=g); return o
+    b(0, 0, 0, .30, .215, .010)
+    # muro del fondo con tres ventanas y muro lateral con dos
+    for x, w in ((-.143, .014), (-.052, .012), (.052, .012), (.143, .014)): b(x, .102, .010, w, .007, .092)
+    b(0, .102, .010, .30, .007, .024); b(0, .102, .088, .30, .007, .014)
+    for y, w in ((.098, .014), (.02, .012), (-.045, .012)): b(.146, y, .010, .007, w, .092)
+    b(.146, .027, .010, .007, .156, .024); b(.146, .027, .088, .007, .156, .014); b(-.040, .045, .010, .005, .110, .050)
+    def puesto(x, y, r):
+        q = bpy.data.objects.new('puesto', None); bpy.context.scene.collection.objects.link(q); q.parent = g; q.location = (x, y, .010); q.rotation_euler = (0, 0, r); P = lambda d, l: pon(d, l, padre=q)
+        P(caja(.052, .025, .0022, m, .0006, 2, 'maqueta'), (0, 0, .0205)); [P(caja(.002, .022, .0205, m, .0004, 2, 'maqueta'), (s * .0235, 0, 0)) for s in (-1, 1)]; P(caja(.020, .0016, .0125, md, .0004, 2, 'maqueta'), (0, .004, .0262)); P(caja(.004, .004, .004, md, .0004, 2, 'maqueta'), (0, .005, .0225))
+        P(caja(.0155, .0150, .0026, md, .001, 2, 'maqueta'), (0, -.022, .0125)); P(caja(.0155, .0024, .0165, md, .001, 2, 'maqueta'), (0, -.0295, .0145)); P(torno([(0, 0), (.0016, 0), (.0016, .0125), (0, .0125)], md, 16, nombre='maqueta'), (0, -.022, 0)); P(torno([(0, 0), (.0072, 0), (.0072, .0012), (0, .0012)], md, 24, nombre='maqueta'), (0, -.022, 0))
+    for x, y, r in ((.012, .068, 0), (.085, .068, 0), (.012, -.004, math.pi), (.085, -.004, math.pi)): puesto(x, y, r)
+    # sala de estar a la izquierda, planta y escalera
+    b(-.095, .078, .010, .062, .024, .010, md, 0, .002); b(-.095, .089, .018, .062, .006, .013, md, 0, .002); b(-.095, .040, .010, .034, .018, .010, m)
+    for i in range(8): b(-.137 + .0098 * i, -.072, .010, .0098, .036, .0062 * (i + 1))
+    b(-.050, -.072, .010, .018, .036, .0555)
+    for x, y in ((-.128, .030), (.125, -.060), (.050, -.075)):
+        pon(torno(redondear([(0, 0), (.0062, 0), (.0075, .013), (0, .013)], .0008), m, 32, nombre='maqueta'), (x, y, .010), padre=g); r = np.random.default_rng(int(abs(x) * 1e4)); bm = bmesh.new(); bmesh.ops.create_icosphere(bm, subdivisions=4, radius=.0135)
+        for v in bm.verts: v.co *= 1 + .20 * math.sin(v.co.x * 900 + x * 99) * math.sin(v.co.y * 800) * math.cos(v.co.z * 850)
+        d = bpy.data.meshes.new('maqueta'); bm.to_mesh(d); bm.free(); d.materials.append(ve); d.shade_smooth(); pon(d, (x, y, .034), padre=g)
+    return g
+
+def roble():
+    """Roble pálido aceitado: veta larga, poro fino y tablas de tono apenas distinto."""
+    m = mat('mesa', (.6, .47, .34), .48, var=0, brillo=.4); T = m.node_tree; b = T.nodes['Principled BSDF']; N = T.nodes.new; L = T.links.new; co = T.nodes['Texture Coordinate']
+    def ruido(e, d, dis=0): mp = N('ShaderNodeMapping'); mp.inputs['Scale'].default_value = e; z = N('ShaderNodeTexNoise'); z.inputs['Scale'].default_value = 1; z.inputs['Detail'].default_value = d; z.inputs['Distortion'].default_value = dis; L(co.outputs['Object'], mp.inputs[0]); L(mp.outputs[0], z.inputs[0]); return z.outputs[0]
+    v, f = ruido((1.6, 30, 1), 8, .9), ruido((9, 420, 1), 3); cr = N('ShaderNodeValToRGB'); e = cr.color_ramp.elements; e[0].position, e[1].position = .30, .72; e[0].color, e[1].color = (.545, .41, .285, 1), (.665, .54, .405, 1); L(v, cr.inputs[0])
+    mx = N('ShaderNodeMix'); mx.data_type = 'RGBA'; mx.blend_type = 'MULTIPLY'; mx.inputs[0].default_value = .30; c2 = N('ShaderNodeValToRGB'); q = c2.color_ramp.elements; q[0].position, q[1].position = .36, .52; q[0].color = (.55, .48, .42, 1); L(f, c2.inputs[0]); L(cr.outputs[0], mx.inputs[6]); L(c2.outputs[0], mx.inputs[7]); L(mx.outputs[2], b.inputs['Base Color'])
+    r = N('ShaderNodeMapRange'); r.inputs[3].default_value, r.inputs[4].default_value = .38, .60; L(v, r.inputs[0]); L(r.outputs[0], b.inputs['Roughness']); bp = N('ShaderNodeBump'); bp.inputs['Strength'].default_value = .10; bp.inputs['Distance'].default_value = .0006; L(f, bp.inputs['Height']); L(bp.outputs[0], b.inputs['Normal']); return m
 
 def escena(vuelo=None):
-    sc = nueva(); mundo(sc, (.80, .88, 1), .10, 'cielo')
-    mesa = mat('mesa', (.052, .057, .066), .46, var=.09, esc=9, grano=.10, esc_grano=1400); pon(caja(3.4, 2.2, .04, mesa, .004, 3, 'mesa'), (0, .55, -.04))
-    pon(caja(7, .1, 3, mat('muro', (.33, .34, .36), .9), 0, n='muro'), (0, 2.7, -1))
+    sc = nueva(); mundo(sc, (.86, .92, 1), .34, 'cielo')
+    mesa = roble(); pon(caja(3.4, 2.2, .04, mesa, .004, 3, 'mesa'), (0, .55, -.04))
+    pon(caja(7, .1, 3, mat('muro', (.74, .71, .67), .9), 0, n='muro'), (0, 2.7, -1))
     papel('papel_a', 1, (-.085, .075), 5, z=.0030); papel('papel_b', 2, (-.285, -.035), -14, z=.0004, vuelo=vuelo); papel('papel_c', 5, (-.40, .335), 32, z=.0001)
     papel('plano', 3, (.225, -.068), -9, (.006, .003), z=.0004, w=.30, h=.424 * .72)
     kraft = mat('kraft', (.47, .33, .20), .82, var=.06, grano=.22, esc_grano=700)
@@ -96,14 +117,20 @@ def escena(vuelo=None):
     # lápiz de aluminio
     pz = redondear([(0, 0), (.0007, .001), (.0036, .014), (.0036, .135), (.0030, .138), (0, .138)], .0005); pon(torno(pz, alu, 32, nombre='lapiz'), (.115, -.215, .0040), (math.pi / 2, 0, math.radians(-58)))
     # luces: ventana grande a la izquierda, contra tenue atrás; la lámina azul por tramos
-    # dos claves con ángulos cercanos: al fundirse mueven sombras y brillos, como si la ventana se nublara y despejara
-    area('clave_a', (-1.36, .58, .88), (0, .05, 0), (.50, .48), 33, (1, .950, .885), 'clave_a'); area('clave_b', (-1.08, 1.02, 1.06), (0, .05, 0), (.50, .48), 33, (1, .935, .86), 'clave_b'); area('contra', (.9, 1.7, .9), (.1, .1, 0), (1.4, .35), 9, (.86, .92, 1), 'contra')
+    # sol cálido de ventana lateral, en dos posiciones cercanas: al fundirse, las sombras de los parteluces se mueven
+    for n, d in (('clave_a', (-1.0, .52, .60)), ('clave_b', (-.92, .66, .66))):
+        l = bpy.data.lights.new(n, 'SUN'); l.energy = 6.6; l.angle = .045; l.color = (1, .86, .69); o = bpy.data.objects.new(n, l); bpy.context.scene.collection.objects.link(o); o.rotation_euler = (-V(d)).to_track_quat('-Z', 'Y').to_euler(); o.lightgroup = n
+    neg = mat('parteluz', (.6, .6, .6), .8, var=0)
+    for k in range(5): o = pon(caja(.055, .02, 3.2, neg, 0), (-1.75, -.62 + .62 * k + .35, -.6)); o.visible_camera = o.visible_glossy = o.visible_diffuse = o.visible_transmission = False
+    for z in (.55, 1.22): o = pon(caja(.02, 4.2, .035, neg, 0), (-1.75, .9, z)); o.visible_camera = o.visible_glossy = o.visible_diffuse = o.visible_transmission = False
+    area('ventana', (-1.6, .7, 1.0), (0, .1, 0), (1.5, 1.2), 14, (.93, .96, 1), 'contra'); area('contra', (.9, 1.9, 1.2), (.1, .1, 0), (1.4, .5), 7, (1, .95, .88), 'contra')
+    metal = bpy.data.collections.new('metales'); [metal.objects.link(o) for o in sc.objects if o.type == 'MESH' and o.name.split('.')[0] in ('aro', 'base', 'vastago', 'reten', 'producto', 'producto2', 'lapiz')]
     # cuatro franjas que solo se ven reflejadas: encendidas en orden, un brillo recorre el aro, la lente y los metales
-    for k, (x, y, z) in enumerate(((-.95, -.35, .95), (-.42, -.95, 1.25), (.35, -.98, 1.25), (.95, -.30, .95))): o = area(f'brillo_{k}', (x, y, z), LENTE['c'], (.10, .9), 7, (1, .98, .95), f'brillo_{k}'); o.visible_diffuse = False
+    for k, (x, y, z) in enumerate(((-.95, -.35, .95), (-.42, -.95, 1.25), (.35, -.98, 1.25), (.95, -.30, .95))): o = area(f'brillo_{k}', (x, y, z), LENTE['c'], (.10, .9), 7, (1, .98, .95), f'brillo_{k}'); o.visible_diffuse = False; o.light_linking.receiver_collection = metal
     area('frente', (.8, -1.2, 1.1), (0, 0, 0), (1.2, 1.2), 1.7, (.9, .95, 1), 'cielo')
     L = (X1 - X0) / TRAMOS; az = mat('az', estilo.AZUL, 1, emis=.6, var=0, brillo=0); az.node_tree.nodes['Principled BSDF'].inputs['Base Color'].default_value = (0, 0, 0, 1)
     for k in range(TRAMOS): o = pon(malla(f'tramo{k}', [(-L / 2, -.42, 0), (L / 2, -.42, 0), (L / 2, .42, 0), (-L / 2, .42, 0)], [(0, 1, 2, 3)], az, False), (X0 + L * (k + .5), .05, .0085)); o.visible_camera = False; o.visible_shadow = False; o.visible_transmission = False; o.lightgroup = f'azul_{k:02d}'
-    camara((.02, -1.13, .73), (.010, .052, .050), 48, foco=(-.03, .03, .05), f=5.6); return sc
+    camara((.02, -1.13, .73), (.010, .052, .050), 48, foco=(-.03, .03, .05), f=11); return sc
 
 if __name__ == '__main__':
     a = sys.argv[1:] or ['prueba']; sc = escena(.8 if 'alzada' in a else None)

@@ -12,18 +12,18 @@ const lienzo = $('lienzo'), vista = $('vista'), cierre = $('cierre');
 
 let THREE, sala, renderer, medios;
 let meta = numero(par.get('obra')), giro = meta, vel = 0, cerca = 0, velCerca = 0, acercarA = 0;
-let pausado = calma, arrastre = null, sucio = true, activo = -1, apertura = null, empujada = false, visibles = [];
+let miraX = 0, miraY = 0, dx = 0, dy = 0, pausado = calma, arrastre = null, sucio = true, activo = -1, apertura = null, empujada = false, visibles = [];
 const texturas = Array.from({ length: 6 }, () => ({ poster: null, video: null, puesta: null }));
 const indice = () => mod(Math.round(meta));
 
 // ---------- texturas y videos ----------
-function textura(T) { T.colorSpace = THREE.SRGBColorSpace; T.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy()); return T; }
+// La sala lee los colores tal cual y ajusta filtros y recorte: aquí no se fija nada más.
 function cuelga(k) {
   if (!sala) return;
   const o = medios.obras[k], t = texturas[k];
   let T = null;
-  if (o.listo && o.el && o.el.readyState >= 2) T = t.video ||= textura(new THREE.VideoTexture(o.el));
-  else if (o.imagen) { if (!t.poster) { t.poster = textura(new THREE.Texture(o.imagen)); t.poster.needsUpdate = true; } T = t.poster; }
+  if (o.listo && o.el && o.el.readyState >= 2) T = t.video ||= new THREE.VideoTexture(o.el);
+  else if (o.imagen) { if (!t.poster) { t.poster = new THREE.Texture(o.imagen); t.poster.needsUpdate = true; } T = t.poster; }
   if (T && T !== t.puesta) { t.puesta = T; sala.pantalla(k, T); }
   sucio = true;
 }
@@ -87,14 +87,20 @@ function llena(k) {
   else { const i = new Image(); i.src = m.poster || ''; i.alt = o.alt; marco.replaceChildren(i); }
   $('v-pausa').hidden = !v;
   $('v-puntos').parentElement.scrollTop = 0;
+  requestAnimationFrame(recorte);
 }
 function muestra() {
   apertura = null;
+  const de = !calma && sala.caja(indice());
   llena(indice()); vista.showModal(); $('v-cerrar').focus(); pideVideos(); botonPausa();
+  if (!de) return;
+  // el cuadro pasa de la pared a su sitio en la vista completa
+  const marco = $('v-marco'), a = marco.getBoundingClientRect();
+  marco.animate([{ transform: `translate(${de.x + de.ancho / 2 - a.x - a.width / 2}px, ${de.y + de.alto / 2 - a.y - a.height / 2}px) scale(${de.ancho / a.width}, ${de.alto / a.height})` }, { transform: 'none' }], { duration: 520, easing: 'cubic-bezier(.22,.8,.24,1)' });
 }
 function abre(k, historia = true) {
   if (vista.open || apertura !== null) return;
-  elige(k); acercarA = 1; apertura = performance.now() + (calma ? 0 : 650); sucio = true;
+  elige(k); acercarA = 1; apertura = performance.now() + (calma ? 0 : 1400); sucio = true;
   if (historia) { history.pushState({ vista: true }, '', url(mod(k), true)); empujada = true; }
 }
 function oculta() {
@@ -117,6 +123,9 @@ function termina() {
   cierre.showModal(); pideVideos();
 }
 
+// difumina el borde inferior del relato solo si queda texto por ver
+function recorte() { const t = $('v-puntos').parentElement; t.classList.toggle('sigue', t.scrollHeight - t.clientHeight - t.scrollTop > 4); }
+
 // ---------- pausa ----------
 function botonPausa() {
   const p = $('pausa');
@@ -124,7 +133,7 @@ function botonPausa() {
   p.querySelector('path').setAttribute('d', pausado ? 'M4 2.5v11l9-5.5z' : 'M3.5 2.5h3v11h-3zM9.5 2.5h3v11h-3z');
   $('v-pausa').textContent = pausado ? 'Reproducir video' : 'Pausar video';
 }
-function alterna() { pausado = !pausado; botonPausa(); pideVideos(); sucio = true; }
+function alterna() { pausado = !pausado; sala.quieto = pausado; botonPausa(); pideVideos(); sucio = true; }
 
 // ---------- controles ----------
 function controles() {
@@ -138,6 +147,7 @@ function controles() {
   $('final').onclick = termina;
   $('c-cerrar').onclick = () => cierre.close(); $('c-otra').onclick = () => { cierre.close(); elige(0); };
   cierre.addEventListener('close', () => { pideVideos(); sucio = true; });
+  $('v-puntos').parentElement.addEventListener('scroll', recorte, { passive: true }); addEventListener('resize', () => vista.open && recorte());
   vista.addEventListener('cancel', e => { e.preventDefault(); cierra(); });
 
   const ndc = e => { const c = lienzo.getBoundingClientRect(); return [(e.clientX - c.left) / c.width * 2 - 1, 1 - (e.clientY - c.top) / c.height * 2]; };
@@ -146,7 +156,10 @@ function controles() {
     arrastre = { x: e.clientX, y: e.clientY, giro, lejos: 0, t: e.timeStamp, ult: e.clientX, v: 0 }; vel = 0; lienzo.setPointerCapture(e.pointerId);
   });
   lienzo.addEventListener('pointermove', e => {
-    if (!arrastre) { if (e.pointerType === 'mouse' && sala) lienzo.classList.toggle('toca', sala.tocada(...ndc(e)) >= 0); return; }
+    if (!arrastre) {
+      if (e.pointerType !== 'mouse' || !sala) return;
+      const [x, y] = ndc(e); lienzo.classList.toggle('toca', sala.tocada(x, y) >= 0); if (!calma) { miraX = x; miraY = y; } return;
+    }
     const a = arrastre, ancho = Math.max(320, lienzo.clientWidth * .6);
     a.lejos = Math.max(a.lejos, Math.hypot(e.clientX - a.x, e.clientY - a.y));
     if (a.lejos < 8) return;
@@ -197,33 +210,45 @@ function controles() {
 let ultimo = 0, dibujado = 0, asentado = false, escala = 1, lentos = 0, medidos = 0;
 function mide() {
   const w = lienzo.clientWidth || innerWidth, h = lienzo.clientHeight || innerHeight, tope = LIMITE / Math.max(1, w * h);
+  sala.subir = w < h ? .05 : 0; // en vertical la obra sube para dejar sitio al rótulo
   sala.tamano(w, h, Math.min(devicePixelRatio || 1, 2, Math.sqrt(tope)) * escala);
   asentado = false; sucio = true;
 }
 const LIMITE = matchMedia('(pointer:coarse)').matches ? 1.6e6 : 3.7e6; // píxeles de pantalla que se dibujan como máximo
+// Si el equipo va lento se baja primero la resolución y después la calidad de la sala. Nunca se vuelve a subir.
+function vigila(ms) {
+  if (ms <= 0 || ms > 1000 || document.hidden) return; // pestaña dormida o salto aislado: no cuenta
+  medidos++; if (ms > 40) lentos++;
+  if (medidos < 90 && !(lentos > 30)) return;
+  if (lentos > 30) {
+    if (escala > .65) { escala *= .8; mide(); }
+    else if (sala.calidad !== 'media') { sala.calidad = 'media'; sala.piso.material.uniforms.taps.value = 8; mide(); }
+  }
+  medidos = lentos = 0;
+}
 // Resorte crítico: arranca y frena con suavidad, sin rebote.
 function resorte(x, v, destino, w, dt) { const e = x - destino, c = v + w * e, f = Math.exp(-w * dt); return [destino + (e + c * dt) * f, (v - w * c * dt) * f]; }
 function cuadro(ms) {
   requestAnimationFrame(cuadro);
-  const dt = Math.min(.05, Math.max(0, (ms - ultimo) / 1000)); const real = ms - ultimo; ultimo = ms;
+  const dt = Math.min(.1, Math.max(0, (ms - ultimo) / 1000)); const real = ms - ultimo; ultimo = ms;
   if (vista.open) return;
+  vigila(real);
   let mueve = false;
   if (!arrastre || arrastre.lejos < 8) {
     if (Math.abs(giro - meta) > 4e-4 || Math.abs(vel) > 2e-3) { [giro, vel] = resorte(giro, vel, meta, 6.5, dt); mueve = true; }
     else if (giro !== meta) { giro = meta; vel = 0; sucio = true; }
   } else mueve = true;
   if (Math.abs(cerca - acercarA) > 1e-3) { [cerca, velCerca] = calma ? [acercarA, 0] : resorte(cerca, velCerca, acercarA, 7.5, dt); cerca = Math.max(0, Math.min(1, cerca)); mueve = true; }
-  if (apertura !== null && performance.now() >= apertura) muestra();
+  if (apertura !== null && (cerca > .93 || performance.now() >= apertura)) muestra();
+  // paralaje leve que sigue al ratón
+  const paralaje = Math.abs(miraX - dx) + Math.abs(miraY - dy) > .01;
+  if (paralaje) { const f = 1 - Math.exp(-dt * 4); dx += (miraX - dx) * f; dy += (miraY - dy) * f; sucio = true; }
   if (mueve) asentado = false;
-  // quieta, la sala solo se redibuja al ritmo del video
-  if (!mueve && !sucio && !(medios.moviendose() && ms - dibujado > 32)) return;
-  sala.poner({ giro: mod(giro), activo: mod(Math.round(giro)), acercar: cerca });
+  // sin girar, la sala se redibuja a unos 30 cuadros (videos, nubes y luz); en pausa, solo cuando algo cambia
+  if (!mueve && !sucio && (pausado || ms - dibujado < 32)) return;
+  sala.poner({ giro: mod(giro), activo: mod(Math.round(giro)), acercar: cerca, dx, dy });
   if (!mueve && !asentado && !acercarA) { asentado = true; miraVisibles(); pideVideos(); }
   sala.dibujar(); dibujado = ms; sucio = false;
-  if (mueve && real < 250) { // si girando no alcanza, se baja la resolución
-    medidos++; if (real > 30) lentos++;
-    if (medidos >= 50) { if (lentos > 35 && escala > .55) { escala *= .8; mide(); } medidos = lentos = 0; }
-  }
 }
 
 // ---------- arranque ----------
@@ -237,14 +262,14 @@ async function inicia() {
   if (!gl) return sinSala('Este navegador no puede mostrar la sala en 3D. Aquí están las seis obras.');
   gl.getExtension('WEBGL_lose_context')?.loseContext();
   let Sala;
-  try { [THREE, { Sala }] = await Promise.all([import('three'), import('./sala-provisional.js')]); }
+  try { [THREE, { Sala }] = await Promise.all([import('three'), import('../sala/sala.js')]); }
   catch (e) { console.error(e); return sinSala('No se pudo cargar la sala en 3D. Aquí están las seis obras.'); }
   let pSala = 0, pPost = 0;
   const avanza = () => barra(.05 + .65 * pSala + .3 * pPost);
   avanza();
   try {
     renderer = new THREE.WebGLRenderer({ canvas: lienzo, antialias: true, powerPreference: 'high-performance' });
-    sala = new Sala(renderer);
+    sala = new Sala(renderer); sala.quieto = pausado;
     medios = new Medios(cuelga);
     await Promise.all([
       sala.cargar(p => { pSala = Math.max(pSala, Math.min(1, +p || 0)); avanza(); }),
@@ -252,7 +277,7 @@ async function inicia() {
     ]);
     for (let k = 0; k < 6; k++) cuelga(k);
     controles(); rotula(); botonPausa(); mide();
-    sala.poner({ giro: mod(giro), activo: indice(), acercar: 0 }); miraVisibles(); sala.dibujar(); pideVideos();
+    sala.poner({ giro: mod(giro), activo: indice(), acercar: 0, dx: 0, dy: 0 }); miraVisibles(); sala.dibujar(); pideVideos();
   } catch (e) { console.error(e); return sinSala('No se pudo abrir la sala en 3D. Aquí están las seis obras.'); }
   barra(1);
   lienzo.addEventListener('webglcontextlost', e => { e.preventDefault(); sinSala('La tarjeta gráfica detuvo la sala en 3D. Aquí están las seis obras.'); });

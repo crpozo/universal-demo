@@ -87,6 +87,7 @@ function llena(k) {
   else { const i = new Image(); i.src = m.poster || ''; i.alt = o.alt; marco.replaceChildren(i); }
   $('v-pausa').hidden = !v;
   $('v-puntos').parentElement.scrollTop = 0;
+  requestAnimationFrame(recorte);
 }
 function muestra() {
   apertura = null;
@@ -122,6 +123,9 @@ function termina() {
   cierre.showModal(); pideVideos();
 }
 
+// difumina el borde inferior del relato solo si queda texto por ver
+function recorte() { const t = $('v-puntos').parentElement; t.classList.toggle('sigue', t.scrollHeight - t.clientHeight - t.scrollTop > 4); }
+
 // ---------- pausa ----------
 function botonPausa() {
   const p = $('pausa');
@@ -143,6 +147,7 @@ function controles() {
   $('final').onclick = termina;
   $('c-cerrar').onclick = () => cierre.close(); $('c-otra').onclick = () => { cierre.close(); elige(0); };
   cierre.addEventListener('close', () => { pideVideos(); sucio = true; });
+  $('v-puntos').parentElement.addEventListener('scroll', recorte, { passive: true }); addEventListener('resize', () => vista.open && recorte());
   vista.addEventListener('cancel', e => { e.preventDefault(); cierra(); });
 
   const ndc = e => { const c = lienzo.getBoundingClientRect(); return [(e.clientX - c.left) / c.width * 2 - 1, 1 - (e.clientY - c.top) / c.height * 2]; };
@@ -210,12 +215,24 @@ function mide() {
   asentado = false; sucio = true;
 }
 const LIMITE = matchMedia('(pointer:coarse)').matches ? 1.6e6 : 3.7e6; // píxeles de pantalla que se dibujan como máximo
+// Si el equipo va lento se baja primero la resolución y después la calidad de la sala. Nunca se vuelve a subir.
+function vigila(ms) {
+  if (ms <= 0 || ms > 1000 || document.hidden) return; // pestaña dormida o salto aislado: no cuenta
+  medidos++; if (ms > 40) lentos++;
+  if (medidos < 90 && !(lentos > 30)) return;
+  if (lentos > 30) {
+    if (escala > .65) { escala *= .8; mide(); }
+    else if (sala.calidad !== 'media') { sala.calidad = 'media'; sala.piso.material.uniforms.taps.value = 8; mide(); }
+  }
+  medidos = lentos = 0;
+}
 // Resorte crítico: arranca y frena con suavidad, sin rebote.
 function resorte(x, v, destino, w, dt) { const e = x - destino, c = v + w * e, f = Math.exp(-w * dt); return [destino + (e + c * dt) * f, (v - w * c * dt) * f]; }
 function cuadro(ms) {
   requestAnimationFrame(cuadro);
   const dt = Math.min(.1, Math.max(0, (ms - ultimo) / 1000)); const real = ms - ultimo; ultimo = ms;
   if (vista.open) return;
+  vigila(real);
   let mueve = false;
   if (!arrastre || arrastre.lejos < 8) {
     if (Math.abs(giro - meta) > 4e-4 || Math.abs(vel) > 2e-3) { [giro, vel] = resorte(giro, vel, meta, 6.5, dt); mueve = true; }
@@ -232,10 +249,6 @@ function cuadro(ms) {
   sala.poner({ giro: mod(giro), activo: mod(Math.round(giro)), acercar: cerca, dx, dy });
   if (!mueve && !asentado && !acercarA) { asentado = true; miraVisibles(); pideVideos(); }
   sala.dibujar(); dibujado = ms; sucio = false;
-  if (real < 250) { // si el equipo no alcanza, se baja la resolución
-    medidos++; if (real > 30) lentos++;
-    if (medidos >= 50) { if (lentos > 35 && escala > .55) { escala *= .8; mide(); } medidos = lentos = 0; }
-  }
 }
 
 // ---------- arranque ----------

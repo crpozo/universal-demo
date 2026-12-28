@@ -8,7 +8,7 @@
 <meta name="theme-color" content="#E9E7E3">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="./codigo-a37aa18f/app/estilo.css">
+<link rel="stylesheet" href="./codigo-00d8bc8f/app/estilo.css">
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
 </head>
 <body>
@@ -45,15 +45,19 @@
       <div id="v-marco"></div>
       <button class="claro" id="v-pausa">Pausar</button>
     </figure>
-    <article class="v-relato" tabindex="0" aria-label="Relato de la etapa">
-      <p class="v-etapa" id="v-etapa"></p>
-      <h2 id="v-titulo"></h2>
-      <dl id="v-puntos"></dl>
-      <p class="nota" id="v-nota"></p>
-      <a class="boton" id="v-oficina" href="../">Ver esta etapa en la oficina <span aria-hidden="true">↗</span></a>
-      <div class="v-pasos">
-        <button class="claro" id="v-ant">← Anterior</button>
-        <button class="claro" id="v-sig">Siguiente →</button>
+    <article class="v-relato">
+      <div class="v-texto" tabindex="0" role="region" aria-label="Relato de la etapa">
+        <p class="v-etapa" id="v-etapa"></p>
+        <h2 id="v-titulo"></h2>
+        <dl id="v-puntos"></dl>
+        <p class="nota" id="v-nota"></p>
+      </div>
+      <div class="v-acciones">
+        <a class="boton" id="v-oficina" href="../">Ver esta etapa en la oficina <span aria-hidden="true">↗</span></a>
+        <div class="v-pasos">
+          <button class="claro" id="v-ant">← Anterior</button>
+          <button class="claro" id="v-sig">Siguiente →</button>
+        </div>
       </div>
     </article>
   </div>
@@ -79,6 +83,6 @@
 <div id="lista" hidden></div>
 <noscript><p class="sin-js">El museo necesita JavaScript. <a href="../">Volver a la oficina</a></p></noscript>
 <script type="application/json" id="medios">[{},{},{},{},{},{}]</script>
-<script type="module" src="./codigo-a37aa18f/app/principal.js"></script>
+<script type="module" src="./codigo-00d8bc8f/app/principal.js"></script>
 </body>
 </html>

@@ -9,17 +9,17 @@ def _suave(a, b, x): t = np.clip((x - a) / (b - a), 0, 1); return t * t * (3 - 2
 
 class Vuelo:
     """rutas: lista de curvas n×3 (de una mesa a donde caen); cuantos: hojas por ruta. Cada hoja recorre su ruta una vez por bucle."""
-    def __init__(s, rutas, cuantos, semilla=3, ancho=.17, abre=1.):
+    def __init__(s, rutas, cuantos, semilla=3, ancho=.12, abre=1., viajes=1):
         g = np.random.default_rng(semilla); s.rutas = [np.asarray(r, float) for r in rutas]; s.r = np.repeat(np.arange(len(rutas)), cuantos); n = s.n = len(s.r)
         k = np.concatenate([np.arange(c) / c for c in cuantos]); c = np.asarray(cuantos)[s.r]; s.f0 = (k + g.uniform(-.42, .42, n) / c + .012 * np.sin(TAU * k * 3)) % 1
         s.lat, s.alt = g.normal(0, ancho, n), g.normal(0, ancho * .7, n); s.az = g.uniform(0, TAU, n); s.q = g.uniform(0, TAU, (n, 6)); s.vel = g.integers(1, 4, (n, 3)); s.vol = g.choice([-2, -1, -1, 0, 1, 1, 2], n); s.vo2 = g.choice([-1, 0, 0, 1], n)
         s.kur = g.uniform(.8, 3.6, n) * g.choice([-1, 1], n); s.tor = g.uniform(-2.2, 2.2, n); s.esc = g.uniform(.85, 1.12, n); s.yf = g.uniform(-.7, .7, (n, 2)); s.tono = g.uniform(.9, 1.0, n); s.cara = g.random(n)
         x, y = np.meshgrid(np.linspace(-.5, .5, NX), np.linspace(-.5, .5, NY), indexing='ij'); s.gx, s.gy = x.ravel(), y.ravel(); s.uv = np.stack([s.gx + .5, s.gy + .5], 1).astype(np.float32)
-        i, j = np.meshgrid(np.arange(NX - 1), np.arange(NY - 1), indexing='ij'); a = (i * NY + j).ravel(); s.abre = abre; s.tri = np.concatenate([np.stack([a, a + NY, a + NY + 1], 1), np.stack([a, a + NY + 1, a + 1], 1)]).astype(np.int32)
+        i, j = np.meshgrid(np.arange(NX - 1), np.arange(NY - 1), indexing='ij'); a = (i * NY + j).ravel(); s.abre = abre; s.viajes = viajes; s.tri = np.concatenate([np.stack([a, a + NY, a + NY + 1], 1), np.stack([a, a + NY + 1, a + 1], 1)]).astype(np.int32)
 
     def malla(s, f):
         """Vértices (n, m, 3), normales y opacidad por hoja en la fase f."""
-        u = (s.f0 + f) % 1; v = np.clip(u / .88, 0, 1); v = v + (.05 * np.sin(TAU * v) + .028 * np.sin(2 * TAU * v + s.q[:, 0]) - .028 * np.sin(s.q[:, 0])) * v ** .5 * (1 - v) * 1.6; v = np.clip(v, 0, 1)                                     # recorrido; el último tramo la hoja reposa
+        u = (s.f0 + s.viajes * f) % 1; v = np.clip(u / .88, 0, 1); v = v + (-.05 * np.sin(TAU * v) + .028 * np.sin(2 * TAU * v + s.q[:, 0]) - .028 * np.sin(s.q[:, 0])) * v ** .5 * (1 - v) * 1.6; v = np.clip(v, 0, 1)                                     # recorrido; el último tramo la hoja reposa
         P = np.empty((s.n, 3))
         for k, R in enumerate(s.rutas):
             m = s.r == k; t = v[m] * (len(R) - 1); i = np.minimum(t.astype(int), len(R) - 2); w = (t - i)[:, None]; P[m] = R[i] * (1 - w) + R[i + 1] * w
@@ -29,8 +29,9 @@ class Vuelo:
         env = _suave(0, .16, v) * (1 - _suave(.86, 1, v)); ab = _suave(.0, .3, v); on = lambda j, k: np.sin(TAU * s.vel[:, j] * v + s.q[:, k])
         vai = TAU * s.vel[:, 0] * v + s.q[:, 0]; pl = env * (.6 + .6 * _suave(.45, .8, v))              # planeo de hoja que cae: al irse de lado se inclina, y en cada extremo sube un poco
         P = P + S * (s.lat * ab + .17 * np.sin(vai) * pl)[:, None]; P[:, 2] += s.alt * env - .07 * np.cos(2 * vai) * pl + .06 * on(1, 1) * env; piso = _suave(.80, 1, v) * s.abre; P[:, 0] += s.yf[:, 0] * piso; P[:, 1] += s.yf[:, 1] * piso
+        lento = lambda k: np.sin(TAU * f + s.q[:, k]); P = P + S * (.20 * lento(4) * env * (s.viajes > 1))[:, None]; P[:, 2] += .13 * lento(5) * env * (s.viajes > 1)      # variación de 8 s: dos viajes por bucle no se repiten igual
         P[:, 2] = np.maximum(P[:, 2], .012 + .004 * (np.arange(s.n) % 5))
-        yaw = s.az + 1.6 * on(2, 2) * env; g1 = env * (.40 * on(0, 3) + .30) + TAU * s.vol * _suave(.08, .92, v); g2 = pl * .72 * np.cos(vai) + TAU * s.vo2 * _suave(.15, .85, v)
+        yaw = s.az + 1.6 * on(2, 2) * env + 1.1 * np.sin(TAU * f + s.q[:, 3]) * env * (s.viajes > 1); g1 = env * (.40 * on(0, 3) + .30) + TAU * s.vol * _suave(.08, .92, v); g2 = pl * .72 * np.cos(vai) + TAU * s.vo2 * _suave(.15, .85, v)
         # hoja curvada: cilindro de curvatura variable más una torsión suave
         e = s.esc[:, None]; x, y = s.gx[None] * AN * e, s.gy[None] * LA * e; ku = (s.kur * (.12 + .88 * env) * (1 + .35 * on(2, 5)))[:, None]; ku = np.where(np.abs(ku) < .05, .05, ku); a = ku * y
         y2, z = np.sin(a) / ku, (1 - np.cos(a)) / ku; z = z + (s.tor * env)[:, None] * x * y * 1.4 + .10 * env[:, None] * np.sin(9 * x + s.q[:, 5:6]) * x; Q = np.stack([x, y2, z], -1)
@@ -183,5 +184,5 @@ class Pintor:
         if extra is not None: s.ex = np.asarray(extra, float)
         cam, z = (s.c, s.z) if vista is None else (Camara({'vista': vista.vista, 'proyeccion': vista.proy, 'ancho': vista.ancho, 'alto': vista.alto}), vista.z); zg = s.zg if zg is None else zg; acc = np.zeros((*z.shape, 4), np.float32); ojo = np.linalg.inv(cam.V)[:3, 3]; sm = getattr(s, 'mm', s.sm)
         for k in range(pasadas):
-            X, N, op = s.v.malla((f + ((k + .5) / pasadas - .5) * dt) % 1); _pinta(cam.pix(X), X, N, s.v.uv, s.v.tri, op, s.v.tono, s.v.cara, z, zg, ((k * .618) % 1) - .5, ((k * .3819 + .25) % 1) - .5, s.zb, s.idb, acc, sm, s.M, s.d, s.es, s.au, s.ad, ojo, s.ex, getattr(s.v, 'trans', .42))
+            X, N, op = s.v.malla((f + ((k + .5) / pasadas - .5) * dt) % 1); _pinta(cam.pix(X), X, N, s.v.uv, s.v.tri, op, s.v.tono, s.v.cara, z, zg, ((k * .7548777) % 1) - .5, ((k * .5698403 + .25) % 1) - .5, s.zb, s.idb, acc, sm, s.M, s.d, s.es, s.au, s.ad, ojo, s.ex, getattr(s.v, 'trans', .42))
         return acc / pasadas

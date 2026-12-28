@@ -94,10 +94,10 @@ def exr(sc, capas=True, prof='16'):
 def png(sc): s = sc.render.image_settings; s.media_type = 'IMAGE'; s.file_format = 'PNG'; s.color_mode = 'RGB'; s.color_depth = '8'
 def prueba(sc, ruta, escala=.4, muestras=24, exposicion=0):
     estilo.preparar(sc, muestras, escala); sc.view_settings.exposure = exposicion; png(sc); sc.render.filepath = ruta; t = time.time(); bpy.ops.render.render(write_still=True); print(f'prueba {ruta} {time.time() - t:.1f} s', flush=True)
-def sacar(sc, ruta, muestras, escala=1.0, transparente=False, semilla=1, **k):
+def sacar(sc, ruta, muestras, escala=1.0, transparente=False, semilla=1, rebotes=7, **k):
     """Placa con la tubería común (shared/placa.py). Los grupos de luz son los que ya llevan los objetos."""
     import placa
-    estilo.preparar(sc, muestras, escala, transparente, semilla); c = sc.cycles; c.adaptive_threshold = .015
+    estilo.preparar(sc, muestras, escala, transparente, semilla); c = sc.cycles; c.adaptive_threshold = .015; c.max_bounces = c.transmission_bounces = rebotes
     g = {}; [g.setdefault(o.lightgroup, []).append(o) for o in sc.objects if o.lightgroup]; mu = sc.world.lightgroup or None; placa.grupos(sc, dict(sorted(g.items())), mundo=None if mu in g else mu); sc.world.lightgroup = mu or ''; return placa.sacar(sc, sc.camera, ruta, **k)
 
 def datos(sc, ruta, escala=2.0, quitar=(), vidrio=(), textura='dibujo'):

@@ -132,7 +132,9 @@ void main(){ vec3 p, n;
     for (int i = 0; i < 4; i++) for (int j = 0; j < 2; j++) {
       vec3 c = -q * lejos[k] + x * (float(i) - 1.5) * ${(AI / 4).toFixed(4)}; c.y = ${(Y0 + HP / 2).toFixed(3)} + (float(j) - .5) * ${(AH / 2).toFixed(4)};
       vec3 d = c - p; float d2 = dot(d, d) + .35; d /= sqrt(d2); float f = max(dot(d, n), 0.) * max(-dot(d, q), 0.) / d2;
-      e += f * texelFetch(colores, ivec2(k * 4 + i, j), 0).rgb; } }
+      e += f * texelFetch(colores, ivec2(k * 4 + i, j), 0).rgb;
+      // rebote en el piso y el canto: tiñe apenas el muro que rodea cada pantalla
+      if (modo > .5 && modo < 1.5 && dot(p, q) < 0.) { vec2 a = max(abs(vec2(dot(p, x), p.y - c.y + (float(j) - .5) * ${(AH / 2).toFixed(4)})) - panel[k].zw, 0.); e += .016 * exp(-length(a) / .45) * texelFetch(colores, ivec2(k * 4 + i, j), 0).rgb; } } }
   gl_FragColor = vec4(e * ${(AI * AH / 8 / PI).toFixed(5)}, 1.); }`;
 
 // ---------------------------------------------------------------- geometría

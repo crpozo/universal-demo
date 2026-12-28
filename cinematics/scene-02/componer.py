@@ -5,24 +5,36 @@ from comp import *
 import flujos
 R = os.path.join(estilo.RENDERS, 'scene-02'); S = os.environ.get('PLACA', '' if os.path.exists(f'{R}/placa.exr') else '_p')
 p = Placa(f'{R}/placa{S}.exr', f'{R}/camara{S}.json'); EXPOSICION = .15; POSTER = 40; TAU = 2 * np.pi; G = flujos.GRUPOS; RX = p.recorrido(1.4)
-MEZCLA = {'cielo': .8, 'artificial': .55, 'ventanal': .62, 'relleno': .55, 'sol_a': 0, 'sol_b': 0}; SOL = np.array([1.1, 1.0, .9])
+MEZCLA = {'cielo': .8, 'artificial': .42, 'ventanal': .62, 'relleno': .55, 'sol_a': 0, 'sol_b': 0}; SOL = np.array([1.9, 1.65, 1.35])
 HAZ = f'{R}/sol{S}.npz'; ESQ = f'{R}/pantallas.npy'; PLANTAS = p.mascara('plantas')
+
+_g = np.random.default_rng(7); NV = 90; VF, VQ, VR = _g.random(NV), _g.uniform(0, TAU, (NV, 3)), _g.uniform(.6, 1.3, NV)
+def vapor(lin, c, taza, f):
+    """Vaho de una taza de café: volutas anchas y casi transparentes que suben y se abren. Tres vueltas por bucle."""
+    pos = lambda f: (lambda u: np.stack([taza[0] + (.010 + .030 * u) * np.sin(TAU * (u * 1.1 + f) + VQ[:, 0] * .35), taza[1] + (.008 + .022 * u) * np.cos(TAU * (u * .9 - f) + VQ[:, 1] * .35), taza[2] + .015 + .19 * u], 1))((VF + 2 * f) % 1); u = (VF + 2 * f) % 1
+    return puntos(lin, c, pos(f), (.95, .97, 1), (.008 + .022 * u) * VR, .055 * np.clip(u / .12, 0, 1) * (1 - u) ** 1.6, foco=(2.65, .010))
+
+# Sobre una mesa blanca la luz sumada se lava: el hilo también filtra lo que tiene detrás, como vidrio azul.
+_F = sum(p.luces[f'flujo_{j:02d}'][..., 2] for j in range(G)); HILO = np.clip((_F - .55) / 1.3, 0, 1); HILO = (HILO * HILO * (3 - 2 * HILO))[..., None].astype(np.float32); FILTRO = 1 - HILO * (1 - np.array([.16, .34, .86], np.float32)); print('hilo', np.percentile(_F, (50, 90, 98, 99.5)).round(2)) if __name__ == '__main__' else None
 
 def pesos(f, vueltas=2):
     """Pulsos parejos y sin tropiezos, lo contrario de la 01: cabeza suave, cola media, siempre queda un hilo encendido."""
     w = {}
     for j in range(G):
-        x = (vueltas * f - j / G) % 1; c = max(np.exp(-((x - .16) / (.11 if x < .16 else .26)) ** 2), np.exp(-((x - 1.16) / .11) ** 2)); w[f'flujo_{j:02d}'] = .30 + 1.05 * c
+        x = (vueltas * f - j / G) % 1; c = max(np.exp(-((x - .16) / (.11 if x < .16 else .26)) ** 2), np.exp(-((x - 1.16) / .11) ** 2)); w[f'flujo_{j:02d}'] = np.array([.50, .82, 1.25]) * (.34 + 1.05 * c)
     return w
 
 def cuadro(i):
     f = fase(i); n = .5 - .5 * np.cos(TAU * (f - .1)); k = .5 - .5 * np.cos(TAU * f); luz = 1.05 - .20 * n
     w = {**MEZCLA, **pesos(f), 'sol_a': SOL * luz * (1 - k), 'sol_b': SOL * luz * k, 'cielo': MEZCLA['cielo'] * (1 + .05 * n), 'ventanal': MEZCLA['ventanal'] * (1 + .05 * n),
                     'pantallas_a': .85 + .10 * np.sin(TAU * 2 * f + .5), 'pantallas_b': .85 + .12 * np.tanh(4 * np.sin(TAU * f + 2)), 'pantallas_c': .85 + .10 * np.sin(TAU * 3 * f)}
-    lin = p.mezcla(w); pantallas(lin, p, ESQ, f, w); vaiven(lin, PLANTAS, 2.0, f, p)
+    fl = {k: v for k, v in w.items() if k.startswith('flujo')}; no = {n: 0 for n in p.nombres if not n.startswith('flujo')}
+    lin = p.mezcla({**w, **{k: 0 for k in fl}}); pantallas(lin, p, ESQ, f, w); lin *= FILTRO; lin += p.mezcla({**no, **fl}); vaiven(lin, PLANTAS, 2.0, f, p)
     lin, c = camara_viva(lin, p, RX * np.sin(TAU * f), .30 * RX * np.sin(TAU * f + 1.1), .6 * RX * np.sin(TAU * f - .8))
-    polvo(lin, c, HAZ, f, n=420, fuerza=.7 * luz, foco=(2.35, .012), color=(1, .90, .76))
-    destello(lin, 1.2, .08); return encuadre(lin)
+    vapor(lin, c, (.262, -4.11, .845), f)
+    polvo(lin, c, HAZ, f, n=420, fuerza=.7 * luz, foco=(2.65, .010), color=(1, .90, .76))
+    np.power(lin * 5.0, 1.17, out=lin); lin *= .195
+    destello(lin, 1.0, .10); return encuadre(lin)
 
 if __name__ == '__main__':
     for i in sys.argv[1:] or ['0', '48']: ver(cuadro(int(i)), f'{R}/cuadro_{i}.jpg', EXPOSICION)

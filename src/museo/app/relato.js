@@ -6,7 +6,7 @@ export const OBRAS = [
     alt: 'Oficina al atardecer: papeles que vuelan entre los puestos y trazos de luz ámbar que se enredan.',
     problema: 'Cuarenta personas y nueve sistemas sin conectar. Los datos viajan en papeles, copias y mensajes.',
     cambio: 'Todavía nada. Es el punto de partida, y así trabajan hoy muchas empresas.',
-    ejemplo: 'Ana copia datos de un Excel a un chat de IA, pide un resumen y lo reenvía por correo.',
+    ejemplo: 'Ana copia datos de un Excel a su cuenta personal de IA, que no está conectada a la empresa, y reenvía el resumen por correo.',
     resultado: 'Nadie sabe cuál es la última versión. Nadie ve la empresa completa.',
   },
   {

@@ -15,9 +15,9 @@ Meta: demo comercial completa en 4 horas. Primero todo funcionando, luego más b
 
 | Agente | Archivos |
 |---|---|
-| 1 Arquitectura | `cinematics/museo/**` (Blender), `src/museo/sala/**` (módulo three.js y texturas de la sala) |
+| 1 Arquitectura | `cinematics/museo/**` (Blender), `src/museo/sala/**` (módulo three.js y texturas de la sala) y `scene-06/**` desde las 17:40 |
 | 2 Oficina | `cinematics/shared/oficina.py`, `cinematics/shared/materiales.py`, `cinematics/shared/personas/**`, `cinematics/assets/**` |
-| 3 Cine 01, 02, 06 | `cinematics/scene-01/**`, `scene-02/**`, `scene-06/**` |
+| 3 Cine 01, 02, 06 | `cinematics/scene-01/**`, `scene-02/**` |
 | 4 Gráficos 03, 04, 05 | `cinematics/scene-03/**`, `scene-04/**`, `scene-05/**` |
 | 5 Render | `cinematics/shared/comp.py`, `cinematics/shared/exportar.py`, `cinematics/exports/**`, `cinematics/RENDIMIENTO.md` |
 | 6 Web | `src/museo/**` salvo `sala/`, `construir.py`, `src/index.html`, `docs/**`, `README.md` |

@@ -3,7 +3,7 @@ contornos de cada cosa y las líneas de los documentos marcadas. Los datos por p
 a través de la lente, así que el dibujo de luz también se refracta en el vidrio."""
 import os, sys, json; AQUI = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, os.path.join(AQUI, '..', 'shared'))
 from comp import *; from comp import _J, _f; from placa import leer_exr
-EXPOSICION = .5; POSTER = 76; D = os.path.join(RENDERS, 'scene-03'); SESGO = .16              # la lámina entra un poco girada
+EXPOSICION = .22; POSTER = 76; D = os.path.join(RENDERS, 'scene-03'); SESGO = .16              # la lámina entra un poco girada
 _r = os.path.join(D, 'placa.exr'); _r = _r if os.path.exists(_r) and not os.environ.get('PRUEBA') else os.path.join(D, 'placa-p.exr')
 p = Placa(_r); H, W = p.alto, p.ancho; ids = json.load(open(f'{D}/datos-ids.json')); TR = sorted(n for n in p.nombres if n.startswith('azul_'))
 
@@ -15,7 +15,7 @@ def _datos():
     # huella del píxel en el mundo, para suavizar los puntos sin parpadeo
     hue = np.minimum(np.linalg.norm(P - np.roll(P, 1, 1), axis=-1), np.linalg.norm(P - np.roll(P, -1, 1), axis=-1)); hue = np.clip(hue, 1e-5, .004)
     eje = np.argmax(np.abs(Nn) * np.array([.92, .92, 1.1]), -1); u = np.where(eje == 0, P[..., 1], P[..., 0]); v = np.where(eje == 2, P[..., 1], P[..., 2]); g, r = .0125, .00175
-    d = np.hypot(u - np.rint(u / g) * g, v - np.rint(v / g) * g); pt = np.clip((r - d) / np.maximum(hue * 1.4, 2e-4) + .5, 0, 1) * ~muro * ~marco; pt *= np.where(mesa, .55 * np.clip((.50 - P[..., 1]) / .40, 0, 1), 1)      # sobre la mesa, puntos tenues que se apagan al fondo
+    d = np.hypot(u - np.rint(u / g) * g, v - np.rint(v / g) * g); pt = np.clip((r - d) / np.maximum(hue * 1.4, 2e-4) + .5, 0, 1) * ~muro * ~marco; pt *= np.where(mesa, 0, 1)      # la mesa no se marca: lo entendido son las cosas
     # contornos: cambio de objeto, o arista viva
     G = np.where(np.isin(k, [v for a, v in ids.items() if a.startswith('maqueta')]), 900, k); G = np.where(marco, 901, np.where(muro, ids['mesa'], G)); fino = np.zeros((h, w), np.float32)
     for dy, dx in ((0, 1), (1, 0), (1, 1), (1, -1)):
@@ -81,7 +81,7 @@ def _con_alfa(a): return np.dstack([a, np.ones(a.shape[:2], np.float32)])
 def _z_lente():
     c, r, n = np.array((-.075, -.13, .172)), .132 - .0055, np.array(p.ojo) - (-.075, -.13, .172); inc = np.radians(24); g = np.radians(-4); Rz = np.array(((np.cos(g), -np.sin(g), 0), (np.sin(g), np.cos(g), 0), (0, 0, 1))); an = np.pi / 2 - inc; Rx = np.array(((1, 0, 0), (0, np.cos(an), -np.sin(an)), (0, np.sin(an), np.cos(an)))); a = np.linspace(0, 2 * np.pi, 200)
     q, z0 = p.proyectar(c + (np.stack([r * np.cos(a), r * np.sin(a), 0 * a + .0172], 1) @ (Rz @ Rx).T)); m = np.zeros((H, W), np.uint8); cv2.fillPoly(m, [np.int32(q * 16)], 1, cv2.LINE_8, 4); d = np.clip(cv2.resize(Q['dl'], (W, H), interpolation=cv2.INTER_LINEAR), .02, .30); v = cv2.GaussianBlur(d * .43 / (.43 - d), (0, 0), W / 60)
-    z = p.z.copy(); z[m > 0] = float(p.proyectar(c)[1][0]) + v[m > 0]; return _f(z)
+    global LENTE_M; LENTE_M = _f(cv2.GaussianBlur(m.astype(np.float32), (0, 0), W / 2000)); z = p.z.copy(); z[m > 0] = float(p.proyectar(c)[1][0]) + v[m > 0]; return _f(z)
 p.z = _z_lente(); REC = p.recorrido(1.4)
 
 ORDEN = [('papel_a', 'papel_b'), ('sobre', 'papel_c'), ('producto', 'producto2'), ('caja',), ('plano',), (900,)]
@@ -92,19 +92,19 @@ def motas(i): return M0 + np.array((.022, .018, .014)) * np.sin(2 * np.pi * (MK 
 def cuadro(i):
     t = fase(i); X = posicion(t); L = 1.24 / len(TR); w = {}
     for n in TR: d = (X - (-.62 + L * (int(n[-2:]) + .5))) / (L * 1.25); w[n] = tuple(np.array((.9, 1, 1)) * .20 * np.exp(-d * d))
-    nube = .5 - .5 * np.cos(2 * np.pi * t); tot = 1 + .09 * np.sin(4 * np.pi * t + 1); w.update(clave_a=tot * (1 - nube), clave_b=tot * nube, contra=1 - .18 * np.sin(2 * np.pi * t), cielo=.9 + .15 * nube)
+    nube = .5 - .5 * np.cos(2 * np.pi * t); tot = (1 + .10 * np.sin(4 * np.pi * t + 1)) * (1 - .30 * np.clip((X + .80) / .3, 0, 1) * np.clip((.98 - X) / .3, 0, 1)); w.update(clave_a=tot * (1 - nube), clave_b=tot * nube, contra=1 - .10 * np.sin(2 * np.pi * t), cielo=.9 + .15 * nube)      # la ventana baja un poco mientras pasa la lámina
     for k in range(4): d = (t - k / 4 + .5) % 1 - .5; w[f'brillo_{k}'] = .85 * np.exp(-(d / .17) ** 2)       # un brillo da la vuelta al aro
     w = {k: v for k, v in w.items() if k in p.luces}; o = p.mezcla(w); iv = (i - V0) % N
     if NV and iv < CADA * (NV + 1):
         j, q = divmod(iv, CADA); base = o[Y0:Y1, X0_:X1_].copy(); h0 = _hoja(j, w, base); h0 = h0 if q == 0 else interpolar(_con_alfa(h0), _con_alfa(_hoja(j + 1, w, base)), q / CADA)[..., :3]; o[Y0:Y1, X0_:X1_] = base * (1 - BV) + h0 * BV
-    a = X - Q['sm']; ve = suave(a / .035 + .5); nuevo = np.exp(-np.maximum(a, 0) / .07) * ve
+    a = X - Q['sm']; ve = suave(a / .035 + .5); nuevo = np.exp(-np.maximum(a, 0) / .09) * ve; ve = np.maximum(ve, LENTE_M * .92); calma = .42 + .58 * np.exp(-np.maximum(a, 0) / .45); calma = np.maximum(calma, LENTE_M)      # dentro de la lente todo está siempre entendido; fuera, los puntos se calman tras la lámina
     # lo entendido: puntos, contornos y tinta. Primero tapa un poco el fondo para que el azul no se lave sobre el papel.
     lat = np.zeros((H, W), np.float32)
     for j, g in enumerate(ORDEN):                      # al final del recorrido cada cosa se reconoce, una tras otra
         q = np.exp(-(((t - .50 - .030 * j) / .032) ** 2))
         if q > .01: lat += q * np.isin(Q['k'], [n if isinstance(n, int) else ids[n] for n in g] + [v for a_, v in ids.items() if '.' in a_ and a_.split('.')[0] in g])
-    pt = Q['pt'] * ve * (.62 + 1.5 * nuevo + .55 * lat); fi = Q['fino'] * ve * (.70 + 1.1 * nuevo + 1.1 * cv2.dilate(lat, np.ones((3, 3), np.uint8))); ti = Q['tinta'] * ve * (.75 + 1.3 * nuevo + .35 * lat)
-    tapa = np.clip(Q['pt'] * ve * .75 + Q['fino'] * ve * .7 + Q['tinta'] * ve * .55, 0, .85)[..., None]; o *= 1 - tapa
+    pt = Q['pt'] * ve * calma * (.75 + 1.5 * nuevo + .55 * lat); fi = Q['fino'] * ve * (.70 + 1.1 * nuevo + 1.1 * cv2.dilate(lat, np.ones((3, 3), np.uint8))); ti = Q['tinta'] * ve * (.75 + 1.3 * nuevo + .35 * lat)
+    tapa = np.clip(Q['pt'] * ve * calma * .8 + Q['fino'] * ve * .7 + Q['tinta'] * ve * .55, 0, .85)[..., None]; o *= 1 - tapa
     A, C = np.array(AZUL, np.float32), np.array(CIAN, np.float32); o += (pt * ALB)[..., None] * (A * 1.15 + C * .10) + (fi * (.35 + .65 * ALB))[..., None] * (A * 1.1 + C * .16) + ti[..., None] * (A * .95 + C * .06)
     _lamina(o, Q['s'], Q['luz'], Q['hue'], Q['m'], X, .0017, RS, RZ, p.z, OS, OZ, ALB, Q['marco'], _f(A), _f(C), 5.0, .075)
     f = 2 * np.pi * t; o, c = camara_viva(o, p, dx=REC * np.sin(f), dy=REC * .35 * np.sin(f + .9), dz=REC * .6 * (1 - np.cos(f)) / 2, foco_z=1.12)

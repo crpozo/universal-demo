@@ -69,6 +69,5 @@ export class Medios {
       if (v && v.paused) v.play().catch(e => { if (e.name === 'NotAllowedError') this.bloqueado = true; });
     });
   }
-  moviendose() { return this.obras.some(o => o.el && !o.el.paused); }
   guarda(k) { const v = this.obras[k].el; if (v) { v.controls = false; this.deposito.append(v); this.aplica(); } }
 }

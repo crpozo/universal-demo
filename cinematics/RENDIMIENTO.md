@@ -1,8 +1,18 @@
 # Rendimiento de la tubería
 
-**Parcial, 17:08 UTC.** Cada cifra dice si está medida; lo pendiente está marcado y se completa en cuanto corra en la cola.
+**Parcial, 17:30 UTC.** Cada cifra dice si está medida; lo pendiente está marcado y se completa en cuanto corra en la cola.
 
-Los segundos son **de máquina libre**: tiempo de CPU dividido entre los 4 núcleos. Con las pruebas rápidas ocupando los dos turnos, `pesado` corre con prioridad mínima: mi benchmark recibió cerca de un tercio de la máquina (79 s de máquina libre en 239 s de reloj). Para estimar la hora de entrega, multiplica por 3 mientras la cola rápida esté llena.
+Los segundos son **de máquina libre**: tiempo de CPU dividido entre los 4 núcleos, salvo donde diga reloj.
+
+Cuánta máquina recibió `pesado`, medido cada 10 s:
+
+| Trabajo | Regla de la cola | Parte de la máquina |
+|---|---|---|
+| banco | dos turnos rápidos, nice 15 | 33 % |
+| o1-placa | un turno rápido, nice 4 | 60 % (11,8 min) |
+| o1-sol-b, primeros 5,5 min | un turno rápido, nice 4 | 48 % |
+
+Las dos últimas bajaron en parte por pruebas mías de varios segundos lanzadas fuera de la cola.
 
 ## Qué usar en las placas finales (fijado por dirección)
 
@@ -39,7 +49,9 @@ Proyección con la cota de 5,5 s por muestra, 12 grupos y limpieza incluida (cal
 
 El muestreo adaptativo de `estilo.preparar` puede bajar estas cifras. Escenas con mucho vidrio (03, 05) pueden costar más por muestra: midan 4 muestras a escala .25 y multipliquen por 16.
 
-Las seis placas a 64 muestras suman unos 40 minutos de máquina libre, más la sala y las exportaciones. Con la cola rápida llena serían unas 2 horas de reloj: **desde las 17:30 conviene dejar un solo turno rápido, o ninguno mientras corre una placa.**
+**Primera placa final real (01, 64 muestras, 15 grupos):** 715 s de reloj con 60 % de la máquina, o sea 7,1 minutos libres. De reloj, 581 s de render, 95 s de limpieza y 16 s de profundidad y guardado. Memoria máxima, 5,2 GB.
+
+Dos soles en la misma placa (02 y 06) no necesitan un segundo render: son dos grupos más.
 
 ## Capa de papeles con holdout, por cuadro
 
@@ -71,6 +83,20 @@ Sirve hasta unos 5 px por cuadro a esa resolución. Donde dos hojas se cruzan qu
 Medido con 4 hilos, en segundos de reloj, sobre mi escena de prueba. La obra 01, con 15 grupos y papeles dibujados, tarda entre 0,23 y 0,35 s por cuadro según el registro del agente 3. Con más grupos la mezcla sube en proporción. Los 192 cuadros serían unos 35 s más lo que agregue cada obra.
 
 Revelado contra un PNG de 16 bits de Blender (LUT de 129 nodos): error medio 0,22 y percentil 99 de 0,60 sobre 255, que es casi solo el redondeo a 8 bits. El máximo, 4,0, aparece en colores muy saturados.
+
+### Escena viva, sobre la placa final de la 01
+
+| Paso | s de CPU por cuadro |
+|---|---|
+| Mezcla de 14 grupos | 0,13 |
+| Contenido de los monitores | 0,13 |
+| Vaivén de plantas | 0,03 |
+| Cámara con paralaje | 0,39 |
+| Polvo, 600 motas | 0,01 |
+| Destello y encuadre | 0,11 |
+| **Total sin papeles** | **0,80** (límite: 1,2) |
+
+Son segundos de un solo hilo: con cuatro procesos salen casi cuatro cuadros en ese tiempo. Bordes de la cámara: con 1,5 % de recorrido, unos 150 de 2,25 millones de píxeles cambian de golpe más de 12 niveles entre cuadros vecinos.
 
 ## Codificación
 

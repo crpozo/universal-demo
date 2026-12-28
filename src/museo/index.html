@@ -45,15 +45,19 @@
       <div id="v-marco"></div>
       <button class="claro" id="v-pausa">Pausar</button>
     </figure>
-    <article class="v-relato" tabindex="0" aria-label="Relato de la etapa">
-      <p class="v-etapa" id="v-etapa"></p>
-      <h2 id="v-titulo"></h2>
-      <dl id="v-puntos"></dl>
-      <p class="nota" id="v-nota"></p>
-      <a class="boton" id="v-oficina" href="../">Ver esta etapa en la oficina <span aria-hidden="true">↗</span></a>
-      <div class="v-pasos">
-        <button class="claro" id="v-ant">← Anterior</button>
-        <button class="claro" id="v-sig">Siguiente →</button>
+    <article class="v-relato">
+      <div class="v-texto" tabindex="0" role="region" aria-label="Relato de la etapa">
+        <p class="v-etapa" id="v-etapa"></p>
+        <h2 id="v-titulo"></h2>
+        <dl id="v-puntos"></dl>
+        <p class="nota" id="v-nota"></p>
+      </div>
+      <div class="v-acciones">
+        <a class="boton" id="v-oficina" href="../">Ver esta etapa en la oficina <span aria-hidden="true">↗</span></a>
+        <div class="v-pasos">
+          <button class="claro" id="v-ant">← Anterior</button>
+          <button class="claro" id="v-sig">Siguiente →</button>
+        </div>
       </div>
     </article>
   </div>

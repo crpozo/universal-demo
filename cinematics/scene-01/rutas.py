@@ -10,7 +10,7 @@ PAPELES = [
     ([(.9, -3.3, .82), (.9, -2.9, 1.7), (1.4, -1.6, 2.8), (2.6, .3, 3.3), (4.0, 2.0, 2.9), (4.7, 3.1, 1.6), (4.6, 3.8, .02)], 36),
 ]
 # Unas pocas hojas pasan junto a la cámara, fuera de foco, por la orilla inferior del cuadro.
-CERCA = ([(8.5, -9.6, 5.45), (7.78, -9.5, 5.57), (6.79, -9.1, 5.77), (5.61, -8.95, 5.5), (4.24, -9.41, 5.16), (2.99, -10.25, 4.95), (2.19, -11.0, 4.63), (1.3, -11.9, 4.2)], 7)
+CERCA = ([(8.01, -8.0, 5.64), (7.54, -8.23, 5.17), (6.64, -8.37, 4.68), (5.34, -8.61, 4.27), (3.78, -9.03, 4.1), (2.19, -9.68, 4.35), (0.83, -10.3, 4.91), (-0.65, -10.93, 5.51)], 6)
 # Algunas no llegan al piso: caen sobre otra mesa y se deslizan un poco antes de quedarse quietas.
 RESBALAN = [
     ([(-5.9, .1, .82), (-5.2, .2, 1.6), (-3.6, 1.0, 2.9), (-1.9, 2.0, 2.5), (-1.0, 2.55, 1.2), (-.62, 2.72, .79), (-.30, 2.80, .775), (-.18, 2.82, .775)], 5),
@@ -23,7 +23,12 @@ def sueltas(semilla=12):
         for sx in (-1, 1):
             for lado in (-1, 1):
                 for _ in range(2): u, v = g.uniform(-.55, .55), g.uniform(.36, .66); a, b = sx * .757 + (u if lado < 0 else -u), lado * (1.033 - v); o.append((x + a * np.cos(r) - b * np.sin(r), y + a * np.sin(r) + b * np.cos(r), .762, g.uniform(0, 6.28)))
-    for _ in range(26): o.append((g.uniform(-5.5, 5.5), g.uniform(-5.6, 1.5), .006, g.uniform(0, 6.28)))
+    # en el piso, lejos de los vidrios y de los trazos: encima de ellos una hoja quieta parecía flotar
+    T = np.vstack([np.array(t)[:, :2] for t in TRAZOS]); T = np.vstack([a + (b - a) * k for t in TRAZOS for a, b in zip(np.array(t)[:-1, :2], np.array(t)[1:, :2]) for k in (0, .33, .66)] + [T]).reshape(-1, 2)
+    def muro(x, y): return min(np.hypot(x - min(max(x, min(a, c)), max(a, c)), y - min(max(y, min(b, d)), max(b, d))) for a, b, c, d in ((-3.4, 8, -3.4, -1.5), (-3.4, 1.2, 3.1, 1.2), (3.1, 7.6, 3.1, -1.6), (3.1, -1.6, 9.1, -1.6)))
+    while len(o) < 48 + 22:
+        x, y, q = g.uniform(-5.5, 5.5), g.uniform(-5.6, 1.0), g.uniform(0, 6.28)
+        if muro(x, y) > .9 and np.hypot(*(T - (x, y)).T).min() > .55 and all(np.hypot(x - a, y - b) > 1.5 for a, b in (B, F)): o.append((x, y, .006, q))
     return o
 def nudo(c, r, vueltas, fase0, alto, n=10, sale=1.0):
     """Lazo que se enreda: vueltas que se abren y cambian de altura."""

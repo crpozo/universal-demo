@@ -136,6 +136,35 @@ def _exr_salida(sc, r):
     if hasattr(s, 'media_type'): s.media_type = 'MULTI_LAYER_IMAGE'
     s.file_format = 'OPEN_EXR_MULTILAYER'; s.color_depth = '32'; s.exr_codec = 'ZIPS'; sc.render.filepath = r; sc.render.use_file_extension = False
 
+def _es_vidrio(o):
+    """Solo cuenta como transparente lo que deja ver a través. Los perfiles y marcos de una colección de vidrios se quedan en la profundidad."""
+    for h in o.material_slots:
+        m = h.material
+        if m is None: continue
+        if m.name.lower().startswith(('vidrio', 'cristal')): return True
+        for n in (m.node_tree.nodes if m.node_tree else ()):
+            if n.type in ('BSDF_GLASS', 'BSDF_REFRACTION', 'BSDF_TRANSPARENT') or n.type == 'BSDF_PRINCIPLED' and (n.inputs['Transmission Weight'].default_value > .3 or n.inputs['Transmission Weight'].is_linked): return True
+    return False
+
+def profundidad(sc, salida, transparentes=None):
+    """Profundidad en metros, sin vidrios. La renderiza a doble resolución (una muestra en el centro de cada cuarto de pixel) y la guarda
+    en <placa>.z2.npy: con ella comp.py sabe qué parte de cada pixel de borde es frente y cuál fondo. Devuelve la de tamaño normal."""
+    import bpy
+    salida = ruta(salida); tmp = salida[:-4] + '.z.exr'; vl, c, r = sc.view_layers[0], sc.cycles, sc.render; todos = [o for o in _objetos(transparentes or []) if o.visible_camera]; ocultos = [o for o in todos if _es_vidrio(o)]
+    if len(ocultos) < len(todos): print('profundidad: se quedan, por no ser vidrio:', sorted({o.name for o in todos if o not in ocultos})[:12], flush=True)
+    g = c.samples, c.pixel_filter_type, c.filter_width, c.max_bounces, c.use_adaptive_sampling, c.use_denoising, r.resolution_percentage, vl.cycles.denoising_store_passes, vl.use_pass_cryptomatte_object, vl.use_pass_z
+    for o in ocultos: o.visible_camera = False
+    c.samples, c.pixel_filter_type, c.filter_width, c.max_bounces, c.use_adaptive_sampling, c.use_denoising, r.resolution_percentage, vl.cycles.denoising_store_passes, vl.use_pass_cryptomatte_object, vl.use_pass_z = 1, 'BOX', .01, 0, False, False, 200, False, False, True
+    _exr_salida(sc, tmp); bpy.ops.render.render(write_still=True); z = next(v for k, v in leer_exr(tmp).items() if k.endswith(('Depth', '.Z')) or k == 'Z'); os.remove(tmp)
+    for o in ocultos: o.visible_camera = True
+    c.samples, c.pixel_filter_type, c.filter_width, c.max_bounces, c.use_adaptive_sampling, c.use_denoising, r.resolution_percentage, vl.cycles.denoising_store_passes, vl.use_pass_cryptomatte_object, vl.use_pass_z = g
+    z = np.minimum(z, 1e6).astype(np.float32); np.save(salida[:-4] + '.z2.npy', z); h, w = z.shape[0] // 2, z.shape[1] // 2; q = np.sort(z[:2 * h, :2 * w].reshape(h, 2, w, 2).transpose(0, 2, 1, 3).reshape(h, w, 4), -1); return q[..., 1]
+
+def rehacer_profundidad(sc, cam, salida, transparentes=None):
+    """Cambia solo la profundidad de una placa ya hecha (unos segundos): misma cámara y misma escena."""
+    if cam: sc.camera = cam
+    q = leer_exr(salida); q['z'] = profundidad(sc, salida, transparentes); guardar_exr(salida, q)
+
 def sacar(sc, cam, salida, mascaras=None, transparentes=None, camara=None, calidad=6, crudo=False):
     """Renderiza y deja `salida` (EXR lineal limpio) y su cámara.  Capas: cada grupo, 'resto', albedo, normal, z, m_<máscara>.
     mascaras={'mesa': [objetos o colecciones]}: cobertura suave 0..1 (Cryptomatte), para p.mascara('mesa').
@@ -159,17 +188,9 @@ def sacar(sc, cam, salida, mascaras=None, transparentes=None, camara=None, calid
     for n, xs in (mascaras or {}).items():
         capas['m_' + n] = _cobertura(e, xs)
     t2 = time.time()
-    # Profundidad aparte: una muestra en el centro exacto del pixel y sin los vidrios.
-    ocultos = [o for o in _objetos(transparentes or []) if o.visible_camera]; c = sc.cycles; r = sc.render
-    guarda = c.samples, c.pixel_filter_type, c.filter_width, c.max_bounces, c.use_adaptive_sampling
-    for o in ocultos: o.visible_camera = False
-    c.samples, c.pixel_filter_type, c.filter_width, c.max_bounces, c.use_adaptive_sampling = 1, 'BOX', .01, 0, False
-    vl.cycles.denoising_store_passes = False; vl.use_pass_cryptomatte_object = False; vl.use_pass_z = True; bpy.ops.render.render(write_still=True)
-    capas['z'] = next(v for k, v in leer_exr(tmp).items() if k.endswith(('Depth', '.Z')) or k == 'Z')
-    for o in ocultos: o.visible_camera = True
-    c.samples, c.pixel_filter_type, c.filter_width, c.max_bounces, c.use_adaptive_sampling = guarda; c.use_denoising = antes
+    os.remove(tmp); capas['z'] = profundidad(sc, salida, transparentes); sc.cycles.use_denoising = antes
     if crudo: guardar_exr(salida[:-4] + '.ruido.exr', {**luz, 'combinado': comb[..., :3]})
-    os.remove(tmp); guardar_exr(salida, capas)
+    guardar_exr(salida, capas)
     print(f'placa {os.path.basename(salida)}: render {t1 - t0:.1f} s, limpieza {t2 - t1:.1f} s ({len(luz)} grupos), profundidad y guardado {time.time() - t2:.1f} s; capas {list(capas)}', flush=True)
     return salida
 
