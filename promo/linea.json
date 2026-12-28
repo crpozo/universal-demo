@@ -22,7 +22,7 @@
     {"desde": 32.95, "hasta": 34.9, "texto": "Ve, escucha y habla"},
     {"desde": 42.3, "hasta": 46.2, "texto": "Encuentra lo que nadie había visto"}
   ],
-  "final": {"frase": [56.7, "Hay empresas que ya empezaron."], "pregunta": [57.7, "¿Y la tuya?"], "marca": [58.35, "Logo oficial de MindfulTech"]},
+  "final": {"frase": [56.7, "Hay empresas que ya empezaron."], "pregunta": [57.7, "¿Y la tuya?"], "marca": [57.75, "Logo oficial de MindfulTech"]},
   "sonidos": [
     {"t": 0, "tipo": "oficina", "fuerza": -15, "dura": 13.2},
     {"t": -0.2, "tipo": "hoja", "fuerza": -8, "lado": -1},

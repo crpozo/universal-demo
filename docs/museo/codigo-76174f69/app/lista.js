@@ -5,7 +5,7 @@ import { leeMedios } from './medios.js';
 const crea = (tag, texto, attr = {}) => { const e = document.createElement(tag); if (texto) e.textContent = texto; for (const k in attr) e.setAttribute(k, attr[k]); return e; };
 
 export function lista(motivo) {
-  const c = document.getElementById('lista'), medios = leeMedios(), cab = crea('header'), marca = crea('p', 'MindfulTech', { class: 'marca' });
+  const c = document.getElementById('lista'), medios = leeMedios(), cab = crea('header'), marca = crea('p', '', { class: 'marca', role: 'img', 'aria-label': 'MindfulTech' });
   marca.append(crea('i', '', { 'aria-hidden': 'true' }));
   cab.append(marca, crea('h1', 'La empresa que aprende'), crea('p', motivo), crea('a', 'Volver a la oficina', { href: '../', class: 'claro' }));
   c.replaceChildren(cab);

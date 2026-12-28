@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Museo · La empresa que aprende · MindfulTech</title>
 <meta name="description" content="Recorrido por seis etapas de la inteligencia artificial en una empresa. Un museo digital de MindfulTech con datos de ejemplo.">
-<meta name="theme-color" content="#E9E7E3">
+<meta name="theme-color" content="#EDF2FA">
 <link rel="stylesheet" href="./app/estilo.css">
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
 </head>
@@ -14,7 +14,7 @@
   <canvas id="lienzo" role="img" aria-label="Sala circular blanca con seis cuadros en movimiento"></canvas>
   <header class="sup">
     <div>
-      <h1 class="marca">MindfulTech<i aria-hidden="true"></i></h1>
+      <h1 class="marca"><span class="sr">MindfulTech</span></h1>
       <a class="volver" href="../">Volver a la oficina</a>
     </div>
     <nav class="anillo" aria-label="Obras"></nav>
@@ -62,7 +62,7 @@
 </dialog>
 
 <dialog id="cierre" aria-labelledby="c-titulo">
-  <p class="marca" aria-hidden="true">MindfulTech<i></i></p>
+  <p class="marca" aria-hidden="true"></p>
   <h2 id="c-titulo">¿En qué etapa está tu empresa?</h2>
   <p>No hace falta hacerlo todo de una vez. Se empieza por el trabajo que más se repite: conectar esos sistemas y dejar que la IA lo haga.</p>
   <div class="c-botones">
@@ -73,7 +73,7 @@
 </dialog>
 
 <div id="velo" role="status">
-  <p class="marca">MindfulTech<i aria-hidden="true"></i></p>
+  <p class="marca" aria-hidden="true"></p>
   <progress id="carga" max="100" value="0" aria-label="Cargando el museo"></progress>
   <p id="carga-txt">Abriendo el museo · 0 %</p>
 </div>
