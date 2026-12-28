@@ -22,7 +22,7 @@ Meta: demo comercial completa en 4 horas. Primero todo funcionando, luego más b
 | 5 Render | `cinematics/shared/comp.py`, `cinematics/shared/exportar.py`, `cinematics/exports/**`, `cinematics/RENDIMIENTO.md` |
 | 6 Web | `src/museo/**` salvo `sala/`, `construir.py`, `src/index.html`, `docs/**`, `README.md` |
 | 7 QA | `cinematics/qa/**` (solo informes) |
-| 8 Promo | `promo/**` (película promocional; en `pesado` siempre con `-p 8`) |
+| 8 Promo | `promo/**` (película promocional; en `pesado` siempre con `-p 8`), salvo `promo/placas/nucleo/` (agente 3) y `promo/placas/robots/` y `perchas/` (agente 2), que van con `-p 7` |
 | Dirección | este contrato, `estilo.py`, `cola.py`, `LISTA.md`, git |
 
 Nadie hace commits ni cambia de rama: git lo maneja dirección. Si necesitas un cambio en un archivo ajeno, pídeselo a su dueño con SendMessage (los identificadores están en `cinematics/renders/agentes.txt`) o dilo en tu informe. Comentarios de código, textos y documentos en español claro.
