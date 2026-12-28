@@ -1,0 +1,51 @@
+import base64,os,sys,re
+# Arma la carpeta docs/ (lo que publica GitHub Pages) a partir de src/ y assets/.  Uso: python3 construir.py
+R=os.path.dirname(os.path.abspath(__file__))+'/';OUT=R+'docs/';os.makedirs(OUT,exist_ok=True)
+M=R+'assets/modelos/';names=["plant.floor-tall","plant.floor-02","plant.table","shelf.steel-modern","cabinet.wood-modern","art.frame-landscape","sofa.two-seat","table.coffee-round","floor.oak","floor.carpet-wool","timber.grey-oak","wall.oak"]
+ppl=sorted(f[:-4] for f in os.listdir(M) if f.startswith('q_'))
+it=[(n,base64.b64encode(open(M+n+'.glb','rb').read()).decode()) for n in names+ppl]
+for k in("floor0","floor1","floor2","floor3","back","left"):
+    p=R+'assets/luz/'+k+'.webp'
+    if os.path.exists(p): it.append(("t:"+k,"data:image/webp;base64,"+base64.b64encode(open(p,'rb').read()).decode()))
+N=6;b=[[] for _ in range(N)];sz=[0]*N
+for n,d in sorted(it,key=lambda x:-len(x[1])): i=sz.index(min(sz));b[i].append((n,d));sz[i]+=len(d)
+for i,g in enumerate(b): open(OUT+f'modelos{i+1}.js','w').write("export default {\n"+",\n".join(f'"{n}":"{d}"' for n,d in g)+"\n};\n")
+s=open(R+'src/index.html',encoding='utf8').read()
+a=s.index('<script src="https://cdnjs');h=s.index('<script>\nconst S=');s=s[:a]+s[h:]
+j=s.index('<script>\nconst S=');s=s[:j]+'''<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
+<script type="module">
+import * as THREE from 'three';
+import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
+import {MeshoptDecoder} from 'three/addons/libs/meshopt_decoder.module.js';
+import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js';
+import {RoundedBoxGeometry} from 'three/addons/geometries/RoundedBoxGeometry.js';
+import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
+import {EffectComposer} from 'three/addons/postprocessing/EffectComposer.js';
+import {RenderPass} from 'three/addons/postprocessing/RenderPass.js';
+import {GTAOPass} from 'three/addons/postprocessing/GTAOPass.js';
+import {OutputPass} from 'three/addons/postprocessing/OutputPass.js';
+import {clone as skClone} from 'three/addons/utils/SkeletonUtils.js';
+const PACKS=['''+",".join(f'"./modelos{i+1}.js"' for i in range(N))+'];\n'+s[j+len('<script>\n'):]
+x=s.index('const HUB=[500');y=s.index('const ROOMS=');z=s.index('function mk(pts)');s=s[:x]+s[z:]
+x=s.index('const desks=[];');y=s.index('const views=[...document');s=s[:x]+open(R+'src/office.js',encoding='utf8').read()+s[y:]
+def r(a,b,n=1):
+    global s
+    assert s.count(a)==n,(s.count(a),a[:80]);s=s.replace(a,b)
+r('if(playing){T+=dt;','if(playing&&(WARM||FAILED)){T+=dt;')
+r('DT=dt;draw();DT=0;ui()','if(WARM){RT=dt;draw()}if(WARM||FAILED)ui()')
+r('size();requestAnimationFrame(frame);','size();requestAnimationFrame(frame);boot3();\nwindow.__st=()=>({TIER,ERRS,T,free,playing,READY:WARM,QL,snd,cam:CAM?CAM.position.toArray():0,calls:R3?R3.info.render.calls:0,tri:R3?R3.info.render.triangles:0});\nwindow.__cap=(t,dt,q)=>{playing=false;if(Math.abs(t-T)>.6){prevT=-9;camV.ok=0}T=t;RT=dt||.016;draw();return glc.toDataURL("image/jpeg",q||.9)};window.__ui=t=>{playing=false;T=t;ui()};window.__stop=()=>{WARM=false};window.__go=()=>{WARM=true};window.__tags=()=>O.T.map(t=>[t.k,t.g.children.length,Math.round(t.g.children.reduce((a,m)=>a+(m.isInstancedMesh?0:m.geometry.index?m.geometry.index.count/3:0),0)/1000)]).join(' ');window.__cpu=()=>{RT=.016;const f=R3.render;R3.render=()=>{};T+=.016;draw();ui();R3.render=f};\nwindow.__rv=(x,y,z,d,dx,dy,dz,clay)=>{free=true;lastUser=performance.now()+1e9;CTL.target.set(x,y,z);CTL.minDistance=.3;CAM.position.set(dx,dy,dz).normalize().multiplyScalar(d).add(CTL.target);CLAY=clay?new THREE.MeshStandardMaterial({color:0xb4b8b6,roughness:.9}):null};')
+r('window.__seek=t=>{T=t;setPlay(false);draw();ui()};','window.__seek=t=>{T=t;setPlay(false);prevT=-9;camV.ok=0;RT=.016;draw();ui()};')
+r('<div class="nogl-msg">','<div id="ld3"><span>Cargando la oficina</span><i><b id="ldb"></b></i></div>\n    <div class="nogl-msg">')
+r('.world.nogl .nogl-msg{display:flex}','''.world.nogl .nogl-msg{display:flex}
+#ld3{position:absolute;inset:0;display:grid;place-content:center;justify-items:start;gap:10px;background:#e4e9e7;z-index:18;transition:opacity .7s}#ld3.off{opacity:0;pointer-events:none}#ld3 i{display:block;width:200px;height:4px;border-radius:4px;background:#c9d2ce;overflow:hidden}#ld3 b{display:block;height:100%;width:0;background:var(--green);transition:width .3s}''')
+r('const dt=Math.min(.05,','const dt=Math.min(1,')
+r('@media (max-width:560px){','@media (max-width:560px){.stage .world{aspect-ratio:1/1.05}.hud.cap{padding:8px 11px;max-width:62%}.hud.cap p{font-size:14px}.hud.tips span{display:none}.lb{font-size:11px;padding:2px 8px}')
+r('.hud.tips{bottom:12px}','#ld3{padding-right:0}.hud.tips{bottom:12px}')
+import hashlib,glob
+for f in glob.glob(OUT+'*'):
+    if not f.endswith('index.html') and not re.match(r'modelos\d\.js$',os.path.basename(f)): os.remove(f)
+for f in ['banda.mp3','efectos.mp3','respaldo.js']+[f'modelos{i+1}.js' for i in range(N)]:
+    src=(OUT if f[0:7]=='modelos' else R+'src/' if f=='respaldo.js' else R+'assets/audio/')+f;d=open(src,'rb').read();a,e=f.rsplit('.',1);n=a+'-'+hashlib.sha256(d).hexdigest()[:8]+'.'+e;open(OUT+n,'wb').write(d);s=s.replace('./'+f,'./'+n).replace('"'+f+'"','"'+n+'"')
+    if f[0:7]=='modelos': os.remove(OUT+f)
+open(OUT+'index.html','w',encoding='utf8').write(s);open(OUT+'.nojekyll','w').close()
+print('MB',sum(os.path.getsize(OUT+f) for f in os.listdir(OUT))/1e6)
