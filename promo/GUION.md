@@ -59,7 +59,7 @@ Estos son también los subtítulos.
 | 0:42,30 | 0:46,20 | Encuentra lo que nadie había visto |
 | 0:56,70 | 1:00,00 | Hay empresas que ya empezaron. |
 | 0:57,70 | 1:00,00 | ¿Y la tuya? |
-| 0:58,35 | 1:00,00 | MindfulTech |
+| 0:58,35 | 1:00,00 | Logo oficial de MindfulTech |
 
 ## Planos
 

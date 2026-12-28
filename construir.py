@@ -39,9 +39,9 @@ r('size();requestAnimationFrame(frame);','size();requestAnimationFrame(frame);bo
 r('window.__seek=t=>{T=t;setPlay(false);draw();ui()};','window.__seek=t=>{T=t;setPlay(false);prevT=-9;camV.ok=0;RT=.016;draw();ui()};')
 r('<div class="nogl-msg">','<div id="ld3"><span>Cargando la oficina</span><i><b id="ldb"></b></i></div>\n    <div class="nogl-msg">')
 r('.world.nogl .nogl-msg{display:flex}','''.world.nogl .nogl-msg{display:flex}
-#ld3{position:absolute;inset:0;display:grid;place-content:center;justify-items:start;gap:10px;background:#e4e9e7;z-index:18;transition:opacity .7s}#ld3.off{opacity:0;pointer-events:none}#ld3 i{display:block;width:200px;height:4px;border-radius:4px;background:#c9d2ce;overflow:hidden}#ld3 b{display:block;height:100%;width:0;background:var(--green);transition:width .3s}''')
+#ld3{position:absolute;inset:0;display:grid;place-content:center;justify-items:start;gap:12px;background:linear-gradient(#edf2fa,#e1e8f4);z-index:18;transition:opacity .7s}#ld3.off{opacity:0;pointer-events:none}#ld3 i{display:block;width:200px;height:4px;border-radius:4px;background:#c9d1e0;overflow:hidden}#ld3 b{display:block;height:100%;width:0;background:var(--green);transition:width .3s}''')
 r('const dt=Math.min(.05,','const dt=Math.min(1,')
-r('@media (max-width:560px){','@media (max-width:560px){.stage .world{aspect-ratio:1/1.05}.hud.cap{padding:8px 11px;max-width:62%}.hud.cap p{font-size:14px}.hud.tips span{display:none}.lb{font-size:11px;padding:2px 8px}')
+r('@media (max-width:560px){','@media (max-width:560px){.stage .world{aspect-ratio:1/1.05}.hud.cap{padding:8px 11px;max-width:62%}.hud.cap p{font-size:14px}.hud.cap small{font-size:9.5px;margin-bottom:3px}.hud.tips span{display:none}.lb{font-size:9px;padding:3px 7px;letter-spacing:.06em}')
 r('.hud.tips{bottom:12px}','#ld3{padding-right:0}.hud.tips{bottom:12px}')
 import hashlib,glob
 for f in glob.glob(OUT+'*'):

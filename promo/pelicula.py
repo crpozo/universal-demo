@@ -213,7 +213,7 @@ def arma(ln, vis, t):
     def pos(t): u = s3((t - T_ARMA + .25 - q * .55 - (X[:, 2] - .8) * .12) / .75)[:, None]; g = a + 2.2 * (1 - u[:, 0]); S = np.stack([CENTRO[0] + r * np.cos(g), CENTRO[1] + r * np.sin(g), z0], 1); return S + (X - S) * u, u[:, 0]
     x, u = pos(t); f = 5.5 * np.clip((t - T_ARMA + .35) / .3, 0, 1) * (.25 + .75 * u) * (1 - paso(T_OLA, T_OLA + .8, t)); c = AZ * .9 + CI * .35
     return puntos(ln, vis, x, c, .011, f * (.4 + q), antes=pos(t - 1 / 24)[0], despues=pos(t + 1 / 24)[0]) if f.max() > .01 else ln
-radio_ola = lambda t: 17.5 * s3((t - T_OLA) / 2.2) ** .92 + 1.0 * float(paso(T_OLA, T_OLA + .12, t))
+radio_ola = lambda t: 17.5 * s3((t - T_OLA) / 2.2) ** .92 + 1.0 * float(paso(T_OLA, T_OLA + .12, t)) + 6 * float(paso(T_OLA + 1.45, T_OLA + 1.95, t))
 def flujos(t):
     """Peso de los seis tramos: una onda sale de las islas (0) y llega al núcleo (5); al encenderse, vuelve del 5 al 0; después pasa
     una cada 2,4 s. Nunca están todos encendidos: queda un rastro tenue."""
@@ -234,7 +234,7 @@ def luz_nucleo(p, t, solo_flujos=False):
     fl = {k: v for k, v in flujos(t).items() if k in p.luces}
     if solo_flujos: return p.mezcla({**{n: 0. for n in p.nombres}, **fl})
     v = float(paso(T_OLA + .75, T_OLA + 2.35, t)); en = float(paso(T_OLA - .30, T_OLA + .10, t)); go = float(np.exp(-((t - T_OLA - .06) / .15) ** 2)); b = 1 + .08 * np.sin(TAU * t / 2.6)
-    w = {'sol': np.array((1.28, 1.05, .80)) * (.05 + .95 * v), 'cielo': np.array((.42, .46, .52)) * (1 - v) + np.array((.70, .73, .78)) * v, 'artificial': .25 + .65 * v, 'pantallas_a': .8 + .2 * v, 'pantallas_b': 1.05 * float(paso(T_OLA + .9, T_OLA + 1.5, t)), 'nucleo_int': (1.25 * en * b + 1.0 * go), 'nucleo_halo': (.85 * en * b + .9 * go), **fl}; return p.mezcla({k: x for k, x in w.items() if k in p.luces})
+    w = {'sol': np.array((1.20, .99, .76)) * (.05 + .95 * v), 'cielo': np.array((.42, .46, .52)) * (1 - v) + np.array((.70, .73, .78)) * v, 'artificial': .25 + .65 * v, 'pantallas_a': .8 + .2 * v, 'pantallas_b': 1.05 * float(paso(T_OLA + .9, T_OLA + 1.5, t)), 'nucleo_int': (1.25 * en * b + 1.0 * go), 'nucleo_halo': (.85 * en * b + .9 * go), **fl}; return p.mezcla({k: x for k, x in w.items() if k in p.luces})
 def toma_2(t):
     """La luz de las pantallas corre al centro, el núcleo se enciende y su onda deja la oficina en orden."""
     o = obra(1); R = o.m.RX; v = vista2(t); viste01(o, t); o.gan = {'pantallas': isla_sola(o, t)[..., None]}; u = (t - T_LUZ) / (T_OLA - .55 - T_LUZ); r = float(radio_ola(t)) if t > T_OLA - .02 else 0.; ex = (R * .7 * (t - 13) * (1 - paso(14, 15.4, t)), 0, 0); hay = HAY['nucleo'] and t > T_LUZ - .3; g = {}
@@ -245,7 +245,7 @@ def toma_2(t):
             def m(f, f0=f0): Q, Nn, op = f0(f); c = Q.mean(1); return Q, Nn, op * np.clip((np.hypot(c[:, 0] - CENTRO[0], c[:, 1] - CENTRO[1]) - r) / .5, 0, 1)
             h.malla = m
     if hay:
-        if not hasattr(p2, 'dist'): X = p2.mundo; p2.dist = np.hypot(X[..., 0] - CENTRO[0], X[..., 1] - CENTRO[1]).astype(np.float32) + .25 * np.maximum(X[..., 2], 0); p2.alb = _f(np.clip(p2.albedo.mean(-1), .04, 1) ** .6); p2.nuc = p2.mascaras.get('nucleo', np.zeros_like(p2.z))
+        if not hasattr(p2, 'dist'): X = p2.mundo; p2.dist = np.where(p2.z > 100, 13.5, np.hypot(X[..., 0] - CENTRO[0], X[..., 1] - CENTRO[1]) + .25 * np.maximum(X[..., 2], 0)).astype(np.float32); p2.alb = _f(np.clip(p2.albedo.mean(-1), .04, 1) ** .6); p2.nuc = p2.mascaras.get('nucleo', np.zeros_like(p2.z))
         def despues(lin, c):
             lin = color(lin * np.float32(1.18), .26, (.95, .99, 1.07)); g['c'] = c
             if r < 15: lin = lin + camara_viva(luz_nucleo(p2, t, True), p2, *o.mov, modo='corte')[0] * np.float32(.9)            # antes de la onda, la luz de las corrientes ya cae sobre la oficina revuelta
@@ -271,11 +271,11 @@ def toma_2(t):
 def toma_cerca(t, habla=False):
     """El núcleo de cerca, con la oficina detrás. Al hablarle, contesta con una onda por el piso."""
     if not HAY['cerca']: return toma_pieza(t) if not habla else toma_04(t, True)
-    p = placa('cerca'); R = p.recorrido(.8); u = (t - 17.9) / 2.5 if not habla else (t - 37.6) / 2.8; no = float(paso(39.7, 40.45, t)) if habla else 0.; d = 1 - no; L = p.luces
+    p = placa('cerca'); R = p.recorrido(.40); u = (t - 17.9) / 2.5 if not habla else (t - 37.6) / 2.8; no = float(paso(39.7, 40.45, t)) if habla else 0.; d = 1 - no; L = p.luces
     w = {'sol': np.array((.48, .42, .34)) * d, 'cielo': np.array((.62, .65, .70)) * d, 'artificial': .72 * d + np.array((.17, .115, .06)) * no, 'pantallas': .9 + .3 * no, 'resto': 0}; go = np.exp(-((t - 38.95) / .16) ** 2) if habla else 0; b = .92 + .10 * np.sin(TAU * t / 2.4) + .8 * go + (.35 * float(paso(38.8, 39.2, t)) * (.6 + .4 * np.sin(TAU * 2.6 * t)) * d if habla else 0)
     w.update(nucleo_int=1.15 * b, nucleo_halo=.75 * b, flujo_a=np.array((.55, .85, 1.2)) * (.14 + .46 * np.sin(np.pi * t / 1.8) ** 8), flujo_b=np.array((.55, .85, 1.2)) * (.14 + .46 * np.sin(np.pi * (t - .45) / 1.8) ** 8))
     for j in range(4): w[f'onda_{j}'] = 0. if not habla else 1.15 * sum(np.exp(-((t - 38.92 - .19 * j - h) / .11) ** 2) * k for h, k in ((0, 1), (.80, .7)))
-    lin, c = camara_viva(p.mezcla({k: q for k, q in w.items() if k in L}), p, R * mz(-1.3, 1.3, u), 0, R * .8 * u, maximo=R * 1.4, borde=12); v = (mz(.52, .55, u), .5, mz(1.04, 1.14, u)) if not habla else (mz(.48, .52, u), .5, mz(1.10, 1.03, u)); lin = np.power(np.maximum(lin * 5, 0), 1.14) * .198; return destello(recorta(lin, v), 1.15, .08)
+    lin, c = camara_viva(p.mezcla({k: q for k, q in w.items() if k in L}), p, R * mz(-1.3, 1.3, u), 0, R * .8 * u, maximo=R * 1.4, borde=12); v = (mz(.50, .565, u), .5, mz(1.05, 1.19, u)) if not habla else (mz(.47, .535, u), .5, mz(1.15, 1.04, u)); lin = np.power(np.maximum(lin * 5, 0), 1.14) * .198; return destello(recorta(lin, v), 1.15, .08)
 def toma_pieza(t): o = obra(5); viste05(o, t); s = mz(5.05, 5.9, (t - 17.0) / 3.6); v = clave(t, (17.0, .5, .50, 1.75), (20.6, .5, .50, 1.40)); return nitida(recorta(o(s, (o.m.REC * mz(-1.8, 1.8, (t - 17) / 3.6), 0, 0)), v), v[2], .5)
 
 # ================================================================ 3. El núcleo trabaja
@@ -307,9 +307,9 @@ def barrido(ln, X, x, suave_, fuerza):
 def toma_perchas(t):
     u = (t - 35.25) / 2.35
     if HAY['perchas']:
-        p = placa('perchas'); R = p.recorrido(1.4); fa = float(paso(36.62, 36.82, t)); B = sum(n.startswith('barrido') for n in p.nombres); x = mz(-1.2, B - 1, float(np.clip((t - 35.15) / 1.45, 0, 1)) ** .9); w = {'clave': np.array((1.05, 1., .94)), 'ambiente': np.array((.9, .94, 1.)), 'falta': np.array((.7, .9, 1.15)) * fa * (.55 + .6 * np.exp(-((t - 36.75) / .14) ** 2) + .12 * np.sin(TAU * 1.6 * t))}
+        p = placa('perchas'); R = p.recorrido(.55); fa = float(paso(36.62, 36.82, t)); B = sum(n.startswith('barrido') for n in p.nombres); x = mz(-1.2, B - 1, float(np.clip((t - 35.15) / 1.45, 0, 1)) ** .9); w = {'clave': np.array((1.05, 1., .94)), 'ambiente': np.array((.9, .94, 1.)), 'falta': np.array((.7, .9, 1.15)) * fa * (.55 + .6 * np.exp(-((t - 36.75) / .14) ** 2) + .12 * np.sin(TAU * 1.6 * t))}
         w.update({f'barrido_{k}': np.array((.6, .85, 1.15)) * .85 * np.exp(-((x - k) / (.50 if x < k else .75)) ** 2) for k in range(B)}); lin = p.mezcla({k: q for k, q in w.items() if k in p.luces})
-        lin, c = camara_viva(lin, p, R * mz(-1.4, 1.4, u), 0, 0, maximo=R * 1.5, borde=14); v = clave(t, (35.0, .43, .5, 1.05), (36.5, .47, .495, 1.16), (37.9, .52, .49, 1.34)); lin = np.power(np.maximum(lin * 5, 0), 1.12) * .200; ln = recorta(lin, v)
+        lin, c = camara_viva(lin, p, R * mz(-1.4, 1.4, u), 0, 0, maximo=R * 1.5, borde=14); v = clave(t, (35.0, .40, .5, 1.10), (36.5, .47, .495, 1.20), (37.9, .53, .49, 1.38)); lin = np.power(np.maximum(lin * 5, 0), 1.12) * .200; ln = recorta(lin, v)
         if t > 36.55:                                                             # la caja que falta, dibujada con luz en su sitio
             q = np.array([(x_, y_, z_) for z_ in (1.302, 1.632) for x_, y_ in ((1.115, -.215), (1.485, -.215), (1.485, .055), (1.115, .055))]); vis = Vista(c, v); g = float(paso(36.55, 37.0, t)); fz = 1.3 + 1.6 * np.exp(-((t - 36.85) / .16) ** 2)
             for k, (a_, b_) in enumerate(((0, 1), (1, 2), (2, 3), (3, 0), (4, 5), (5, 6), (6, 7), (7, 4), (0, 4), (1, 5), (2, 6), (3, 7))): n = np.linspace(0, float(np.clip(g * 1.6 - .05 * k, 0, 1)), 24)[:, None]; trazo(ln, vis, q[a_] * (1 - n) + q[b_] * n, AZ * 1.1 + CI * .15, .0026, fz * (1. if k in (0, 4, 8, 9) else .55), nucleo=CI, halo=.10, halo_r=6, cubre=.6, suave=.03)
@@ -348,8 +348,9 @@ def nubes(t, esc=1.):
     return cv2.resize(np.clip(.5 + o * .24, 0, 1), (W, H), interpolation=cv2.INTER_CUBIC)
 def niebla(ln, z, t, dens, z0, tope=1., frente=0.):
     """Niebla por profundidad, con cuerpo: más espesa donde la textura es densa. frente: 0..1, la que ya está sobre la lente."""
-    n = nubes(t); f = (1 - np.exp(-np.clip(np.minimum(z, 200) - z0, 0, None) * dens * (.45 + 1.1 * n))) * tope; f = 1 - (1 - f) * (1 - np.clip(frente * (1 + .9 * (n - .5) * 4 * frente * (1 - frente) * 1.6), 0, 1)); sol = np.exp(-(((XX - 1420) / 900) ** 2 + ((YY - 60) / 620) ** 2))[..., None]; c = NIEB * (.62 + .50 * n[..., None]) * (1 - .22 * (YY / 1080)[..., None]) * (1 - .10 * (1 - sol)) + sol * np.float32((.62, .46, .30)) * (.7 + .6 * n[..., None]); return ln * (1 - f[..., None]) + c * f[..., None]
-def frente6(t): return clave(t, (49.0, .92), (50.0, .20), (51.2, .10), (51.72, .46), (52.2, .06), (55.4, .08), (56.6, .66), (57.3, .92), (58.1, .985), (60, .99))
+    n = nubes(t); f = (1 - np.exp(-np.clip(np.minimum(cv2.medianBlur(_f(np.minimum(z, 200)), 5), 200) - z0, 0, None) * dens * (.45 + 1.1 * n))) * tope; f = cv2.GaussianBlur(f.astype(np.float32), (0, 0), max(.6, 1.8 * E));         # la profundidad no trae el desenfoque: sin esto los bordes se dentellan
+    f = 1 - (1 - f) * (1 - np.clip(frente * (1 + .9 * (n - .5) * 4 * frente * (1 - frente) * 1.6), 0, 1)); sol = np.exp(-(((XX - 1420) / 900) ** 2 + ((YY - 60) / 620) ** 2))[..., None]; c = NIEB * (.62 + .50 * n[..., None]) * (1 - .22 * (YY / 1080)[..., None]) * (1 - .10 * (1 - sol)) + sol * np.float32((.62, .46, .30)) * (.7 + .6 * n[..., None]); return ln * (1 - f[..., None]) + c * f[..., None]
+def frente6(t): return clave(t, (49.0, .92), (50.0, .20), (51.2, .10), (51.72, .46), (52.2, .06), (55.4, .08), (56.6, .66), (57.3, .92), (58.2, 1.), (60, 1.))
 def toma_6a(t):
     if HAY['nucleo']: p = placa('nucleo'); u = (t - 49) / 3.4; R = p.recorrido(1.6); lin, c = camara_viva(np.power(np.maximum(luz_nucleo(p, 30 + t) * 5, 0), 1.12) * .200, p, R * mz(1.4, -1.4, u), 0, 0); v = (.5, mz(.50, .49, u), mz(1.35, 1.10, u)); return niebla(nitida(recorta(lin, v), v[2], .4), mapa(c.z, v), t, clave(t, (49, .24), (50.6, .11), (52, .17)), 16., .92, frente6(t))
     o = obra(2); viste02(o, False); lin = o(2 + (t - 49), (o.m.RX * mz(1.6, -1.6, (t - 49) / 7), 0, 0)); v = clave(t, (49, .5, .5, 1.25), (57.5, .52, .51, 1.05)); ln = recorta(lin, v); vis = Vista(o.c, v); ln = monitores(ln, vis, [(P02[q], ui('banco', 1.5) if q != DER else ui('facturas', 3), .7) for q in (AGENTE, IZQ, DER)]); return niebla(ln, vis.z, t, clave(t, (49, .5), (51, .22), (56, .30)), 2.2, .94, frente6(t))
@@ -365,7 +366,7 @@ def brazos(q):
     q = float(np.clip(q, PASOS[0], PASOS[-1])); a_ = max(k for k in PASOS if k <= q); b_ = min(k for k in PASOS if k >= q); return _lee_brazo(a_) if a_ == b_ else interpolar(_lee_brazo(a_), _lee_brazo(b_), (q - a_) / (b_ - a_))
 def toma_6b(t):
     if not HAY['futuro']: return toma_6a(t)
-    p = placa('futuro'); R = p.recorrido(1.4); u = (t - 51.5) / 6; w = {'contraluz': np.array((1.12, 1.04, .92)), 'cielo': np.array((.92, .93, .95)), 'pieza': 1.0 + .4 * float(paso(54.4, 54.9, t)) + .15 * np.sin(TAU * t / 2)}; lin = p.mezcla({k: q for k, q in w.items() if k in p.luces}); mov = (R * mz(-1.2, 1.2, u), 0, R * .5 * u); lin, c = camara_viva(lin, p, *mov); ln = niebla(np.ascontiguousarray(lin), c.z, t, 0, 0) if False else lin; v = clave(t, (51.4, .5, .5, 1.03), (57.5, .52, .5, 1.13)); ln = niebla(recorta(lin, v), mapa(c.z, v), t, .115, 5.2, .93, 0.)
+    p = placa('futuro'); R = p.recorrido(.65); u = (t - 51.5) / 6; w = {'contraluz': np.array((1.12, 1.04, .92)), 'cielo': np.array((.92, .93, .95)), 'pieza': 1.0 + .4 * float(paso(54.4, 54.9, t)) + .15 * np.sin(TAU * t / 2)}; lin = p.mezcla({k: q for k, q in w.items() if k in p.luces}); mov = (R * mz(-1.2, 1.2, u), 0, R * .5 * u); lin, c = camara_viva(lin, p, *mov); ln = niebla(np.ascontiguousarray(lin), c.z, t, 0, 0) if False else lin; v = clave(t, (51.4, .488, .5, 1.03), (57.5, .528, .5, 1.17)); ln = niebla(recorta(lin, v), mapa(c.z, v), t, .115, 5.2, .93, 0.)
     if PASOS:
         a_ = brazos((t - 51.15) * 12); ox, oy, k = marco(v); d = p.focal * mov[0] * (1 / 4.7 - 1 / p.centro); ca = cv2.warpAffine(a_, np.float32([[k, 0, ox + d], [0, k, oy]]), (W, H), flags=cv2.INTER_LINEAR | cv2.WARP_INVERSE_MAP, borderMode=cv2.BORDER_CONSTANT); ca[..., :3] = ca[..., :3] * .95 + NIEB * .05 * ca[..., 3:]; ln = ln * (1 - ca[..., 3:]) + ca[..., :3]
     return niebla(destello(ln, 1.3, .06), np.zeros((H, W), np.float32), t, 0, 1, 1, frente6(t))
@@ -382,7 +383,7 @@ def filo(a_, b_, t, t0, t1, inclina=.12):
 PLANOS = [  # (desde, función, obras y placas que usa)
     (0, toma_1a, (2,)), (C1, toma_1c, (1,)), (C2, toma_1d, (1,)), (C3, toma_2, (1, 'nucleo')), (17.95, toma_cerca, ('cerca', 5)), (20.0, azul_a_pantalla, ('cerca', 5, 2)), (20.45, toma_3, (2,)),
     (30.0, toma_04, (4,)), (32.42, lambda t: abre(toma_04(t), toma_cotiza(t), float(paso(32.42, 32.80, t)), 1520, 560), (4, 2)), (32.80, toma_cotiza, (2,)), (35.0, lambda t: filo(toma_cotiza(t), toma_perchas(t), t, 35.0, 35.45), (2, 'perchas', 1)), (35.45, toma_perchas, ('perchas', 1)),
-    (37.45, lambda t: funde(toma_perchas(t), toma_cerca(t, True), t, 37.45, 37.8, .3), ('perchas', 1, 'cerca', 4)), (37.8, lambda t: toma_cerca(t, True), ('cerca', 4)), (40.05, lambda t: funde(toma_cerca(t, True), toma_05(t), t, 40.05, 40.75), ('cerca', 4, 5)), (40.75, toma_05, (5,)),
+    (37.40, lambda t: abre(toma_perchas(t), toma_cerca(t, True), float(paso(37.40, 37.78, t)), 1480, 640), ('perchas', 1, 'cerca', 4)), (37.78, lambda t: toma_cerca(t, True), ('cerca', 4)), (40.05, lambda t: funde(toma_cerca(t, True), toma_05(t), t, 40.05, 40.75), ('cerca', 4, 5)), (40.75, toma_05, (5,)),
     (49.0, lambda t: funde(toma_05(t), toma_6a(t), t, 49.0, 49.6), (5, 'nucleo', 2)), (49.6, toma_6a, ('nucleo', 2)), (51.5, lambda t: funde(toma_6a(t), toma_6b(t), t, 51.5, 51.9), ('nucleo', 'futuro', 2)), (51.9, toma_6b, ('futuro', 2))]
 def plano(t): return [p for p in PLANOS if t >= p[0] - 1e-6][-1]
 def cuadro(k):

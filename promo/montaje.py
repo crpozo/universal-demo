@@ -11,8 +11,9 @@ import argparse, json, os, subprocess, sys, time
 import numpy as np, cv2
 from PIL import Image, ImageDraw, ImageFont
 A = os.path.dirname(os.path.abspath(__file__)); REN = os.path.join(os.path.dirname(A), 'cinematics/renders/promo'); L = json.load(open(f'{A}/linea.json')); FPS, N = L['fps'], round(L['fps'] * L['duracion']); ENT = f'{A}/entrega'
-a = argparse.ArgumentParser(); a.add_argument('--previa', action='store_true'); a.add_argument('--solo-audio', action='store_true'); a.add_argument('--ver', type=float, nargs='*'); a.add_argument('--mudo', action='store_true'); a.add_argument('--cuadros', help='otra carpeta de cuadros'); a.add_argument('--salida', help='otra carpeta de entrega, para ensayos'); a.add_argument('--corto', type=int, help='solo los primeros K cuadros, para medir'); O = a.parse_args(); ENT = O.salida or ENT; N = O.corto or N
-AZUL, GRAF = (41, 98, 255), (24, 28, 36)
+a = argparse.ArgumentParser(); a.add_argument('--previa', action='store_true'); a.add_argument('--solo-audio', action='store_true'); a.add_argument('--ver', type=float, nargs='*'); a.add_argument('--mudo', action='store_true'); a.add_argument('--cuadros', help='otra carpeta de cuadros'); a.add_argument('--salida', help='otra carpeta de entrega, para ensayos'); a.add_argument('--sigue', action='store_true', help='retoma desde la segunda vuelta de WhatsApp'); a.add_argument('--corto', type=int, help='solo los primeros K cuadros, para medir'); O = a.parse_args(); ENT = O.salida or ENT; N = O.corto or N
+GRAF, TINTA, SUAVE = (24, 28, 36), (14, 13, 18), (76, 74, 85)                     # tinta y gris de los lineamientos de marca
+LOGO, ANCHO_LOGO = f'{A}/marca/logo.png', 460                                        # el logo oficial, tal cual; las letras vienen de un original pequeño: no más de 460 pixeles
 s3 = lambda x: float(np.clip(x, 0, 1) ** 2 * (3 - 2 * np.clip(x, 0, 1)))
 _f = {}
 def letra(p, t):
@@ -23,6 +24,9 @@ def renglon(txt, peso, tam, col, espacio=-.012):
     f = letra(peso, tam); x = 0.; pos = []
     for i, c in enumerate(txt): pos.append(x); x += f.getlength(txt[i:i + 2]) - (f.getlength(txt[i + 1]) if i + 1 < len(txt) else 0) + tam * espacio
     im = Image.new('RGBA', (int(x + tam * .6), int(tam * 1.5)), col + (0,)); d = ImageDraw.Draw(im); [d.text((p + tam * .06, tam * .12), c, font=f, fill=col + (255,)) for p, c in zip(pos, txt)]; return np.array(im), x
+def logo():
+    """Logo oficial, recortado a su contenido y reducido con el alfa premultiplicado. Nunca se amplía."""
+    im = cv2.imread(LOGO, cv2.IMREAD_UNCHANGED)[..., [2, 1, 0, 3]].astype(np.float32); y, x = np.nonzero(im[..., 3] > 8); im = im[y.min():y.max() + 1, x.min():x.max() + 1]; k = min(1., ANCHO_LOGO / im.shape[1]); a_ = im[..., 3:] / 255; p = cv2.resize(np.dstack([im[..., :3] * a_, im[..., 3]]), None, fx=k, fy=k, interpolation=cv2.INTER_AREA); return np.dstack([p[..., :3] / np.maximum(p[..., 3:] / 255, 1e-3), p[..., 3]]).clip(0, 255).astype(np.uint8)
 _c = {}
 def cache(k, f):
     if k not in _c: _c[k] = f()
@@ -44,10 +48,9 @@ def letreros(x, t):
         im, an = cache(('l', q['texto']), lambda: renglon(q['texto'], 500, 72, (255, 255, 255))); x = oscurece(x, FRANJA, .62 * entra(t, a_ - .05, b_, .5)); pegar(x, im, 92, 52 + 16 * (1 - s3((t - a_) / .5)), entra(t, a_, b_))
     F = L['final']
     if t >= F['frase'][0]:
-        for k, (t0, r), y, peso, tam in (('a', F['frase'], 338, 400, 60), ('b', F['pregunta'], 424, 600, 150)):
-            im, an = cache(k, lambda: renglon(r, peso, tam, GRAF)); pegar(x, im, 960 - an / 2 - tam * .06, y + 22 * (1 - s3((t - t0) / .55)), s3((t - t0) / .45))
-        t0, r = F['marca']; im, an = cache('m', lambda: renglon(r, 600, 66, GRAF, -.02)); d = 66 * .30; ancho = an + 66 * .12 + d; e = s3((t - t0) / .5); x0 = 960 - ancho / 2; y0 = 704 + 14 * (1 - e); pegar(x, im, x0 - 4, y0, e)
-        if e > 0: p = cache('p', lambda: np.array(Image.new('RGBA', (int(d * 8) + 8,) * 2, AZUL + (0,)))); q = Image.fromarray(p.copy()); ImageDraw.Draw(q).ellipse((4, 4, 4 + d * 8, 4 + d * 8), fill=AZUL + (255,)); pegar(x, np.array(q.resize((round(d) + 1,) * 2, Image.LANCZOS)), x0 + an + 66 * .12, y0 + 66 * 1.12 - d, e)
+        for k, (t0, r), y, tam, col, esp in (('a', F['frase'], 280, 60, SUAVE, -.012), ('b', F['pregunta'], 360, 150, TINTA, -.025)):
+            im, an = cache(k, lambda: renglon(r, 500, tam, col, esp)); pegar(x, im, 960 - an / 2 - tam * .06, y + 22 * (1 - s3((t - t0) / .55)), s3((t - t0) / .45))
+        t0, _ = F['marca']; im = cache('logo', logo); e = s3((t - t0) / .5); pegar(x, im, 960 - im.shape[1] / 2, 652 + 14 * (1 - e), e)
     return x
 def titulos():
     """Subtítulos (desde, hasta, texto) de toda la película."""
@@ -97,10 +100,13 @@ if __name__ == '__main__':
         falta = [k for k in range(N) if not any(os.path.exists(f'{d}/{k:04d}.{e}') for e in (('png', 'jpg') if O.cuadros else ('png',)))]
         if falta: sys.exit(f'faltan {len(falta)} cuadros, desde el {falta[0]}')
         t0 = time.time(); mide = lambda q: print(f'{q}: {time.time() - t0:.0f} s', flush=True); srt(); m = f'{REN}/maestro.mkv'; base = ['-vf', VF, '-r', FPS, '-c:v', 'libx264', '-profile:v', 'high', '-pix_fmt', 'yuv420p', '-preset', 'medium', '-g', 48, '-bf', 3, '-x264-params', X264, *COL]; what = ['-b:v', '1830k', '-maxrate', '4500k', '-bufsize', '6000k', '-passlogfile', f'{REN}/_w']
-        # una sola lectura: de la versión limpia salen la de 1080p, la primera vuelta de WhatsApp y un maestro sin pérdida; de la otra, la muda
-        a_ = tuberia(*base, '-crf', 16, '-maxrate', '11M', '-bufsize', '16M', f'{REN}/_p.mp4', *base, *what, '-pass', 1, '-an', '-f', 'null', '-', '-c:v', 'libx264rgb', '-crf', 0, '-preset', 'ultrafast', '-g', 48, m); b_ = tuberia(*base, '-crf', 18, '-maxrate', '8M', '-bufsize', '12M', f'{REN}/_s.mp4')
-        for x, y in cuadros(d, (False, True)): a_.stdin.write(x); b_.stdin.write(y)
-        cierra(a_, b_); mide('1080p, muda, primera vuelta de WhatsApp y maestro'); ff('-i', m, *base, *what, '-pass', 2, f'{REN}/_w.mp4'); mide('segunda vuelta de WhatsApp')
+        if not O.sigue:
+            # una sola lectura: de la versión limpia salen la de 1080p, la primera vuelta de WhatsApp y un maestro sin pérdida; de la otra, la muda
+            a_ = tuberia(*base, '-crf', 16, '-maxrate', '11M', '-bufsize', '16M', f'{REN}/_p.mp4', *base, *what, '-pass', 1, '-an', '-f', 'null', '-', '-c:v', 'libx264rgb', '-crf', 0, '-preset', 'ultrafast', '-g', 48, m); b_ = tuberia(*base, '-crf', 18, '-maxrate', '8M', '-bufsize', '12M', f'{REN}/_s.mp4')
+            for x, y in cuadros(d, (False, True)): a_.stdin.write(x); b_.stdin.write(y)
+            cierra(a_, b_); mide('1080p, muda, primera vuelta de WhatsApp y maestro')
+            for e in ('.log', '.log.mbtree'): os.replace(f'{REN}/_w-1{e}', f'{REN}/_w-0{e}')          # ffmpeg numera las notas por salida: en la primera vuelta era la segunda
+        ff('-i', m, *base, *what, '-pass', 2, f'{REN}/_w.mp4'); mide('segunda vuelta de WhatsApp')
     ff('-i', f'{REN}/_p.mp4', '-i', MEZ, '-map', '0:v', '-map', '1:a', '-c:v', 'copy', *AAC, '-b:a', '256k', '-t', L['duracion'], *META, P); ff('-i', f'{REN}/_w.mp4', '-i', MEZ, '-map', '0:v', '-map', '1:a', '-c:v', 'copy', *AAC, '-b:a', '128k', '-t', L['duracion'], *META, W_)
     ff('-i', f'{REN}/_s.mp4', *nulo, '-map', '0:v', '-map', '1:a', '-c:v', 'copy', *AAC, '-b:a', '32k', '-t', L['duracion'], *META, M_)
     for r in (P, W_, M_): print(os.path.basename(r), f'{os.path.getsize(r) / 1e6:.1f} MB', subprocess.run(['ffprobe', '-v', 'error', '-show_entries', 'format=duration:stream=codec_name,width,height,r_frame_rate,nb_frames', '-of', 'csv=p=0', r], capture_output=True, text=True).stdout.split())

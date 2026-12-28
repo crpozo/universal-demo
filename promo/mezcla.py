@@ -23,7 +23,7 @@ def cede(v, cuanto, ataque=.09, suelta=.45):
     for i, x in enumerate(np.r_[on[90:], np.zeros(90)]): y += (x - y) * (a if x > y else b); o[i] = y
     return 10 ** (-cuanto * np.interp(np.arange(N), np.arange(len(o)) * 48, o) / 20)
 if __name__ == '__main__':
-    v, m, e = narracion(), lee('musica'), lee('efectos'); lv = medir(v)[0]; v *= 10 ** ((-15.5 - lv) / 20); m *= 10 ** ((-17.0 - medir(m)[0]) / 20); e = e * 10 ** (.5 / 20); d1, d2 = cede(v, CEDE), cede(v, 3.)
+    v, m, e = narracion(), lee('musica'), lee('efectos'); lv = medir(v)[0]; v *= 10 ** ((-15.5 - lv) / 20); m *= 10 ** ((-17.0 - medir(m)[0]) / 20); e = e * 10 ** (2.5 / 20); d1, d2 = cede(v, CEDE), cede(v, 3.)
     # con la voz encima, la música también abre un hueco en la zona de las consonantes
     hueco = Pedalboard([PeakFilter(2400, -5., .7)])(m, SR); u = (1 - d1) / (1 - 10 ** (-CEDE / 20)); m = (m * (1 - u) + hueco * u) * d1; e = e * d2
     for n, x in (('musica_y_efectos', m / d1 + e / d2), ('mezcla', v + m + e)):
