@@ -1,6 +1,6 @@
 """Narración: corta la toma por frases, la revisa y la deja lista para la mezcla. La imagen no depende de la voz.
 
-  voz.py cortar ARCHIVO    busca los silencios de una toma nueva, propone los cortes de las 9 frases y los escribe en linea.json
+  voz.py cortar ARCHIVO    busca los silencios de una toma nueva, propone los cortes de las partes y los escribe en linea.json
   voz.py revisar           cada frase con un reconocedor local (Whisper small, sherpa-onnx): qué oye y cuántas palabras difieren;
                            también anota en promo/voces/palabras.json los silencios de cada frase, que afinan los subtítulos
 
@@ -33,8 +33,8 @@ def cortar(r):
     L['voz']['archivo'] = os.path.relpath(os.path.abspath(r), A); return L
 def escribir(L):
     """Conserva el formato legible: una frase por bloque."""
-    t = json.dumps({**L, 'frases': '@@', 'tomas': '@T', 'sonidos': '@S'} if 'tomas' in L else {**L, 'frases': '@@'}, ensure_ascii=False, indent=2); g = lambda q: '[\n' + ',\n'.join('    ' + json.dumps(f, ensure_ascii=False) for f in q) + '\n  ]'; t = t.replace('"@@"', g(L['frases']))
-    if 'tomas' in L: t = t.replace('"@T"', g(L['tomas'])).replace('"@S"', g(L['sonidos']))
+    Q = [k for k in ('frases', 'letreros', 'sonidos') if k in L]; t = json.dumps({**L, **{k: '@' + k for k in Q}}, ensure_ascii=False, indent=2)
+    for k in Q: t = t.replace(f'"@{k}"', '[\n' + ',\n'.join('    ' + json.dumps(f, ensure_ascii=False) for f in L[k]) + '\n  ]')
     open(J, 'w').write(t + '\n')
 def fallos(a, b):
     g = lambda t: re.sub(r'[^\wáéíóúüñ ]', '', t.lower()).split(); a, b = g(a), g(b); D = list(range(len(b) + 1))

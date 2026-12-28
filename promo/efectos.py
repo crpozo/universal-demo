@@ -1,9 +1,9 @@
 """Diseño sonoro de la película: sintetiza cada efecto y lo pone donde dice linea.json (lista "sonidos": t, tipo, fuerza, lado, dura).
-  python efectos.py     promo/audio/efectos.wav"""
+  python efectos.py     renders/promo/audio/efectos.wav"""
 import json, os, numpy as np, soundfile as sf
 from scipy.signal import butter, sosfilt
 from pedalboard import Pedalboard, Reverb, HighpassFilter, Delay
-A = os.path.dirname(os.path.abspath(__file__)); L = json.load(open(f'{A}/linea.json')); SR = 48000; N = int(SR * L['duracion']); g = np.random.default_rng(23); TAU = 2 * np.pi
+A = os.path.dirname(os.path.abspath(__file__)); AU = os.path.join(os.path.dirname(A), 'cinematics/renders/promo/audio'); L = json.load(open(f'{A}/linea.json')); SR = 48000; N = int(SR * L['duracion']); g = np.random.default_rng(23); TAU = 2 * np.pi
 T = lambda d: np.arange(int(d * SR)) / SR; nz = lambda d: g.normal(0, 1, int(d * SR)); hz = lambda n: 440 * 2 ** ((n - 69) / 12)
 def bp(x, a, b, o=2): return sosfilt(butter(o, (a / (SR / 2), b / (SR / 2)), 'band', output='sos'), x)
 def lp(x, a, o=2): return sosfilt(butter(o, a / (SR / 2), output='sos'), x)
@@ -58,10 +58,18 @@ def oficina(d=12., lado=0):
     k = 0
     while k < len(t) - 4000: q = np.arange(3000) / SR; o[k:k + 3000] += bp(g.normal(0, 1, 3000), 1800, 6000) * np.exp(-q / .004) * g.uniform(.1, .4); k += int(g.choice([.09, .12, .16, .5, .9]) * SR * g.uniform(.8, 1.2))
     e = np.clip(t / .3, 0, 1) * np.clip((d - t) / 1.2, 0, 1); return rv(np.stack([o * e, np.roll(o, 700) * e]), .2, .5)
+def teclas(d=1.6, lado=0):
+    """Un texto que se escribe solo: tecleo parejo y liviano."""
+    o = np.zeros(int(d * SR)); k = 0
+    while k < len(o) - 3000: q = np.arange(2600) / SR; o[k:k + 2600] += bp(g.normal(0, 1, 2600), 2600, 9000) * np.exp(-q / .003) * g.uniform(.5, 1); k += int(.052 * SR * g.uniform(.85, 1.15))
+    return rv(est(o, lado), .1, .2)
+def motor(d=2.2, lado=0):
+    """Brazo industrial: servomotor que sube, sostiene y frena, con un leve engranaje."""
+    t = T(d); u = t / d; v = np.sin(np.pi * u) ** .8 * (1 + .25 * np.sin(TAU * 1.1 * t)); f = 150 + 330 * v; fz = TAU * np.cumsum(f) / SR; x = (np.sin(fz) + .5 * np.sin(2.01 * fz) + .25 * np.sin(5.03 * fz)) * v ** .7; x = bp(x, 120, 3200) * .6 + .35 * nm(barre(d, lambda k: 900 + 1500 * np.sin(np.pi * k), .35)) * v; return rv(est(x * np.minimum(1, (d - t) / .12), lado), .25, .6)
 def sala(d=6., lado=0): t = T(d); e = np.clip(t / 1.5, 0, 1) * np.clip((d - t) / 1, 0, 1); return np.stack([lp(nz(d), 260) * e, lp(nz(d), 260) * e])
-FAB = {k: globals()[k] for k in ('hoja', 'papeles', 'chispa', 'ola', 'barrido', 'activa', 'onda', 'particulas', 'cristal', 'espacio', 'golpe', 'oficina', 'sala')}
+FAB = {k: globals()[k] for k in ('hoja', 'papeles', 'chispa', 'ola', 'barrido', 'activa', 'onda', 'particulas', 'cristal', 'espacio', 'golpe', 'oficina', 'sala', 'teclas', 'motor')}
 if __name__ == '__main__':
     o = np.zeros((2, N + SR * 8))
     for s in L['sonidos']:
         k = {a: b for a, b in s.items() if a not in ('t', 'tipo', 'fuerza')}; x = nm(FAB[s['tipo']](**({'d': k.pop('dura')} if 'dura' in k else {}), **k)) * 10 ** (s['fuerza'] / 20); i = int(s['t'] * SR); a = max(0, -i); o[:, i + a:i + x.shape[1]] += x[:, a:]
-    o = Pedalboard([HighpassFilter(35)])(o[:, :N].astype(np.float32), SR); o[:, -int(.35 * SR):] *= np.linspace(1, 0, int(.35 * SR)); sf.write(f'{A}/audio/efectos.wav', o.T * .5, SR, subtype='PCM_24'); print('efectos', len(L['sonidos']), 'pico', round(float(abs(o).max()), 2))
+    o = Pedalboard([HighpassFilter(35)])(o[:, :N].astype(np.float32), SR); o[:, -int(.35 * SR):] *= np.linspace(1, 0, int(.35 * SR)); sf.write(f'{AU}/efectos.wav', o.T * .5, SR, subtype='PCM_24'); print('efectos', len(L['sonidos']), 'pico', round(float(abs(o).max()), 2))

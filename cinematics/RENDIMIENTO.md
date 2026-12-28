@@ -1,6 +1,6 @@
 # Rendimiento de la tubería
 
-**Parcial, 17:30 UTC.** Cada cifra dice si está medida; lo pendiente está marcado y se completa en cuanto corra en la cola.
+**Actualizado 18:15 UTC.** Cada cifra dice si está medida.
 
 Los segundos son **de máquina libre**: tiempo de CPU dividido entre los 4 núcleos, salvo donde diga reloj.
 
@@ -11,8 +11,25 @@ Cuánta máquina recibió `pesado`, medido cada 10 s:
 | banco | dos turnos rápidos, nice 15 | 33 % |
 | o1-placa | un turno rápido, nice 4 | 60 % (11,8 min) |
 | o1-sol-b, primeros 5,5 min | un turno rápido, nice 4 | 48 % |
+| o2-placa | un turno rápido, nice 4 | 59 % (13,1 min) |
+| o1-export | un turno rápido, nice 4 | 46 % (6,0 min) |
 
-Las dos últimas bajaron en parte por pruebas mías de varios segundos lanzadas fuera de la cola.
+Las dos de la 01 bajaron en parte por pruebas mías de varios segundos lanzadas fuera de la cola.
+
+## Proyección de cierre (18:39 UTC): cerca de las 19:25
+
+Todas las placas están hechas salvo la de la 04. Medido: placa 06, 10,4 min; exportación 06, 3,7 min; las dos placas de la 05, 11,5 min.
+
+| Trabajo, en orden de cola | Minutos | Termina |
+|---|---|---|
+| Exportación 05 (en curso) | 3 | 18:42 |
+| Exportación 03 | 5 | 18:47 |
+| 04: placa (80 muestras), campo y exportación | 23 | 19:10 |
+| Repetir 02 | 4 | 19:14 |
+| Repetir 06 | 4 | 19:18 |
+| Repetir 01 | 6 | 19:24 |
+
+Los minutos de esta tabla son estimados. Queda margen para repetir una placa (unos 13 minutos).
 
 ## Qué usar en las placas finales (fijado por dirección)
 
@@ -50,6 +67,8 @@ Proyección con la cota de 5,5 s por muestra, 12 grupos y limpieza incluida (cal
 El muestreo adaptativo de `estilo.preparar` puede bajar estas cifras. Escenas con mucho vidrio (03, 05) pueden costar más por muestra: midan 4 muestras a escala .25 y multipliquen por 16.
 
 **Primera placa final real (01, 64 muestras, 15 grupos):** 715 s de reloj con 60 % de la máquina, o sea 7,1 minutos libres. De reloj, 581 s de render, 95 s de limpieza y 16 s de profundidad y guardado. Memoria máxima, 5,2 GB.
+
+**Placa de la 02 (22 grupos):** 784 s de reloj con 59 % de la máquina, 7,7 minutos libres. Memoria máxima, 10,4 GB de 15: mientras corra una placa así no conviene otro trabajo grande.
 
 Dos soles en la misma placa (02 y 06) no necesitan un segundo render: son dos grupos más.
 
@@ -91,21 +110,38 @@ Revelado contra un PNG de 16 bits de Blender (LUT de 129 nodos): error medio 0,2
 | Mezcla de 14 grupos | 0,13 |
 | Contenido de los monitores | 0,13 |
 | Vaivén de plantas | 0,03 |
-| Cámara con paralaje | 0,39 |
+| Cámara con paralaje | 0,67 |
 | Polvo, 600 motas | 0,01 |
 | Destello y encuadre | 0,11 |
-| **Total sin papeles** | **0,80** (límite: 1,2) |
+| **Total sin papeles** | **1,08** (límite: 1,2) |
 
-Son segundos de un solo hilo: con cuatro procesos salen casi cuatro cuadros en ese tiempo. Bordes de la cámara: con 1,5 % de recorrido, unos 150 de 2,25 millones de píxeles cambian de golpe más de 12 niveles entre cuadros vecinos.
+Son segundos de un solo hilo: con cuatro procesos salen casi cuatro cuadros en ese tiempo.
+
+`camara_viva` tiene dos modos, medidos en píxeles que saltan más de 30 niveles entre cuadros vecinos (de 2,25 millones):
+
+| Modo | 01 a 1,5 % | 02 a 1 % | Costo visible |
+|---|---|---|---|
+| `corte` | 86 | 5 | Motas en huecos finos y en bordes con desenfoque de lente |
+| `suave`, primera versión (por defecto desde las 18:00) | 3 | 0 | Rectas del fondo curvadas hasta 6 px en la 02 |
+| `suave`, versión actual (18:06) | 7 | 0 | Rectas curvadas de 4 a 5 px en la 02 |
+
+En la 06 (agente 1, placa a .4, recorrido 1 %) el error de posición fue de 4,2 px con `suave` y 1,4 px con `corte` en el percentil 95. Regla: `suave` si la placa tiene desenfoque de lente; `corte` con 0,8 % si es nítida y manda la línea recta.
 
 ## Codificación
 
-| Medida | Resultado | Estado |
+| Medida | Obra 01 | Obra 02 (primera) |
 |---|---|---|
-| Previa 960×540, 192 cuadros, composición y H.264 | 61 s de reloj con la cola llena | medido |
-| Final 1080p + 720p + póster | | pendiente, en `pesado` |
+| Composición de 192 cuadros, reloj | 263 s (64 submuestras de papeles) | 111 s |
+| 1920×1080 | 9,6 Mbps; 55 s de reloj, 76 s de CPU | 3,9 Mbps; 22 s de reloj, 51 s de CPU |
+| 1280×720 | 4,2 Mbps; 31 s de reloj, 47 s de CPU | 1,4 Mbps; 16 s de reloj, 29 s de CPU |
+| Total con póster y verificación | 359 s | 155 s |
+| Color contra `revelar()` | PSNR de 37 a 41 dB | PSNR de 42 a 45 dB |
+| Cierre sin comprimir / mediana entre cuadros | 5,04 / 4,36 | 0,41 / 0,33 |
+| Golpe del códec: cierre / otros cuadros clave | 1,50 / 1,43 | 0,93 / 0,91 |
 
-La previa sale en High, yuv420p, con etiquetas bt709 y 192 cuadros. Al decodificarla, el color se desvía menos de 1 nivel de 255 en promedio.
+El sesgo de color no pasa de 0,28 niveles de 255 en ninguna. La 02 quedó por debajo de los 5 Mbps del contrato; `exportar.py` ahora repite la codificación con más calidad en ese caso (probado con su maestro: 6,6 Mbps).
+
+`exportar.py` guarda un maestro sin pérdida (`renders/scene-0N/maestro.mkv`, de 190 a 390 MB) y codifica desde él con un segundo de bucle repetido a cada lado, para que x264 no gaste menos al final. Cambiar el bitrate no obliga a recomponer.
 
 ## EEVEE por software
 

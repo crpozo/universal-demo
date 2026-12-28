@@ -14,6 +14,7 @@ import os, sys, time, subprocess, importlib.util, argparse
 a = argparse.ArgumentParser(); a.add_argument('obra', type=int); a.add_argument('--previa', action='store_true'); a.add_argument('--hoja', action='store_true'); a.add_argument('--franja', action='store_true')
 a.add_argument('--cuadro', type=int); a.add_argument('--corto', type=int, help='solo los primeros K cuadros, para medir'); a.add_argument('--procesos', type=int, default=4); a.add_argument('--crf', type=float, default=18); a.add_argument('--x264', default='aq-mode=3:aq-strength=0.9:deblock=-1,-1'); a.add_argument('--modulo', help='otro componer.py, para pruebas'); a.add_argument('--salida', help='otra carpeta de exports')
 A = a.parse_args(); os.environ['COMP_ESCALA'] = '.5' if A.previa else '1'
+os.environ['NUMBA_CACHE_DIR'] = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'renders', 'cache_numba')   # caché propia: la que dejan otros scripts puede no abrirse aquí
 os.environ['NUMBA_THREADING_LAYER'] = 'workqueue'                          # OpenMP mata a los hijos si componer.py ya usó numba antes del fork
 if A.procesos > 1: os.environ['NUMBA_NUM_THREADS'] = '1'                      # un hilo por proceso rinde más que cuatro hilos en uno
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -24,7 +25,7 @@ NOM = f'obra-{A.obra:02d}'; ESC = os.path.join(estilo.RAIZ, f'scene-{A.obra:02d}
 W, H = comp.SALIDA
 
 def cargar():
-    r = A.modulo or os.path.join(ESC, 'componer.py'); sys.path.insert(0, os.path.dirname(os.path.abspath(r))); s = importlib.util.spec_from_file_location('componer', r); m = importlib.util.module_from_spec(s); s.loader.exec_module(m); return m
+    r = A.modulo or os.path.join(ESC, 'componer.py'); sys.path.insert(0, os.path.dirname(os.path.abspath(r))); s = importlib.util.spec_from_file_location('componer', r); m = importlib.util.module_from_spec(s); sys.modules['componer'] = m; s.loader.exec_module(m); return m
 
 def hacer(M, i):
     x = M.cuadro(i)
@@ -40,7 +41,7 @@ def obrero(M, nom, cuadros, ini, fin, hueco):
             t = cuadros.get()
             if t is None: break
             i, k = t; B[k] = hacer(M, i); fin.put((i, k, None))
-    except Exception:
+    except BaseException:
         import traceback; fin.put((-1, 0, traceback.format_exc()))
     del B; m.close(); fin.close(); fin.join_thread(); os._exit(0)
 
@@ -131,7 +132,11 @@ def main():
     if ff.wait(): raise SystemExit('ffmpeg falló')
     os.replace(mae + '.tmp.mkv', mae); print(f'{TOTAL} cuadros compuestos en {time.time() - t1:.0f} s de reloj; maestro sin pérdida {os.path.getsize(mae) / 1e6:.0f} MB', flush=True)
     if A.previa: codificar(mae, r1, 20, 5, W)
-    else: codificar(mae, r1, A.crf, 9, W); codificar(mae, r2, A.crf + 3.5, 4, 1280)
+    else:
+        codificar(mae, r1, A.crf, 9, W); mb = os.path.getsize(r1) * 8 / 1e6 / (TOTAL / estilo.FPS)
+        if mb < 5 and TOTAL == estilo.N:                                       # escena sencilla: sube la calidad hasta entrar en los 5 a 10 Mbps del contrato
+            q = max(8, A.crf - max(1, 6 * np.log2(6 / max(mb, .5)))); print(f'{mb:.1f} Mbps: por debajo de 5, repito con crf {q:.1f}'); codificar(mae, r1, round(float(q), 1), 9, W)
+        codificar(mae, r2, A.crf + 3.5, 4, 1280)
     saltos(r1, minis)
     verificar(r1, refs)
     if TOTAL < estilo.N: print(f'clip corto: no se mide el cierre del bucle; total {time.time() - t0:.0f} s'); return

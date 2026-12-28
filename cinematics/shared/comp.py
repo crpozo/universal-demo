@@ -696,14 +696,38 @@ def _cubico(A, U, V, o):
                 s += (A[j + 1, i - 1, c] * p0 + A[j + 1, i, c] * p1 + A[j + 1, i + 1, c] * p2 + A[j + 1, i + 2, c] * p3) * q2 + (A[j + 2, i - 1, c] * p0 + A[j + 2, i, c] * p1 + A[j + 2, i + 1, c] * p2 + A[j + 2, i + 2, c] * p3) * q3
                 m = min(A[j, i, c], A[j, i + 1, c], A[j + 1, i, c], A[j + 1, i + 1, c]) * .75; h = max(A[j, i, c], A[j, i + 1, c], A[j + 1, i, c], A[j + 1, i + 1, c]) * 1.25; o[yy, x, c] = m if s < m else (h if s > h else s)
 
-def _viva_suave(lin, p, c, q, salto, borde):
-    """El frente, con un margen de `borde` pixeles, se mueve rígido; el fondo se estira junto a él en una zona ancha. salto: el mayor
-    desplazamiento relativo previsto en pixeles, que fija el ancho para que nada se pliegue."""
-    k = round(salto), borde; guarda = p.__dict__.setdefault('_ps', {})
+@nb.njit(**_J)
+def _cono(D, s):
+    """Envolvente superior con pendiente máxima s: cada objeto influye alrededor solo hasta (salto / s) pixeles. Barridos de ida y vuelta."""
+    H, W = D.shape; d = s * 1.41421
+    for _ in range(2):
+        for y in range(H):
+            for x in range(W):
+                m = D[y, x]
+                if x > 0: m = max(m, D[y, x - 1] - s)
+                if y > 0:
+                    m = max(m, D[y - 1, x] - s)
+                    if x > 0: m = max(m, D[y - 1, x - 1] - d)
+                    if x < W - 1: m = max(m, D[y - 1, x + 1] - d)
+                D[y, x] = m
+        for y in range(H - 1, -1, -1):
+            for x in range(W - 1, -1, -1):
+                m = D[y, x]
+                if x < W - 1: m = max(m, D[y, x + 1] - s)
+                if y < H - 1:
+                    m = max(m, D[y + 1, x] - s)
+                    if x > 0: m = max(m, D[y + 1, x - 1] - d)
+                    if x < W - 1: m = max(m, D[y + 1, x + 1] - d)
+                D[y, x] = m
+
+PEND, SG = .12, 14.          # pendiente máxima del estirado y ancho de la transición (px a 2000). Más corto dobla menos lejos, pero quiebra las líneas rectas junto al objeto
+def _viva_suave(lin, p, c, q, escala, borde):
+    """El frente, con un margen de `borde` pixeles, se mueve rígido; el fondo se estira junto a él. El estirado alcanza unas ocho veces el
+    salto de ESE borde, repartido para que las líneas rectas del fondo se curven poco: unos 4 px en la 02 con recorrido de 1 %. escala: pixeles por (1/metro)."""
+    k = round(float(escala), 3), borde; guarda = p.__dict__.setdefault('_ps', {})
     if k not in guarda:
-        e = p.ancho / 2000; sg = max(3., .62 * salto); r = int(borde * e + 2.3 * sg); iz = _f(1 / np.minimum(p.z, 1e5)); g = 4; h, w = iz.shape; H, W = -(-h // g), -(-w // g)
-        b = np.pad(iz, ((0, H * g - h), (0, W * g - w)), 'edge').reshape(H, g, W, g).max((1, 3)); n = -(-r // g); b = cv2.dilate(b, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (2 * n + 1, 2 * n + 1))); b = cv2.GaussianBlur(b, (0, 0), sg / g)
-        guarda[k] = _f(cv2.resize(b, (W * g, H * g), interpolation=cv2.INTER_LINEAR)[:h, :w])
+        e = p.ancho / 2000; sg = SG * e; n = max(1, round(borde * e + 1.6 * sg)); iz = _f(1 / np.minimum(p.z, 1e5)); b = _f(cv2.dilate(iz, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (2 * n + 1, 2 * n + 1)))); _cono(b, PEND / escala)
+        guarda[k] = _f(cv2.GaussianBlur(b, (0, 0), sg))
     U, V = np.empty_like(p.z), np.empty_like(p.z); _suave_uv(guarda[k], q, U, V)
     def mover(A, cerca=False):
         A = _f(A); d = A.ndim
@@ -724,10 +748,11 @@ def camara_viva(lin, p, dx=0., dy=0., dz=0., foco_z=None, modo='suave', maximo=N
     modo='corte': recorta cada objeto y rellena lo que asoma. Más fiel, pero solo para placas nítidas de borde a borde, como la 01."""
     import copy
     foco_z = foco_z or p.centro; P = p.proy; k = 1 / (foco_z - dz)
-    q = np.array([P[0, 0], P[1, 1], P[0, 2], P[1, 2], dx, dy, dz, k], np.float32); c = copy.copy(p); c.__dict__.pop('_pz', None); c.__dict__.pop('_ch', None); c.__dict__.pop('_ps', None); c._m = None
+    q = np.array([P[0, 0], P[1, 1], P[0, 2], P[1, 2], dx, dy, dz, k], np.float32); c = copy.copy(p); c.__dict__.pop('_pz', None); c.__dict__.pop('_ch', None); c.__dict__.pop('_ps', None); c.__dict__.pop('_mx', None); c._m = None
     c.vista = p.vista.copy(); c.vista[:3, 3] -= (dx, dy, -dz); c.proy = P.copy(); c.proy[0, 2] -= P[0, 0] * dx * k; c.proy[1, 2] -= P[1, 1] * dy * k; c.ojo = np.linalg.inv(c.vista)[:3, 3]; c.albedo = c.normal = None
     if modo == 'suave':
-        a, b = getattr(p, '_pc', None) or np.percentile(1 / np.minimum(p.z[::4, ::4], 1e5), (99.5, 1)); p._pc = a, b; return _viva_suave(lin, p, c, q, p.focal * (maximo or p.recorrido(1.5)) * (a - b), borde)
+        if maximo is None: maximo = p.__dict__.get('_mx') or p.__dict__.setdefault('_mx', p.recorrido(1.5))
+        return _viva_suave(lin, p, c, q, p.focal * max(maximo, abs(dx)), borde)
     z1, iz, F, z2, i2, s2, liso, mate, dist = _capas_z(p); n = float(min(z1.min(), z2.ravel()[i2].min() if len(i2) else 1e9)); M = int(np.ceil(abs(P[1, 1] * dy) * max(abs(k - 1 / (n - dz)), k) * p.alto / 2 + abs(dz) / max(n - dz, 1e-3) * p.alto / 2)) + 3
     Zo, S, Zb, cob, Id = np.empty_like(z1), np.empty_like(z1), np.empty_like(z1), np.empty_like(z1), np.empty(z1.shape, np.uint8); _reproyecta(z1, z2, q, M, Zo, Id, Zb, F); _huecos(Zo, Id, S); _grietas(S, Id, F, Zo); S = Zo; U, V = np.empty_like(z1), np.empty_like(z1); _origen(S, q, U, V)
     def mover(A, cerca=False):

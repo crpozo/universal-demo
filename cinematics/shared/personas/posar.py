@@ -164,4 +164,4 @@ def ver(sal):
     c = bpy.data.cameras.new('c'); c.lens = 50; co = bpy.data.objects.new('c', c); co.location = (0, -13.5, 6.2); co.rotation_euler = (math.radians(66), 0, 0); col.objects.link(co); sc.camera = co
     r = sc.render; r.engine = 'CYCLES'; sc.cycles.samples = 24; sc.cycles.use_denoising = True; r.resolution_x, r.resolution_y = 1600, 1000; sc.view_settings.view_transform = 'AgX'
     r.filepath = os.path.join(RAIZ, 'renders', 'oficina', 'personas' + ('_esp' if '--espalda' in sys.argv else '') + '.png'); bpy.ops.render.render(write_still=True)
-main()
+if __name__ == "__main__": main()

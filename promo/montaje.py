@@ -1,0 +1,96 @@
+#!/usr/bin/env python3
+"""Montaje y exportación: cuadros + letreros + sonido.
+
+  montaje.py --previa            renders/promo/provisional.mp4, con los cuadros a media resolución (cuadros-050)
+  montaje.py                     las tres entregas y los subtítulos, en promo/entrega/
+  montaje.py --solo-audio        cambia el sonido de las entregas sin volver a codificar la imagen (después de mezcla.py)
+  montaje.py --ver 6.5 17 58.8   cuadros sueltos con sus letreros, en renders/promo/ver.jpg (--mudo: con subtítulos)
+
+Los letreros, la frase final y los subtítulos salen de linea.json; la letra es Outfit (licencia OFL, promo/tipografia)."""
+import argparse, json, os, subprocess, sys
+import numpy as np, cv2
+from PIL import Image, ImageDraw, ImageFont
+A = os.path.dirname(os.path.abspath(__file__)); REN = os.path.join(os.path.dirname(A), 'cinematics/renders/promo'); L = json.load(open(f'{A}/linea.json')); FPS, N = L['fps'], round(L['fps'] * L['duracion']); ENT = f'{A}/entrega'
+a = argparse.ArgumentParser(); a.add_argument('--previa', action='store_true'); a.add_argument('--solo-audio', action='store_true'); a.add_argument('--ver', type=float, nargs='*'); a.add_argument('--mudo', action='store_true'); a.add_argument('--cuadros'); O = a.parse_args()
+AZUL, GRAF = (41, 98, 255), (24, 28, 36)
+s3 = lambda x: float(np.clip(x, 0, 1) ** 2 * (3 - 2 * np.clip(x, 0, 1)))
+_f = {}
+def letra(p, t):
+    if (p, t) not in _f: _f[p, t] = ImageFont.truetype(f'{A}/tipografia/Outfit-{p}.ttf', t)
+    return _f[p, t]
+def renglon(txt, peso, tam, col, espacio=-.012):
+    """Imagen RGBA de un renglón, con el espaciado algo cerrado de la web."""
+    f = letra(peso, tam); x = 0.; pos = []
+    for i, c in enumerate(txt): pos.append(x); x += f.getlength(txt[i:i + 2]) - (f.getlength(txt[i + 1]) if i + 1 < len(txt) else 0) + tam * espacio
+    im = Image.new('RGBA', (int(x + tam * .6), int(tam * 1.5)), col + (0,)); d = ImageDraw.Draw(im); [d.text((p + tam * .06, tam * .12), c, font=f, fill=col + (255,)) for p, c in zip(pos, txt)]; return np.array(im), x
+_c = {}
+def cache(k, f):
+    if k not in _c: _c[k] = f()
+    return _c[k]
+def pegar(x, im, px, py, op=1., sombra=0.):
+    """Mezcla RGBA en (px, py) con precisión de subpixel vertical."""
+    y0, x0 = int(np.floor(py)), int(np.floor(px)); fy = py - y0; h, w = im.shape[:2]
+    if fy > 1e-3: im = cv2.warpAffine(im, np.float32([[1, 0, 0], [0, 1, fy]]), (w, h + 1), flags=cv2.INTER_LINEAR); h += 1
+    a0, b0, a1, b1 = max(0, y0), max(0, x0), min(1080, y0 + h), min(1920, x0 + w)
+    if a1 <= a0 or b1 <= b0 or op <= 0: return x
+    q = im[a0 - y0:a1 - y0, b0 - x0:b1 - x0].astype(np.float32); al = q[..., 3:] / 255 * op; z = x[a0:a1, b0:b1].astype(np.float32); x[a0:a1, b0:b1] = np.clip(z * (1 - al) + q[..., :3] * al + .5, 0, 255).astype(np.uint8); return x
+_yy, _xx = np.mgrid[0:1080, 0:1920].astype(np.float32); ESQ = np.exp(-((_xx / 1150) ** 2 + (_yy / 430) ** 2) ** 1.1)[..., None]; PIE = np.clip((_yy - 760) / 320, 0, 1)[..., None] ** 1.4
+def oscurece(x, m, k): return x if k <= 0 else (x * (1 - m * k)).astype(np.uint8)
+def entra(t, a, b, sube=.42, baja=.35): return s3((t - a) / sube) * (1 - s3((t - b + baja) / baja))
+def letreros(x, t):
+    for q in L['letreros']:
+        if not q['desde'] - .05 < t < q['hasta']: continue
+        x = oscurece(x, ESQ, .52 * entra(t, q['desde'] - .05, q['hasta'], .5))
+        for i, r in enumerate(q['lineas']):
+            im, an = cache(('l', r), lambda: renglon(r, 500, 74, (255, 255, 255))); e = entra(t, q['desde'] + .10 * i, q['hasta']); pegar(x, im, 108, 92 + i * 86 + 20 * (1 - s3((t - q['desde'] - .10 * i) / .5)), e)
+    F = L['final']
+    if t >= F['frase'][0]:
+        for k, (t0, r), y, peso, tam in (('a', F['frase'], 338, 400, 60), ('b', F['pregunta'], 424, 600, 150)):
+            im, an = cache(k, lambda: renglon(r, peso, tam, GRAF)); pegar(x, im, 960 - an / 2 - tam * .06, y + 22 * (1 - s3((t - t0) / .55)), s3((t - t0) / .45))
+        t0, r = F['marca']; im, an = cache('m', lambda: renglon(r, 600, 66, GRAF, -.02)); d = 66 * .30; ancho = an + 66 * .12 + d; e = s3((t - t0) / .5); x0 = 960 - ancho / 2; y0 = 704 + 14 * (1 - e); pegar(x, im, x0 - 4, y0, e)
+        if e > 0: p = cache('p', lambda: np.array(Image.new('RGBA', (int(d * 8) + 8,) * 2, AZUL + (0,)))); q = Image.fromarray(p.copy()); ImageDraw.Draw(q).ellipse((4, 4, 4 + d * 8, 4 + d * 8), fill=AZUL + (255,)); pegar(x, np.array(q.resize((round(d) + 1,) * 2, Image.LANCZOS)), x0 + an + 66 * .12, y0 + 66 * 1.12 - d, e)
+    return x
+def titulos():
+    """Subtítulos (desde, hasta, texto) de toda la película."""
+    return [tuple(q) for f in L['frases'] for q in f['subtitulos']]
+def subtitulo(x, t):
+    for a_, b_, r in titulos():
+        if a_ - .04 <= t < b_ and not t >= L['final']['frase'][0]:                # al final la propia pantalla dice la frase
+            def caja():
+                im, an = renglon(r, 500, 60, (255, 255, 255), -.004); w, h = int(an + 76), 104; q = Image.new('RGBA', (w * 4, h * 4), GRAF + (0,)); ImageDraw.Draw(q).rounded_rectangle((0, 0, w * 4 - 1, h * 4 - 1), 30 * 4, fill=GRAF + (212,)); q = q.resize((w, h), Image.LANCZOS); q.alpha_composite(Image.fromarray(im[:h - 8]), (36, 7)); return np.array(q)
+            im = cache(('s', r), caja); e = min(1, (t - a_ + .04) / .10) * min(1, (b_ - t) / .10); pegar(x, im, 960 - im.shape[1] / 2, 922, e)
+    return x
+def lee(d, k):
+    for e in ('png', 'jpg'):
+        r = f'{d}/{k:04d}.{e}'
+        if os.path.exists(r): x = cv2.imread(r)[..., ::-1]; return x.copy() if x.shape[1] == 1920 else cv2.resize(x, (1920, 1080), interpolation=cv2.INTER_CUBIC)
+    return np.full((1080, 1920, 3), 40, np.uint8)
+def compone(d, k, mudo=False): x = letreros(lee(d, k), k / FPS); return subtitulo(x, k / FPS) if mudo else x
+def srt():
+    f = lambda t: f'{int(t // 3600):02d}:{int(t // 60) % 60:02d}:{int(t) % 60:02d},{round(t % 1 * 1000):03d}'; T = titulos(); open(f'{ENT}/MindfulTech_Promo.srt', 'w').write('\n'.join(f'{i + 1}\n{f(a_)} --> {f(min(b_, T[i + 1][0] - .04) if i + 1 < len(T) else b_)}\n{r}\n' for i, (a_, b_, r) in enumerate(T)))
+COL = ['-colorspace', 'bt709', '-color_primaries', 'bt709', '-color_trc', 'bt709', '-color_range', 'tv']; VF = 'scale=in_range=pc:out_range=tv:out_color_matrix=bt709:flags=lanczos+accurate_rnd+full_chroma_int,format=yuv420p,setparams=colorspace=bt709:color_primaries=bt709:color_trc=bt709:range=tv'
+def ff(*q): subprocess.run(['ffmpeg', '-y', '-v', 'error', *map(str, q)], check=True)
+def maestro(d, sal, mudo=False, w=1920, crf=None):
+    """Tubería de cuadros a un archivo sin pérdida (o directo a H.264 si se da crf)."""
+    c = ['-c:v', 'libx264rgb', '-qp', '0', '-preset', 'ultrafast'] if crf is None else ['-vf', (f'scale={w}:-2:flags=area,' if w != 1920 else '') + VF, '-c:v', 'libx264', '-crf', str(crf), '-preset', 'veryfast', *COL]
+    p = subprocess.Popen(['ffmpeg', '-y', '-v', 'error', '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-s', '1920x1080', '-r', str(FPS), '-i', '-', *c, '-g', '48', sal], stdin=subprocess.PIPE)
+    for k in range(N): p.stdin.write(compone(d, k, mudo).tobytes())
+    p.stdin.close(); assert p.wait() == 0
+MEZ = f'{REN}/audio/mezcla.wav'; AAC = ['-c:a', 'aac', '-ar', '48000', '-ac', '2']; META = ['-metadata', 'title=MindfulTech', '-metadata:s:a:0', 'language=spa', '-movflags', '+faststart']
+X264 = 'aq-mode=3:aq-strength=0.9:deblock=-1,-1'
+if __name__ == '__main__':
+    os.makedirs(ENT, exist_ok=True); d = O.cuadros or (f'{REN}/cuadros-050' if O.previa else f'{REN}/cuadros')
+    if O.ver is not None:
+        f = [cv2.resize(compone(d, round(t * FPS), O.mudo), (960, 540), interpolation=cv2.INTER_AREA) for t in O.ver]; f += [f[0] * 0] * (len(f) % 2); cv2.imwrite(f'{REN}/ver.jpg', np.vstack([np.hstack(f[i:i + 2]) for i in range(0, len(f), 2)])[..., ::-1], [1, 92]); sys.exit()
+    if O.previa: maestro(d, f'{REN}/_v.mp4', w=960, crf=23); ff('-i', f'{REN}/_v.mp4', '-i', MEZ, '-c:v', 'copy', *AAC, '-b:a', '160k', '-shortest', *META, f'{REN}/provisional.mp4'); print(f'{REN}/provisional.mp4'); sys.exit()
+    P, W_, M_ = (f'{ENT}/MindfulTech_Promo_{n}.mp4' for n in ('1080p', 'WhatsApp', 'Silent')); nulo = ['-f', 'lavfi', '-t', L['duracion'], '-i', 'anullsrc=r=48000:cl=stereo']
+    if not O.solo_audio:
+        falta = [k for k in range(N) if not os.path.exists(f'{d}/{k:04d}.png')]
+        if falta: sys.exit(f'faltan {len(falta)} cuadros, desde el {falta[0]}')
+        srt(); m, u = f'{REN}/maestro.mkv', f'{REN}/maestro-mudo.mkv'; maestro(d, m); maestro(d, u, True); base = ['-vf', VF, '-r', FPS, '-c:v', 'libx264', '-profile:v', 'high', '-pix_fmt', 'yuv420p', '-g', 48, '-bf', 3, *COL]
+        ff('-i', m, *base, '-preset', 'slow', '-crf', 16, '-maxrate', '11M', '-bufsize', '16M', '-x264-params', X264, f'{REN}/_p.mp4')
+        for q, (o, n, kb) in enumerate(((m, '_w', 1830), (u, '_s', 5200))):
+            for paso in (1, 2): ff('-i', o, *base, '-preset', 'veryslow' if n == '_w' else 'slow', '-b:v', f'{kb}k', '-maxrate', f'{round(kb * 2.2)}k', '-bufsize', f'{kb * 3}k', '-pass', paso, '-passlogfile', f'{REN}/{n}', '-x264-params', X264, *(['-an', '-f', 'null', '-'] if paso == 1 else [f'{REN}/{n}.mp4']))
+    ff('-i', f'{REN}/_p.mp4', '-i', MEZ, '-map', '0:v', '-map', '1:a', '-c:v', 'copy', *AAC, '-b:a', '256k', '-t', L['duracion'], *META, P); ff('-i', f'{REN}/_w.mp4', '-i', MEZ, '-map', '0:v', '-map', '1:a', '-c:v', 'copy', *AAC, '-b:a', '128k', '-t', L['duracion'], *META, W_)
+    ff('-i', f'{REN}/_s.mp4', *nulo, '-map', '0:v', '-map', '1:a', '-c:v', 'copy', *AAC, '-b:a', '32k', '-t', L['duracion'], *META, M_)
+    for r in (P, W_, M_): print(os.path.basename(r), f'{os.path.getsize(r) / 1e6:.1f} MB', subprocess.run(['ffprobe', '-v', 'error', '-show_entries', 'format=duration:stream=codec_name,width,height,r_frame_rate,nb_frames', '-of', 'csv=p=0', r], capture_output=True, text=True).stdout.split())

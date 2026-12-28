@@ -140,8 +140,10 @@ if __name__ == '__main__':
     if a[0] == 'placa': esc = float(a[2]) if len(a) > 2 else 1; sacar(sc, f'renders/scene-03/placa{"" if esc == 1 else "-p"}.exr', int(a[1]) if len(a) > 1 else 128, esc, transparentes=[bpy.data.objects['lente']])
     if a[0] == 'vuelo':                                 # la hoja que se levanta: solo su recuadro, con los mismos grupos de luz
         import placa; n, mu, esc = int(a[1]), int(a[2]), float(a[3]) if len(a) > 3 else 1
-        for k in range(n):
-            r = f'renders/scene-03/vuelo{"" if esc > .5 else "-p"}/{k:02d}.exr'
+        t0 = time.time(); medios = 'medios' in a          # 'medios': los pasos intermedios; se detiene a los 75 s y sigue en la próxima llamada
+        for k in range(n + medios):
+            r = f'renders/scene-03/vuelo{"" if esc > .5 else "-p"}/{"m" if medios else ""}{k:02d}.exr'
             if os.path.exists(os.path.join(RAIZ, r)): continue
-            sc = escena(alza_hoja((k + 1) / (n + 1))); q = sc.render; q.use_border = q.use_crop_to_border = True; q.border_min_x, q.border_max_x, q.border_min_y, q.border_max_y = VENTANA; sacar(sc, r, mu, esc, transparentes=[bpy.data.objects['lente']], calidad=5, semilla=3)
+            if medios and time.time() - t0 > 75: break
+            sc = escena(alza_hoja((k + (.5 if medios else 1)) / (n + 1))); q = sc.render; q.use_border = q.use_crop_to_border = True; q.border_min_x, q.border_max_x, q.border_min_y, q.border_max_y = VENTANA; sacar(sc, r, mu, esc, transparentes=[bpy.data.objects['lente']], calidad=5, semilla=3)
     if a[0] == 'datos': datos(sc, f'{SAL}/datos', float(a[1]) if len(a) > 1 else 2.0, [o for o in sc.objects if o.name.startswith('tramo')], [bpy.data.materials['vidrio_lente']])
