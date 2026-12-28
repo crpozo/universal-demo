@@ -43,9 +43,18 @@ r('@media (max-width:560px){','@media (max-width:560px){.stage .world{aspect-rat
 r('.hud.tips{bottom:12px}','#ld3{padding-right:0}.hud.tips{bottom:12px}')
 import hashlib,glob
 for f in glob.glob(OUT+'*'):
-    if not f.endswith('index.html') and not re.match(r'modelos\d\.js$',os.path.basename(f)): os.remove(f)
+    if os.path.isfile(f) and not f.endswith('index.html') and not re.match(r'modelos\d\.js$',os.path.basename(f)): os.remove(f)
 for f in ['banda.mp3','efectos.mp3','respaldo.js']+[f'modelos{i+1}.js' for i in range(N)]:
     src=(OUT if f[0:7]=='modelos' else R+'src/' if f=='respaldo.js' else R+'assets/audio/')+f;d=open(src,'rb').read();a,e=f.rsplit('.',1);n=a+'-'+hashlib.sha256(d).hexdigest()[:8]+'.'+e;open(OUT+n,'wb').write(d);s=s.replace('./'+f,'./'+n).replace('"'+f+'"','"'+n+'"')
     if f[0:7]=='modelos': os.remove(OUT+f)
 open(OUT+'index.html','w',encoding='utf8').write(s);open(OUT+'.nojekyll','w').close()
-print('MB',sum(os.path.getsize(OUT+f) for f in os.listdir(OUT))/1e6)
+# Museo: se copia tal cual. La carpeta del código lleva la huella de su contenido para que el navegador no mezcle versiones.
+import shutil
+O=R+'src/museo/';D=OUT+'museo/';shutil.rmtree(D,ignore_errors=True)
+mods=sorted(os.path.relpath(os.path.join(d,f),O+'codigo') for d,_,fs in os.walk(O+'codigo') for f in fs if f.endswith('.js'))
+huella=lambda *b:hashlib.sha256(b''.join(b)).hexdigest()[:8]
+cod='codigo-'+huella(*(m.encode()+open(O+'codigo/'+m,'rb').read() for m in mods))
+for m in mods: os.makedirs(os.path.dirname(D+cod+'/'+m),exist_ok=True);shutil.copyfile(O+'codigo/'+m,D+cod+'/'+m)
+luz=open(R+'assets/luz/museo.bin','rb').read();bin='museo-'+huella(luz)+'.bin';open(D+bin,'wb').write(luz)
+s=open(O+'index.html',encoding='utf8').read();r('./codigo/',f'./{cod}/');r('./museo.bin','./'+bin);open(D+'index.html','w',encoding='utf8').write(s)
+print('MB',sum(os.path.getsize(os.path.join(d,f)) for d,_,fs in os.walk(OUT) for f in fs)/1e6)
