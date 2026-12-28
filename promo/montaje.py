@@ -11,7 +11,7 @@ import argparse, json, os, subprocess, sys, time
 import numpy as np, cv2
 from PIL import Image, ImageDraw, ImageFont
 A = os.path.dirname(os.path.abspath(__file__)); REN = os.path.join(os.path.dirname(A), 'cinematics/renders/promo'); L = json.load(open(f'{A}/linea.json')); FPS, N = L['fps'], round(L['fps'] * L['duracion']); ENT = f'{A}/entrega'
-a = argparse.ArgumentParser(); a.add_argument('--previa', action='store_true'); a.add_argument('--solo-audio', action='store_true'); a.add_argument('--ver', type=float, nargs='*'); a.add_argument('--mudo', action='store_true'); a.add_argument('--cuadros', help='otra carpeta de cuadros'); a.add_argument('--salida', help='otra carpeta de entrega, para ensayos'); O = a.parse_args(); ENT = O.salida or ENT
+a = argparse.ArgumentParser(); a.add_argument('--previa', action='store_true'); a.add_argument('--solo-audio', action='store_true'); a.add_argument('--ver', type=float, nargs='*'); a.add_argument('--mudo', action='store_true'); a.add_argument('--cuadros', help='otra carpeta de cuadros'); a.add_argument('--salida', help='otra carpeta de entrega, para ensayos'); a.add_argument('--corto', type=int, help='solo los primeros K cuadros, para medir'); O = a.parse_args(); ENT = O.salida or ENT; N = O.corto or N
 AZUL, GRAF = (41, 98, 255), (24, 28, 36)
 s3 = lambda x: float(np.clip(x, 0, 1) ** 2 * (3 - 2 * np.clip(x, 0, 1)))
 _f = {}
@@ -69,27 +69,38 @@ def srt():
     f = lambda t: f'{int(t // 3600):02d}:{int(t // 60) % 60:02d}:{int(t) % 60:02d},{round(t % 1 * 1000):03d}'; T = titulos(); open(f'{ENT}/MindfulTech_Promo.srt', 'w').write('\n'.join(f'{i + 1}\n{f(a_)} --> {f(min(b_, T[i + 1][0] - .04) if i + 1 < len(T) else b_)}\n{r}\n' for i, (a_, b_, r) in enumerate(T)))
 COL = ['-colorspace', 'bt709', '-color_primaries', 'bt709', '-color_trc', 'bt709', '-color_range', 'tv']; VF = 'scale=in_range=pc:out_range=tv:out_color_matrix=bt709:flags=lanczos+accurate_rnd+full_chroma_int,format=yuv420p,setparams=colorspace=bt709:color_primaries=bt709:color_trc=bt709:range=tv'
 def ff(*q): subprocess.run(['ffmpeg', '-y', '-v', 'error', *map(str, q)], check=True)
-def maestro(d, sal, mudo=False, w=1920, crf=None):
-    """Tubería de cuadros a un archivo sin pérdida (o directo a H.264 si se da crf)."""
-    c = ['-c:v', 'libx264rgb', '-qp', '0', '-preset', 'ultrafast'] if crf is None else ['-vf', (f'scale={w}:-2:flags=area,' if w != 1920 else '') + VF, '-c:v', 'libx264', '-crf', str(crf), '-preset', 'veryfast', *COL]
-    p = subprocess.Popen(['ffmpeg', '-y', '-v', 'error', '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-s', '1920x1080', '-r', str(FPS), '-i', '-', *c, '-g', '48', sal], stdin=subprocess.PIPE)
-    for k in range(N): p.stdin.write(compone(d, k, mudo).tobytes())
-    p.stdin.close(); assert p.wait() == 0
+def cuadros(d, mudas=(False,)):
+    """Cuadros compuestos en orden, uno por versión pedida. Se leen una sola vez, varios a la vez."""
+    from concurrent.futures import ThreadPoolExecutor
+    def uno(k): x = letreros(lee(d, k), k / FPS); return [subtitulo(x.copy() if len(mudas) > 1 else x, k / FPS).tobytes() if m else x.tobytes() for m in mudas]
+    uno(0); [subtitulo(np.zeros((1080, 1920, 3), np.uint8), (a_ + b_) / 2) for a_, b_, _ in titulos()]                    # deja hechos los letreros antes de repartir
+    with ThreadPoolExecutor(4) as e:
+        cola = []
+        for k in range(N):
+            cola.append(e.submit(uno, k))
+            if len(cola) >= 12: yield cola.pop(0).result()
+        while cola: yield cola.pop(0).result()
+def tuberia(*sal): return subprocess.Popen(['ffmpeg', '-y', '-v', 'error', '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-s', '1920x1080', '-r', str(FPS), '-i', '-', *map(str, sal)], stdin=subprocess.PIPE)
+def cierra(*ps):
+    for p in ps: p.stdin.close()
+    assert not any([p.wait() for p in ps]), 'ffmpeg falló'
 MEZ = f'{REN}/audio/mezcla.wav'; AAC = ['-c:a', 'aac', '-ar', '48000', '-ac', '2']; META = ['-metadata', 'title=MindfulTech', '-metadata:s:a:0', 'language=spa', '-movflags', '+faststart']
 X264 = 'aq-mode=3:aq-strength=0.9:deblock=-1,-1'
 if __name__ == '__main__':
     os.makedirs(ENT, exist_ok=True); d = O.cuadros or (f'{REN}/cuadros-050' if O.previa else f'{REN}/cuadros')
     if O.ver is not None:
         f = [cv2.resize(compone(d, round(t * FPS), O.mudo), (960, 540), interpolation=cv2.INTER_AREA) for t in O.ver]; f += [f[0] * 0] * (len(f) % 2); cv2.imwrite(f'{REN}/ver.jpg', np.vstack([np.hstack(f[i:i + 2]) for i in range(0, len(f), 2)])[..., ::-1], [1, 92]); sys.exit()
-    if O.previa: maestro(d, f'{REN}/_v.mp4', w=960, crf=23); ff('-i', f'{REN}/_v.mp4', '-i', MEZ, '-c:v', 'copy', *AAC, '-b:a', '160k', '-shortest', *META, f'{REN}/provisional.mp4'); print(f'{REN}/provisional.mp4'); sys.exit()
+    if O.previa:
+        p = tuberia('-vf', 'scale=960:-2:flags=area,' + VF, '-c:v', 'libx264', '-crf', 23, '-preset', 'veryfast', *COL, f'{REN}/_v.mp4'); [p.stdin.write(x) for x, in cuadros(d)]; cierra(p); ff('-i', f'{REN}/_v.mp4', '-i', MEZ, '-c:v', 'copy', *AAC, '-b:a', '160k', '-shortest', *META, f'{REN}/provisional.mp4'); print(f'{REN}/provisional.mp4'); sys.exit()
     P, W_, M_ = (f'{ENT}/MindfulTech_Promo_{n}.mp4' for n in ('1080p', 'WhatsApp', 'Silent')); nulo = ['-f', 'lavfi', '-t', L['duracion'], '-i', 'anullsrc=r=48000:cl=stereo']
     if not O.solo_audio:
         falta = [k for k in range(N) if not any(os.path.exists(f'{d}/{k:04d}.{e}') for e in (('png', 'jpg') if O.cuadros else ('png',)))]
         if falta: sys.exit(f'faltan {len(falta)} cuadros, desde el {falta[0]}')
-        t0 = time.time(); mide = lambda q: print(f'{q}: {time.time() - t0:.0f} s', flush=True); srt(); m, u = f'{REN}/maestro.mkv', f'{REN}/maestro-mudo.mkv'; maestro(d, m); maestro(d, u, True); mide('dos maestros'); base = ['-vf', VF, '-r', FPS, '-c:v', 'libx264', '-profile:v', 'high', '-pix_fmt', 'yuv420p', '-g', 48, '-bf', 3, *COL]
-        ff('-i', m, *base, '-preset', 'slow', '-crf', 16, '-maxrate', '11M', '-bufsize', '16M', '-x264-params', X264, f'{REN}/_p.mp4'); mide('1080p')
-        for q, (o, n, kb) in enumerate(((m, '_w', 1830), (u, '_s', 5200))):
-            for paso in (1, 2): ff('-i', o, *base, '-preset', 'veryslow' if n == '_w' else 'slow', '-b:v', f'{kb}k', '-maxrate', f'{round(kb * 2.2)}k', '-bufsize', f'{kb * 3}k', '-pass', paso, '-passlogfile', f'{REN}/{n}', '-x264-params', X264, *(['-an', '-f', 'null', '-'] if paso == 1 else [f'{REN}/{n}.mp4'])); mide(f'{n} paso {paso}')
+        t0 = time.time(); mide = lambda q: print(f'{q}: {time.time() - t0:.0f} s', flush=True); srt(); m = f'{REN}/maestro.mkv'; base = ['-vf', VF, '-r', FPS, '-c:v', 'libx264', '-profile:v', 'high', '-pix_fmt', 'yuv420p', '-preset', 'medium', '-g', 48, '-bf', 3, '-x264-params', X264, *COL]; what = ['-b:v', '1830k', '-maxrate', '4500k', '-bufsize', '6000k', '-passlogfile', f'{REN}/_w']
+        # una sola lectura: de la versión limpia salen la de 1080p, la primera vuelta de WhatsApp y un maestro sin pérdida; de la otra, la muda
+        a_ = tuberia(*base, '-crf', 16, '-maxrate', '11M', '-bufsize', '16M', f'{REN}/_p.mp4', *base, *what, '-pass', 1, '-an', '-f', 'null', '-', '-c:v', 'libx264rgb', '-crf', 0, '-preset', 'ultrafast', '-g', 48, m); b_ = tuberia(*base, '-crf', 18, '-maxrate', '8M', '-bufsize', '12M', f'{REN}/_s.mp4')
+        for x, y in cuadros(d, (False, True)): a_.stdin.write(x); b_.stdin.write(y)
+        cierra(a_, b_); mide('1080p, muda, primera vuelta de WhatsApp y maestro'); ff('-i', m, *base, *what, '-pass', 2, f'{REN}/_w.mp4'); mide('segunda vuelta de WhatsApp')
     ff('-i', f'{REN}/_p.mp4', '-i', MEZ, '-map', '0:v', '-map', '1:a', '-c:v', 'copy', *AAC, '-b:a', '256k', '-t', L['duracion'], *META, P); ff('-i', f'{REN}/_w.mp4', '-i', MEZ, '-map', '0:v', '-map', '1:a', '-c:v', 'copy', *AAC, '-b:a', '128k', '-t', L['duracion'], *META, W_)
     ff('-i', f'{REN}/_s.mp4', *nulo, '-map', '0:v', '-map', '1:a', '-c:v', 'copy', *AAC, '-b:a', '32k', '-t', L['duracion'], *META, M_)
     for r in (P, W_, M_): print(os.path.basename(r), f'{os.path.getsize(r) / 1e6:.1f} MB', subprocess.run(['ffprobe', '-v', 'error', '-show_entries', 'format=duration:stream=codec_name,width,height,r_frame_rate,nb_frames', '-of', 'csv=p=0', r], capture_output=True, text=True).stdout.split())

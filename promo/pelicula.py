@@ -372,15 +372,16 @@ def toma_6b(t):
 
 # ================================================================ Montaje
 def funde(a_, b_, t, t0, t1, luz=0.): u = float(paso(t0, t1, t)); return a_ * (1 - u) + b_ * u + (np.sin(np.pi * u) * luz) * (AZ * 1.1 + CI * .3)
-def azul_a_pantalla(t):
-    """La luz del núcleo llena el cuadro y resulta ser la de una pantalla."""
-    u = float(paso(20.0, 20.45, t)); a_, b_ = toma_cerca(t) if u < 1 else 0, toma_3(t) if u > 0 else 0; d = np.hypot(XX - 960, YY - 540) / 1100; m = np.clip((u * 1.5 - d) / .4, 0, 1)[..., None]; return a_ * (1 - m) + b_ * m + np.exp(-((d - u * 1.5 + .2) / .18) ** 2)[..., None] * np.sin(np.pi * u) * (AZ * .9 + CI * .25)
+def abre(a_, b_, u, x, y):
+    """La luz azul de algo que hay en (x, y) crece hasta llenar el cuadro, y adentro ya está el plano siguiente."""
+    d = np.hypot(XX - x, YY - y) / 1100; m = np.clip((u * 1.9 - d) / .4, 0, 1)[..., None]; return a_ * (1 - m) + b_ * m + np.exp(-((d - u * 1.9 + .2) / .18) ** 2)[..., None] * np.sin(np.pi * u) * (AZ * .9 + CI * .25)
+def azul_a_pantalla(t): u = float(paso(20.0, 20.45, t)); return abre(toma_cerca(t), toma_3(t), u, 1180, 520)
 def filo(a_, b_, t, t0, t1, inclina=.12):
     """Barrido con una línea de luz: a la izquierda ya está el plano nuevo."""
     u = np.clip((t - t0) / (t1 - t0), 0, 1); x = mz(-200, 2120, u ** .9); d = (XX - x) + (YY - 540) * inclina; g = np.exp(-(d / 3.) ** 2) * 3.2 + np.exp(-np.abs(d) / 22) * .32 + np.exp(-np.abs(d) / 150) * .10; m = np.clip(-d / 3 + .5, 0, 1)[..., None]; return a_ * (1 - m) + b_ * m + g[..., None] * (AZ * 1.1 + CI * .3)
 PLANOS = [  # (desde, función, obras y placas que usa)
     (0, toma_1a, (2,)), (C1, toma_1c, (1,)), (C2, toma_1d, (1,)), (C3, toma_2, (1, 'nucleo')), (17.95, toma_cerca, ('cerca', 5)), (20.0, azul_a_pantalla, ('cerca', 5, 2)), (20.45, toma_3, (2,)),
-    (30.0, toma_04, (4,)), (32.60, lambda t: funde(toma_04(t), toma_cotiza(t), t, 32.60, 32.80, .5), (4, 2)), (32.80, toma_cotiza, (2,)), (35.0, lambda t: filo(toma_cotiza(t), toma_perchas(t), t, 35.0, 35.45), (2, 'perchas', 1)), (35.45, toma_perchas, ('perchas', 1)),
+    (30.0, toma_04, (4,)), (32.42, lambda t: abre(toma_04(t), toma_cotiza(t), float(paso(32.42, 32.80, t)), 1520, 560), (4, 2)), (32.80, toma_cotiza, (2,)), (35.0, lambda t: filo(toma_cotiza(t), toma_perchas(t), t, 35.0, 35.45), (2, 'perchas', 1)), (35.45, toma_perchas, ('perchas', 1)),
     (37.45, lambda t: funde(toma_perchas(t), toma_cerca(t, True), t, 37.45, 37.8, .3), ('perchas', 1, 'cerca', 4)), (37.8, lambda t: toma_cerca(t, True), ('cerca', 4)), (40.05, lambda t: funde(toma_cerca(t, True), toma_05(t), t, 40.05, 40.75), ('cerca', 4, 5)), (40.75, toma_05, (5,)),
     (49.0, lambda t: funde(toma_05(t), toma_6a(t), t, 49.0, 49.6), (5, 'nucleo', 2)), (49.6, toma_6a, ('nucleo', 2)), (51.5, lambda t: funde(toma_6a(t), toma_6b(t), t, 51.5, 51.9), ('nucleo', 'futuro', 2)), (51.9, toma_6b, ('futuro', 2))]
 def plano(t): return [p for p in PLANOS if t >= p[0] - 1e-6][-1]
