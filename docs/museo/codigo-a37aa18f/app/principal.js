@@ -1,0 +1,268 @@
+// Museo de «La empresa que aprende»: arranque, navegación, vista completa y cierre.
+import { OBRAS, APARTADOS, NOTA, dos, etapa } from './relato.js';
+import { Medios } from './medios.js';
+import { lista } from './lista.js';
+
+const $ = id => document.getElementById(id);
+const par = new URLSearchParams(location.search);
+const calma = matchMedia('(prefers-reduced-motion:reduce)').matches;
+const mod = x => ((x % 6) + 6) % 6;
+const numero = s => { const n = +s; return Number.isInteger(n) && n >= 1 && n <= 6 ? n - 1 : 0; };
+const lienzo = $('lienzo'), vista = $('vista'), cierre = $('cierre');
+
+let THREE, sala, renderer, medios;
+let meta = numero(par.get('obra')), giro = meta, vel = 0, cerca = 0, velCerca = 0, acercarA = 0;
+let pausado = calma, arrastre = null, sucio = true, activo = -1, apertura = null, empujada = false, visibles = [];
+const texturas = Array.from({ length: 6 }, () => ({ poster: null, video: null, puesta: null }));
+const indice = () => mod(Math.round(meta));
+
+// ---------- texturas y videos ----------
+function textura(T) { T.colorSpace = THREE.SRGBColorSpace; T.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy()); return T; }
+function cuelga(k) {
+  if (!sala) return;
+  const o = medios.obras[k], t = texturas[k];
+  let T = null;
+  if (o.listo && o.el && o.el.readyState >= 2) T = t.video ||= textura(new THREE.VideoTexture(o.el));
+  else if (o.imagen) { if (!t.poster) { t.poster = textura(new THREE.Texture(o.imagen)); t.poster.needsUpdate = true; } T = t.poster; }
+  if (T && T !== t.puesta) { t.puesta = T; sala.pantalla(k, T); }
+  sucio = true;
+}
+// Las obras que se ven desde la posición actual, preguntando a la sala qué hay en una rejilla de puntos.
+function miraVisibles() {
+  const s = new Set([indice()]);
+  for (let x = -.96; x <= .97; x += .16) for (const y of [-.1, .08, .26]) { const k = sala.tocada(x, y); if (k >= 0) s.add(k); }
+  visibles = [...s];
+}
+function pideVideos() {
+  if (!medios) return;
+  const k = indice(), abierta = vista.open;
+  const quiere = pausado || document.hidden || cierre.open ? [] : abierta ? [k] : visibles.includes(k) ? visibles : [k, ...visibles];
+  medios.pide(k, quiere);
+}
+
+// ---------- navegación ----------
+function rotula() {
+  const k = indice(), o = OBRAS[k];
+  $('cuenta').textContent = `${dos(k + 1)} / 06`;
+  $('titulo').textContent = o.corto;
+  $('explorar').setAttribute('aria-label', `Explorar la obra ${k + 1}: ${o.corto}`);
+  $('final').hidden = k !== 5;
+  document.querySelectorAll('.anillo button').forEach((b, i) => b.setAttribute('aria-current', i === k));
+  lienzo.setAttribute('aria-label', `Sala circular con seis cuadros. Al frente: ${o.alt}`);
+}
+function url(k, ver) {
+  const u = new URL(location.href);
+  k ? u.searchParams.set('obra', k + 1) : u.searchParams.delete('obra');
+  u.search = u.search.replace(/[?&]ver(=[^&]*)?/g, '') + (ver ? (u.search ? '&' : '?') + 'ver' : '');
+  return u;
+}
+function salto() { if (!calma) return; giro = meta; vel = 0; lienzo.classList.add('salta'); requestAnimationFrame(() => requestAnimationFrame(() => lienzo.classList.remove('salta'))); }
+function irA(nueva, anuncia = true) {
+  const antes = indice(); meta = nueva; const k = indice(); sucio = true;
+  if (k !== antes) {
+    rotula(); if (anuncia) $('voz').textContent = `Obra ${k + 1} de 6: ${OBRAS[k].corto}`;
+    if (!vista.open) history.replaceState(history.state, '', url(k, false));
+    pideVideos();
+  }
+  salto();
+}
+const paso = d => irA(Math.round(meta) + d);
+const elige = k => irA(Math.round(meta) + (mod(k - Math.round(meta) + 3) - 3));
+
+// ---------- vista completa ----------
+function llena(k) {
+  const o = OBRAS[k], m = medios.obras[k], marco = $('v-marco');
+  $('v-cuenta').textContent = `${dos(k + 1)} / 06`;
+  $('v-etapa').textContent = `Etapa ${k + 1} de 6 · ${o.corto}`;
+  $('v-titulo').textContent = o.titulo;
+  $('v-puntos').replaceChildren(...APARTADOS.flatMap(([c, n]) => {
+    const t = document.createElement('dt'), d = document.createElement('dd'); t.textContent = n; d.textContent = o[c]; return [t, d];
+  }));
+  $('v-nota').textContent = NOTA;
+  $('v-oficina').href = etapa(k);
+  $('v-sig').textContent = k === 5 ? 'Terminar recorrido →' : 'Siguiente →';
+  $('v-ant').disabled = k === 0;
+  const v = medios.video(k);
+  if (v) { v.setAttribute('aria-label', o.alt); marco.replaceChildren(v); }
+  else { const i = new Image(); i.src = m.poster || ''; i.alt = o.alt; marco.replaceChildren(i); }
+  $('v-pausa').hidden = !v;
+  $('v-puntos').parentElement.scrollTop = 0;
+}
+function muestra() {
+  apertura = null;
+  llena(indice()); vista.showModal(); $('v-cerrar').focus(); pideVideos(); botonPausa();
+}
+function abre(k, historia = true) {
+  if (vista.open || apertura !== null) return;
+  elige(k); acercarA = 1; apertura = performance.now() + (calma ? 0 : 650); sucio = true;
+  if (historia) { history.pushState({ vista: true }, '', url(mod(k), true)); empujada = true; }
+}
+function oculta() {
+  apertura = null; acercarA = 0; if (calma) cerca = 0; sucio = true;
+  if (!vista.open) return;
+  const k = indice(); vista.close(); medios.guarda(k); $('v-marco').replaceChildren(); pideVideos(); $('explorar').focus({ preventScroll: true });
+}
+function cierra() {
+  if (empujada) history.back();
+  else { history.replaceState(null, '', url(indice(), false)); oculta(); }
+}
+function otraEnVista(d) {
+  const k = indice(), n = k + d;
+  if (n > 5) { termina(); return; }
+  if (n < 0) return;
+  medios.guarda(k); meta += d; giro = meta; vel = 0; rotula(); llena(n); history.replaceState(history.state, '', url(n, true)); pideVideos(); botonPausa();
+}
+function termina() {
+  if (vista.open) { history.replaceState(null, '', url(indice(), false)); empujada = false; oculta(); }
+  cierre.showModal(); pideVideos();
+}
+
+// ---------- pausa ----------
+function botonPausa() {
+  const p = $('pausa');
+  p.setAttribute('aria-label', pausado ? 'Reproducir movimiento' : 'Pausar movimiento');
+  p.querySelector('path').setAttribute('d', pausado ? 'M4 2.5v11l9-5.5z' : 'M3.5 2.5h3v11h-3zM9.5 2.5h3v11h-3z');
+  $('v-pausa').textContent = pausado ? 'Reproducir video' : 'Pausar video';
+}
+function alterna() { pausado = !pausado; botonPausa(); pideVideos(); sucio = true; }
+
+// ---------- controles ----------
+function controles() {
+  const anillo = document.querySelector('.anillo');
+  OBRAS.forEach((o, k) => {
+    const b = document.createElement('button'); b.style.setProperty('--a', k * 60 + 'deg'); b.setAttribute('aria-label', `Obra ${k + 1}: ${o.corto}`); b.onclick = () => elige(k); anillo.append(b);
+  });
+  $('ant').onclick = () => paso(-1); $('sig').onclick = () => paso(1);
+  $('explorar').onclick = () => abre(indice()); $('pausa').onclick = alterna; $('v-pausa').onclick = alterna;
+  $('v-cerrar').onclick = cierra; $('v-ant').onclick = () => otraEnVista(-1); $('v-sig').onclick = () => otraEnVista(1);
+  $('final').onclick = termina;
+  $('c-cerrar').onclick = () => cierre.close(); $('c-otra').onclick = () => { cierre.close(); elige(0); };
+  cierre.addEventListener('close', () => { pideVideos(); sucio = true; });
+  vista.addEventListener('cancel', e => { e.preventDefault(); cierra(); });
+
+  const ndc = e => { const c = lienzo.getBoundingClientRect(); return [(e.clientX - c.left) / c.width * 2 - 1, 1 - (e.clientY - c.top) / c.height * 2]; };
+  lienzo.addEventListener('pointerdown', e => {
+    if (e.button || acercarA) return;
+    arrastre = { x: e.clientX, y: e.clientY, giro, lejos: 0, t: e.timeStamp, ult: e.clientX, v: 0 }; vel = 0; lienzo.setPointerCapture(e.pointerId);
+  });
+  lienzo.addEventListener('pointermove', e => {
+    if (!arrastre) { if (e.pointerType === 'mouse' && sala) lienzo.classList.toggle('toca', sala.tocada(...ndc(e)) >= 0); return; }
+    const a = arrastre, ancho = Math.max(320, lienzo.clientWidth * .6);
+    a.lejos = Math.max(a.lejos, Math.hypot(e.clientX - a.x, e.clientY - a.y));
+    if (a.lejos < 8) return;
+    lienzo.classList.add('arrastra');
+    const dt = Math.max(8, e.timeStamp - a.t) / 1000; a.v = a.v * .4 + (-(e.clientX - a.ult) / ancho / dt) * .6; a.t = e.timeStamp; a.ult = e.clientX;
+    if (!calma) giro = a.giro - (e.clientX - a.x) / ancho;
+    sucio = true;
+  });
+  const suelta = e => {
+    const a = arrastre; if (!a) return; arrastre = null; lienzo.classList.remove('arrastra');
+    if (a.lejos < 8) {
+      if (e.type !== 'pointerup') return;
+      const k = sala.tocada(...ndc(e)); if (k < 0) return;
+      k === indice() ? abre(k) : elige(k); return;
+    }
+    if (e.timeStamp - a.t > 120) a.v = 0;
+    const base = Math.round(a.giro);
+    let destino = Math.round((calma ? base - (e.clientX - a.x) / lienzo.clientWidth * 2 : giro) + a.v * .22);
+    if (destino === base && Math.abs(e.clientX - a.x) > 50) destino = base - Math.sign(e.clientX - a.x); // un deslizamiento corto ya pasa a la siguiente
+    const tope = e.pointerType === 'touch' ? 1 : 2; // con el dedo, un deslizamiento es una obra
+    destino = Math.max(base - tope, Math.min(base + tope, destino));
+    vel = calma ? 0 : Math.max(-4, Math.min(4, a.v));
+    irA(destino);
+  };
+  lienzo.addEventListener('pointerup', suelta); lienzo.addEventListener('pointercancel', suelta);
+
+  addEventListener('keydown', e => {
+    if (e.ctrlKey || e.metaKey || e.altKey || cierre.open) return;
+    const d = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0;
+    if (vista.open) { if (d) { e.preventDefault(); otraEnVista(d); } return; }
+    if (d) { e.preventDefault(); paso(d); }
+    else if (e.key === 'Home') { e.preventDefault(); elige(0); } else if (e.key === 'End') { e.preventDefault(); elige(5); }
+    else if (e.key >= '1' && e.key <= '6') elige(e.key - 1);
+    else if (e.key === 'Enter' && e.target === document.body) abre(indice());
+    else if (e.key === ' ' && e.target === document.body) { e.preventDefault(); alterna(); }
+    else if (e.key === 'Escape' && acercarA) cierra();
+  });
+  addEventListener('popstate', () => {
+    const p = new URLSearchParams(location.search), k = numero(p.get('obra'));
+    empujada = false;
+    if (p.has('ver')) { if (!vista.open) abre(k, false); }
+    else { if (cierre.open) cierre.close(); oculta(); elige(k); }
+  });
+  document.addEventListener('visibilitychange', () => { pideVideos(); sucio = true; });
+}
+
+// ---------- dibujo ----------
+let ultimo = 0, dibujado = 0, asentado = false, escala = 1, lentos = 0, medidos = 0;
+function mide() {
+  const w = lienzo.clientWidth || innerWidth, h = lienzo.clientHeight || innerHeight, tope = LIMITE / Math.max(1, w * h);
+  sala.tamano(w, h, Math.min(devicePixelRatio || 1, 2, Math.sqrt(tope)) * escala);
+  asentado = false; sucio = true;
+}
+const LIMITE = matchMedia('(pointer:coarse)').matches ? 1.6e6 : 3.7e6; // píxeles de pantalla que se dibujan como máximo
+// Resorte crítico: arranca y frena con suavidad, sin rebote.
+function resorte(x, v, destino, w, dt) { const e = x - destino, c = v + w * e, f = Math.exp(-w * dt); return [destino + (e + c * dt) * f, (v - w * c * dt) * f]; }
+function cuadro(ms) {
+  requestAnimationFrame(cuadro);
+  const dt = Math.min(.05, Math.max(0, (ms - ultimo) / 1000)); const real = ms - ultimo; ultimo = ms;
+  if (vista.open) return;
+  let mueve = false;
+  if (!arrastre || arrastre.lejos < 8) {
+    if (Math.abs(giro - meta) > 4e-4 || Math.abs(vel) > 2e-3) { [giro, vel] = resorte(giro, vel, meta, 6.5, dt); mueve = true; }
+    else if (giro !== meta) { giro = meta; vel = 0; sucio = true; }
+  } else mueve = true;
+  if (Math.abs(cerca - acercarA) > 1e-3) { [cerca, velCerca] = calma ? [acercarA, 0] : resorte(cerca, velCerca, acercarA, 7.5, dt); cerca = Math.max(0, Math.min(1, cerca)); mueve = true; }
+  if (apertura !== null && performance.now() >= apertura) muestra();
+  if (mueve) asentado = false;
+  // quieta, la sala solo se redibuja al ritmo del video
+  if (!mueve && !sucio && !(medios.moviendose() && ms - dibujado > 32)) return;
+  sala.poner({ giro: mod(giro), activo: mod(Math.round(giro)), acercar: cerca });
+  if (!mueve && !asentado && !acercarA) { asentado = true; miraVisibles(); pideVideos(); }
+  sala.dibujar(); dibujado = ms; sucio = false;
+  if (mueve && real < 250) { // si girando no alcanza, se baja la resolución
+    medidos++; if (real > 30) lentos++;
+    if (medidos >= 50) { if (lentos > 35 && escala > .55) { escala *= .8; mide(); } medidos = lentos = 0; }
+  }
+}
+
+// ---------- arranque ----------
+const barra = x => { const v = Math.round(x * 100); $('carga').value = v; $('carga-txt').textContent = `Abriendo el museo · ${v} %`; };
+function sinSala(motivo) {
+  sala = null; $('museo').remove(); vista.remove(); cierre.remove(); $('velo').remove(); document.querySelector('.deposito')?.remove();
+  lista(motivo);
+}
+async function inicia() {
+  const gl = !par.has('plano') && document.createElement('canvas').getContext('webgl2');
+  if (!gl) return sinSala('Este navegador no puede mostrar la sala en 3D. Aquí están las seis obras.');
+  gl.getExtension('WEBGL_lose_context')?.loseContext();
+  let Sala;
+  try { [THREE, { Sala }] = await Promise.all([import('three'), import('./sala-provisional.js')]); }
+  catch (e) { console.error(e); return sinSala('No se pudo cargar la sala en 3D. Aquí están las seis obras.'); }
+  let pSala = 0, pPost = 0;
+  const avanza = () => barra(.05 + .65 * pSala + .3 * pPost);
+  avanza();
+  try {
+    renderer = new THREE.WebGLRenderer({ canvas: lienzo, antialias: true, powerPreference: 'high-performance' });
+    sala = new Sala(renderer);
+    medios = new Medios(cuelga);
+    await Promise.all([
+      sala.cargar(p => { pSala = Math.max(pSala, Math.min(1, +p || 0)); avanza(); }),
+      medios.posters(p => { pPost = p; avanza(); }),
+    ]);
+    for (let k = 0; k < 6; k++) cuelga(k);
+    controles(); rotula(); botonPausa(); mide();
+    sala.poner({ giro: mod(giro), activo: indice(), acercar: 0 }); miraVisibles(); sala.dibujar(); pideVideos();
+  } catch (e) { console.error(e); return sinSala('No se pudo abrir la sala en 3D. Aquí están las seis obras.'); }
+  barra(1);
+  lienzo.addEventListener('webglcontextlost', e => { e.preventDefault(); sinSala('La tarjeta gráfica detuvo la sala en 3D. Aquí están las seis obras.'); });
+  new ResizeObserver(mide).observe(lienzo);
+  requestAnimationFrame(ms => { ultimo = ms; requestAnimationFrame(cuadro); $('velo').classList.add('fuera'); });
+  if (par.has('ver')) abre(indice(), false);
+  window.__museo = {
+    estado: () => ({ obra: indice() + 1, giro: mod(giro), cerca, vista: vista.open, pausado, visibles: visibles.map(k => k + 1), escala,
+      videos: medios.obras.map(o => o.el ? (o.el.paused ? 'pausa' : 'marcha') + (o.listo ? '' : '?') : o.roto ? 'sin' : '-') }),
+    sala: () => sala,
+  };
+}
+inicia();

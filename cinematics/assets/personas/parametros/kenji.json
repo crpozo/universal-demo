@@ -1,0 +1,42 @@
+{
+ "kind": "ara-character",
+ "version": 1,
+ "params": {
+  "detail": "medium",
+  "faceShapes": false,
+  "teeth": "none",
+  "tongue": false,
+  "eyelashes": "none",
+  "restPose": "A",
+  "rig": "game",
+  "outfit": "none",
+  "expression": "neutral",
+  "proportions": 0.75,
+  "attractiveness": 0.7,
+  "name": "kenji",
+  "seed": 43,
+  "gender": 1,
+  "ageYears": 33,
+  "african": 0,
+  "asian": 1,
+  "caucasian": 0,
+  "hair": "short04",
+  "top": "camp_shirt",
+  "bottom": "suit_trousers",
+  "shoes": "loafers",
+  "garmentStyles": {
+   "camp_shirt": {
+    "pattern": "solid",
+    "color": "#eeedea"
+   },
+   "suit_trousers": {
+    "pattern": "solid",
+    "color": "#2a2d34"
+   },
+   "loafers": {
+    "pattern": "solid",
+    "color": "#1c1a19"
+   }
+  }
+ }
+}

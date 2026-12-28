@@ -1,0 +1,44 @@
+{
+ "kind": "ara-character",
+ "version": 1,
+ "params": {
+  "detail": "medium",
+  "faceShapes": false,
+  "teeth": "none",
+  "tongue": false,
+  "eyelashes": "none",
+  "restPose": "A",
+  "rig": "game",
+  "outfit": "none",
+  "expression": "neutral",
+  "proportions": 0.75,
+  "attractiveness": 0.7,
+  "name": "luis",
+  "seed": 41,
+  "gender": 1,
+  "ageYears": 38,
+  "african": 0.1,
+  "asian": 0.2,
+  "caucasian": 0.7,
+  "hair": "short02",
+  "top": "suit_shirt_tie",
+  "jacket": "suit_jacket",
+  "bottom": "suit_trousers",
+  "shoes": "oxfords",
+  "facialHair": "stubble",
+  "garmentStyles": {
+   "suit_jacket": {
+    "pattern": "solid",
+    "color": "#20252f"
+   },
+   "suit_trousers": {
+    "pattern": "solid",
+    "color": "#20252f"
+   },
+   "oxfords": {
+    "pattern": "solid",
+    "color": "#1c1a19"
+   }
+  }
+ }
+}

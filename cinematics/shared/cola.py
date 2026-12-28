@@ -5,7 +5,7 @@
   cola.py pesado  -n nombre [-p 1] -- comando ...   placas, capas y finales; un trabajo a la vez, menor -p sale antes
   cola.py estado
 
-Hay un turno rápido y uno pesado. El pesado corre con prioridad mínima y cede el procesador al rápido.
+Hay dos turnos rápidos y uno pesado. El pesado corre con prioridad mínima y cede el procesador al rápido.
 Cada trabajo queda anotado en renders/cola.log con duración y memoria."""
 import os, sys, time, json, subprocess, signal, resource
 D = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'renders'); C = os.path.join(D, 'cola'); os.makedirs(C, exist_ok=True)
@@ -42,9 +42,10 @@ def main():
     try:
         while True:
             l = turnos(t); act = [x for x in l if x[3].get('ini')]
-            if not act and l and l[0][3]['pid'] == os.getpid() and libre_gb() > 2.5:
+            esp = [x for x in l if not x[3].get('ini')]; cupo = 2 if t == 'rapido' else 1
+            if len(act) < cupo and esp and esp[0][3]['pid'] == os.getpid() and libre_gb() > 2.5:
                 d['ini'] = time.time(); pon(); time.sleep(.3)
-                if min(x[3]['ini'] for x in turnos(t) if x[3].get('ini')) == d['ini']: break
+                if sorted(x[3]['ini'] for x in turnos(t) if x[3].get('ini')).index(d['ini']) < cupo: break
                 d.pop('ini'); pon()
             time.sleep(.7)
         if t == 'rapido': cmd = ['timeout', '-k', '5', '120'] + cmd

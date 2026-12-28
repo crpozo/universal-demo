@@ -1,0 +1,42 @@
+{
+ "kind": "ara-character",
+ "version": 1,
+ "params": {
+  "detail": "medium",
+  "faceShapes": false,
+  "teeth": "none",
+  "tongue": false,
+  "eyelashes": "none",
+  "restPose": "A",
+  "rig": "game",
+  "outfit": "none",
+  "expression": "neutral",
+  "proportions": 0.75,
+  "attractiveness": 0.7,
+  "name": "carla",
+  "seed": 84,
+  "gender": 0,
+  "ageYears": 43,
+  "african": 0.1,
+  "asian": 0.1,
+  "caucasian": 0.8,
+  "hair": "rehmanpolanski_hair_bun_brown",
+  "top": "silk_blouse",
+  "bottom": "suit_trousers",
+  "shoes": "loafers",
+  "garmentStyles": {
+   "silk_blouse": {
+    "pattern": "solid",
+    "color": "#8d99a6"
+   },
+   "suit_trousers": {
+    "pattern": "solid",
+    "color": "#22262e"
+   },
+   "loafers": {
+    "pattern": "solid",
+    "color": "#4a3a2e"
+   }
+  }
+ }
+}

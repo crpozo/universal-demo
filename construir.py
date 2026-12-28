@@ -1,6 +1,8 @@
 import base64,os,sys,re
 # Arma la carpeta docs/ (lo que publica GitHub Pages) a partir de src/ y assets/.  Uso: python3 construir.py
-R=os.path.dirname(os.path.abspath(__file__))+'/';OUT=R+'docs/';os.makedirs(OUT,exist_ok=True)
+R=os.path.dirname(os.path.abspath(__file__))+'/';OUT=os.path.join(os.environ.get('SALIDA') or R+'docs','');os.makedirs(OUT,exist_ok=True)
+# SALIDA sirve para armar una copia de prueba. El script borra archivos sueltos de la salida, así que solo acepta una carpeta vacía o armada por él.
+if os.environ.get('SALIDA') and os.listdir(OUT) and not os.path.exists(OUT+'.nojekyll'): sys.exit('SALIDA debe ser una carpeta nueva o una armada antes por construir.py')
 M=R+'assets/modelos/';names=["plant.floor-tall","plant.floor-02","plant.table","shelf.steel-modern","cabinet.wood-modern","art.frame-landscape","sofa.two-seat","table.coffee-round","floor.oak","floor.carpet-wool","timber.grey-oak","wall.oak"]
 ppl=sorted(f[:-4] for f in os.listdir(M) if f.startswith('q_'))
 it=[(n,base64.b64encode(open(M+n+'.glb','rb').read()).decode()) for n in names+ppl]
@@ -48,13 +50,29 @@ for f in ['banda.mp3','efectos.mp3','respaldo.js']+[f'modelos{i+1}.js' for i in 
     src=(OUT if f[0:7]=='modelos' else R+'src/' if f=='respaldo.js' else R+'assets/audio/')+f;d=open(src,'rb').read();a,e=f.rsplit('.',1);n=a+'-'+hashlib.sha256(d).hexdigest()[:8]+'.'+e;open(OUT+n,'wb').write(d);s=s.replace('./'+f,'./'+n).replace('"'+f+'"','"'+n+'"')
     if f[0:7]=='modelos': os.remove(OUT+f)
 open(OUT+'index.html','w',encoding='utf8').write(s);open(OUT+'.nojekyll','w').close()
-# Museo: se copia tal cual. La carpeta del código lleva la huella de su contenido para que el navegador no mezcle versiones.
-import shutil
-O=R+'src/museo/';D=OUT+'museo/';shutil.rmtree(D,ignore_errors=True)
-mods=sorted(os.path.relpath(os.path.join(d,f),O+'codigo') for d,_,fs in os.walk(O+'codigo') for f in fs if f.endswith('.js'))
+# Museo: el código se copia en una carpeta con la huella de su contenido, para que el navegador no mezcle versiones.
+# Los videos y pósters salen de cinematics/exports/ (MUSEO_MEDIOS permite probar con otra carpeta); si falta alguno, la página usa un sustituto.
+import shutil,json
+O=R+'src/museo/';D=OUT+'museo/';E=os.path.join(os.environ.get('MUSEO_MEDIOS') or R+'cinematics/exports','')
 huella=lambda *b:hashlib.sha256(b''.join(b)).hexdigest()[:8]
-cod='codigo-'+huella(*(m.encode()+open(O+'codigo/'+m,'rb').read() for m in mods))
-for m in mods: os.makedirs(os.path.dirname(D+cod+'/'+m),exist_ok=True);shutil.copyfile(O+'codigo/'+m,D+cod+'/'+m)
-luz=open(R+'assets/luz/museo.bin','rb').read();bin='museo-'+huella(luz)+'.bin';open(D+bin,'wb').write(luz)
-s=open(O+'index.html',encoding='utf8').read();r('./codigo/',f'./{cod}/');r('./museo.bin','./'+bin);open(D+'index.html','w',encoding='utf8').write(s)
-print('MB',sum(os.path.getsize(os.path.join(d,f)) for d,_,fs in os.walk(OUT) for f in fs)/1e6)
+assert not os.path.realpath(E).startswith(os.path.realpath(D)+os.sep),'MUSEO_MEDIOS no puede estar dentro de docs/museo'
+fuentes=sorted(os.path.relpath(os.path.join(d,f),O).replace(os.sep,'/') for d,_,fs in os.walk(O) for f in fs if not f.startswith('.'))
+fuentes.remove('index.html')
+lee=lambda p:open(p,'rb').read()
+cod='codigo-'+huella(*(f.encode()+lee(O+f) for f in fuentes))
+shutil.rmtree(D,ignore_errors=True);os.makedirs(D+'media')
+for f in fuentes: os.makedirs(os.path.dirname(D+cod+'/'+f),exist_ok=True);shutil.copyfile(O+f,D+cod+'/'+f)
+medios=[];faltan=[]
+for k in range(1,7):
+    m={}
+    for c,n in(('v',f'obra-{k:02d}.mp4'),('m',f'obra-{k:02d}-m.mp4'),('p',f'obra-{k:02d}.webp')):
+        if os.path.isfile(E+n) and os.path.getsize(E+n):
+            a,e=n.rsplit('.',1);h=a+'-'+huella(lee(E+n))+'.'+e;shutil.copyfile(E+n,D+'media/'+h);m[c]='./media/'+h
+        else: faltan.append(n)
+    medios.append(m)
+s=open(O+'index.html',encoding='utf8').read()
+r('./app/',f'./{cod}/app/',2)
+r('<script type="application/json" id="medios">[]</script>','<script type="application/json" id="medios">'+json.dumps(medios,separators=(',',':'))+'</script>')
+open(D+'index.html','w',encoding='utf8').write(s)
+if faltan: print('Museo sin estos archivos (se usa un sustituto):',', '.join(faltan))
+print('MB',round(sum(os.path.getsize(os.path.join(d,f)) for d,_,fs in os.walk(OUT) for f in fs)/1e6,2))

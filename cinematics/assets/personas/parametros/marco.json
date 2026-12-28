@@ -1,0 +1,42 @@
+{
+ "kind": "ara-character",
+ "version": 1,
+ "params": {
+  "detail": "medium",
+  "faceShapes": false,
+  "teeth": "none",
+  "tongue": false,
+  "eyelashes": "none",
+  "restPose": "A",
+  "rig": "game",
+  "outfit": "none",
+  "expression": "neutral",
+  "proportions": 0.75,
+  "attractiveness": 0.7,
+  "name": "marco",
+  "seed": 42,
+  "gender": 1,
+  "ageYears": 29,
+  "african": 0.9,
+  "asian": 0.05,
+  "caucasian": 0.05,
+  "hair": "crop_taper",
+  "top": "camp_shirt",
+  "bottom": "suit_trousers",
+  "shoes": "loafers",
+  "garmentStyles": {
+   "camp_shirt": {
+    "pattern": "solid",
+    "color": "#b4c5d6"
+   },
+   "suit_trousers": {
+    "pattern": "solid",
+    "color": "#2f3136"
+   },
+   "loafers": {
+    "pattern": "solid",
+    "color": "#1c1a19"
+   }
+  }
+ }
+}

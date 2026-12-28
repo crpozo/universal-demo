@@ -696,6 +696,8 @@ $("back").onclick=()=>{free=false;world.classList.remove("free")};
 $("prev").onclick=()=>{const g=G.filter(x=>x<T-1.5).pop();T=g===undefined?0:g;setPlay(true)};
 addEventListener("resize",size);
 if(matchMedia("(prefers-reduced-motion:reduce)").matches)setPlay(false);
+// museo: #etapa=1..6 abre el recorrido en esa etapa
+{const e=/^#etapa=([1-6])$/.exec(location.hash);if(e)T=S[e[1]-1]}
 size();requestAnimationFrame(frame);
 
 </script>

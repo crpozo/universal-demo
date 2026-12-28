@@ -1,0 +1,44 @@
+{
+ "kind": "ara-character",
+ "version": 1,
+ "params": {
+  "detail": "medium",
+  "faceShapes": false,
+  "teeth": "none",
+  "tongue": false,
+  "eyelashes": "none",
+  "restPose": "A",
+  "rig": "game",
+  "outfit": "none",
+  "expression": "neutral",
+  "proportions": 0.75,
+  "attractiveness": 0.7,
+  "name": "paul",
+  "seed": 45,
+  "gender": 1,
+  "ageYears": 54,
+  "african": 0,
+  "asian": 0,
+  "caucasian": 1,
+  "hair": "short01",
+  "hairTint": "#8c8c8c",
+  "top": "suit_shirt_tie",
+  "jacket": "suit_jacket",
+  "bottom": "suit_trousers",
+  "shoes": "oxfords",
+  "garmentStyles": {
+   "suit_jacket": {
+    "pattern": "solid",
+    "color": "#4a4f59"
+   },
+   "suit_trousers": {
+    "pattern": "solid",
+    "color": "#4a4f59"
+   },
+   "oxfords": {
+    "pattern": "solid",
+    "color": "#1c1a19"
+   }
+  }
+ }
+}

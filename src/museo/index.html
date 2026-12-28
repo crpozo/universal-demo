@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Museo · La empresa que aprende · MindfulTech</title>
+<meta name="description" content="Recorrido por seis etapas de la inteligencia artificial en una empresa. Un museo digital de MindfulTech con datos de ejemplo.">
+<meta name="theme-color" content="#E9E7E3">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="./app/estilo.css">
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
+</head>
+<body>
+<div id="museo">
+  <canvas id="lienzo" role="img" aria-label="Sala circular blanca con seis cuadros en movimiento"></canvas>
+  <header class="sup">
+    <div>
+      <h1 class="marca">MindfulTech<i aria-hidden="true"></i></h1>
+      <a class="volver" href="../">Volver a la oficina</a>
+    </div>
+    <nav class="anillo" aria-label="Obras"></nav>
+  </header>
+  <main class="pie">
+    <p class="cuenta" id="cuenta">01 / 06</p>
+    <div class="fila">
+      <button class="flecha" id="ant" aria-label="Obra anterior"><svg viewBox="0 0 40 24" aria-hidden="true"><path d="M38 12H3M13 2 3 12l10 10"/></svg></button>
+      <h2 id="titulo">Sin IA</h2>
+      <button class="flecha" id="sig" aria-label="Obra siguiente"><svg viewBox="0 0 40 24" aria-hidden="true"><path d="M2 12h35M27 2l10 10-10 10"/></svg></button>
+    </div>
+    <button class="boton" id="explorar">Explorar <span aria-hidden="true">↗</span></button>
+    <button class="enlace" id="final" hidden>¿Y tu empresa?</button>
+  </main>
+  <button class="pausa" id="pausa" aria-label="Pausar movimiento"><svg viewBox="0 0 16 16" aria-hidden="true"><path d=""/></svg></button>
+  <p class="sr" id="voz" aria-live="polite"></p>
+</div>
+
+<dialog id="vista" aria-labelledby="v-titulo">
+  <div class="v-barra">
+    <p class="cuenta" id="v-cuenta"></p>
+    <button class="claro" id="v-cerrar">Volver a la sala <span aria-hidden="true">✕</span></button>
+  </div>
+  <div class="v-cuerpo">
+    <figure class="v-obra">
+      <div id="v-marco"></div>
+      <button class="claro" id="v-pausa">Pausar</button>
+    </figure>
+    <article class="v-relato" tabindex="0" aria-label="Relato de la etapa">
+      <p class="v-etapa" id="v-etapa"></p>
+      <h2 id="v-titulo"></h2>
+      <dl id="v-puntos"></dl>
+      <p class="nota" id="v-nota"></p>
+      <a class="boton" id="v-oficina" href="../">Ver esta etapa en la oficina <span aria-hidden="true">↗</span></a>
+      <div class="v-pasos">
+        <button class="claro" id="v-ant">← Anterior</button>
+        <button class="claro" id="v-sig">Siguiente →</button>
+      </div>
+    </article>
+  </div>
+</dialog>
+
+<dialog id="cierre" aria-labelledby="c-titulo">
+  <p class="marca" aria-hidden="true">MindfulTech<i></i></p>
+  <h2 id="c-titulo">¿En qué etapa está tu empresa?</h2>
+  <p>No hace falta hacerlo todo de una vez. Se empieza por el trabajo que más se repite: conectar esos sistemas y dejar que la IA lo haga.</p>
+  <div class="c-botones">
+    <a class="boton" href="../">Ver la historia completa en la oficina <span aria-hidden="true">↗</span></a>
+    <button class="claro" id="c-otra">Volver a la primera obra</button>
+    <button class="enlace" id="c-cerrar">Cerrar</button>
+  </div>
+</dialog>
+
+<div id="velo" role="status">
+  <p class="marca">MindfulTech<i aria-hidden="true"></i></p>
+  <progress id="carga" max="100" value="0" aria-label="Cargando el museo"></progress>
+  <p id="carga-txt">Abriendo el museo · 0 %</p>
+</div>
+
+<div id="lista" hidden></div>
+<noscript><p class="sin-js">El museo necesita JavaScript. <a href="../">Volver a la oficina</a></p></noscript>
+<script type="application/json" id="medios">[]</script>
+<script type="module" src="./app/principal.js"></script>
+</body>
+</html>

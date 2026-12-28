@@ -949,6 +949,8 @@ $("back").onclick=()=>{free=false;world.classList.remove("free")};
 $("prev").onclick=()=>{const g=G.filter(x=>x<T-1.5).pop();T=g===undefined?0:g;setPlay(true)};
 addEventListener("resize",size);
 if(matchMedia("(prefers-reduced-motion:reduce)").matches)setPlay(false);
+// museo: #etapa=1..6 abre el recorrido en esa etapa
+{const e=/^#etapa=([1-6])$/.exec(location.hash);if(e)T=S[e[1]-1]}
 size();requestAnimationFrame(frame);boot3();
 window.__st=()=>({TIER,ERRS,T,free,playing,READY:WARM,QL,snd,cam:CAM?CAM.position.toArray():0,calls:R3?R3.info.render.calls:0,tri:R3?R3.info.render.triangles:0});
 window.__cap=(t,dt,q)=>{playing=false;if(Math.abs(t-T)>.6){prevT=-9;camV.ok=0}T=t;RT=dt||.016;draw();return glc.toDataURL("image/jpeg",q||.9)};window.__ui=t=>{playing=false;T=t;ui()};window.__stop=()=>{WARM=false};window.__go=()=>{WARM=true};window.__tags=()=>O.T.map(t=>[t.k,t.g.children.length,Math.round(t.g.children.reduce((a,m)=>a+(m.isInstancedMesh?0:m.geometry.index?m.geometry.index.count/3:0),0)/1000)]).join();window.__cpu=()=>{RT=.016;const f=R3.render;R3.render=()=>{};T+=.016;draw();ui();R3.render=f};

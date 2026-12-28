@@ -15,6 +15,32 @@ python3 -m http.server 8000 --directory docs
 
 Abre http://localhost:8000. Edita los archivos de `src/` y vuelve a ejecutar `construir.py`. No edites `docs/` a mano, porque se genera de nuevo. Al subir los cambios a `main`, GitHub Pages actualiza el sitio.
 
+## El museo
+
+Vive en `docs/museo/` (enlace «Visitar el museo» en la demo). Es una sala circular con seis cuadros; cada cuadro es un video corto en bucle, ya renderizado. La página no simula las escenas: muestra la sala y reproduce los videos.
+
+- Se recorre con las flechas, el anillo de seis puntos, el teclado (flechas, 1 a 6, Enter, Escape), arrastrando, deslizando con el dedo o tocando un cuadro.
+- «Explorar» abre la obra completa con su relato y un enlace que abre la demo en esa etapa (`../#etapa=1` a `#etapa=6`).
+- `museo/?obra=3` abre el museo en esa obra y `?obra=3&ver` en su vista completa. `?plano` muestra la versión sin 3D, la misma que sale si no hay WebGL2.
+
+### Reemplazar un video
+
+1. Guarda los tres archivos de la obra en `cinematics/exports/` con estos nombres (`N` de 1 a 6):
+
+   | Archivo | Qué es |
+   | --- | --- |
+   | `obra-0N.mp4` | 1920×1080, H.264, sin audio, en bucle |
+   | `obra-0N-m.mp4` | 1280×720, para teléfonos y conexiones lentas |
+   | `obra-0N.webp` | póster 1920×1080, se ve mientras carga el video |
+
+2. Ejecuta `python3 construir.py`. Cada archivo se copia con la huella de su contenido en el nombre, así nadie ve una versión vieja guardada en el navegador.
+
+Si falta un archivo, la página usa el póster o un fondo abstracto. En la sala los cuadros se recortan a 2,2:1: lo importante debe quedar en la franja central. La vista completa muestra el 16:9 entero.
+
+Los videos se generan con los scripts de `cinematics/` (ver `cinematics/CONTRATO.md`). Los textos del recorrido están en `src/museo/app/relato.js` y usan datos de ejemplo.
+
+Para probar con otros videos sin tocar `docs/`: `SALIDA=/tmp/sitio MUSEO_MEDIOS=carpeta python3 construir.py` (`SALIDA` debe ser una carpeta nueva).
+
 ## Carpetas
 
 | Carpeta | Qué contiene |
@@ -22,6 +48,9 @@ Abre http://localhost:8000. Edita los archivos de `src/` y vuelve a ejecutar `co
 | `src/index.html` | Textos, estilos, pantallas del agente, línea de tiempo y sonido |
 | `src/office.js` | La oficina 3D: muebles, personas, agente, luces y cámara |
 | `src/respaldo.js` | Imágenes que se muestran si el navegador no tiene 3D |
+| `src/museo/` | El museo: `app/` (navegación, videos, textos) y `sala/` (la sala en 3D) |
+| `cinematics/` | Scripts de Blender y composición que producen los videos del museo |
+| `archivo/` | Primer prototipo del museo, que ya no se usa |
 | `assets/` | Modelos, luz precalculada y audio |
 | `docs/` | Sitio terminado, lo que publica GitHub Pages |
 | `herramientas/` | Scripts de voz, música, efectos, personas y luz |
