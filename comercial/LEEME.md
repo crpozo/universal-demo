@@ -11,3 +11,8 @@ Archivos de trabajo. El video se arma dentro de `cinematics/renders/comercial/` 
 **Para cambiar textos o cifras** (por ejemplo, las de McKinsey): `datos.json` y `graficos.html`. No hace falta repetir la imagen, solo los gráficos y el montaje.
 
 Usa además las placas de las obras 01 y 02 y las de `promo/placas/`. Voz: Marisol, ElevenLabs v4. Guion y guía de edición: `GUION.txt`. Tabla de planos: `PLANOS.md`.
+
+**Herramientas que hay que instalar antes.** `hacer.sh` y `maqueta.sh` apuntan a una carpeta temporal (`S=/tmp/...`) que no existe en otra máquina: hay que cambiar `PY` y `PV` por estos dos entornos de Python.
+- `PY`, imagen: Blender 5.2 como módulo (`bpy`), numpy, scipy, opencv, numba, OpenEXR y PyOpenColorIO.
+- `PV`, sonido: numpy, scipy, soundfile, pedalboard, tinysoundfont y sherpa-onnx, con el modelo Whisper small (variable `ASR`) y el banco GeneralUser GS (variable `SF2`).
+- Además: ffmpeg con rubberband, y Node con Playwright para dibujar los gráficos.
