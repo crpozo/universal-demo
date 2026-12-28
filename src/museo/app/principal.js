@@ -3,6 +3,7 @@ import { OBRAS, APARTADOS, NOTA, dos, etapa } from './relato.js';
 import { Medios } from './medios.js';
 import { lista } from './lista.js';
 import { musica } from './musica.js';
+import { Agente, TRABAJO } from './agente.js';
 
 const $ = id => document.getElementById(id);
 const par = new URLSearchParams(location.search);
@@ -16,6 +17,7 @@ let meta = numero(par.get('obra')), giro = meta, vel = 0, cerca = 0, velCerca = 
 let miraX = 0, miraY = 0, dx = 0, dy = 0, pausado = calma, arrastre = null, sucio = true, activo = -1, apertura = null, empujada = false, visibles = [];
 const texturas = Array.from({ length: 6 }, () => ({ poster: null, video: null, puesta: null }));
 const indice = () => mod(Math.round(meta));
+let vivo = false, viv = 0, velViv = 0, enFicha = false, agente = null; // la pantalla del agente: en la sala (vivo) y en la ficha (enFicha)
 
 // ---------- texturas y videos ----------
 // La sala lee los colores tal cual y ajusta filtros y recorte: aquí no se fija nada más.
@@ -37,8 +39,8 @@ function miraVisibles() {
 function pideVideos() {
   if (!medios) return;
   const k = indice(), abierta = vista.open;
-  const quiere = pausado || document.hidden || cierre.open ? [] : abierta ? [k] : visibles.includes(k) ? visibles : [k, ...visibles];
-  medios.pide(k, quiere);
+  const quiere = pausado || document.hidden || cierre.open ? [] : abierta ? (enFicha ? [] : [k]) : visibles.includes(k) ? visibles : [k, ...visibles];
+  medios.pide(k, quiere); mueveAgente();
 }
 
 // ---------- navegación ----------
@@ -47,6 +49,7 @@ function rotula() {
   $('cuenta').textContent = `${dos(k + 1)} / 06`;
   $('titulo').textContent = o.corto;
   $('explorar').setAttribute('aria-label', `Explorar la obra ${k + 1}: ${o.corto}`);
+  rotulaAgente(); if (agente && (vivo || enFicha) && agente.k !== k) cambiaAgente(k);
   $('final').style.visibility = k === 5 ? '' : 'hidden'; // el hueco se reserva en las seis: el título no salta
   document.querySelectorAll('.anillo button').forEach((b, i) => b.setAttribute('aria-current', i === k));
   lienzo.setAttribute('aria-label', `Sala circular con seis cuadros. Al frente: ${o.alt}`);
@@ -69,6 +72,43 @@ function irA(nueva, anuncia = true) {
 }
 const paso = d => irA(Math.round(meta) + d);
 const elige = k => irA(Math.round(meta) + (mod(k - Math.round(meta) + 3) - 3));
+
+// ---------- la pantalla del agente ----------
+const mueveAgente = () => agente?.corre(!pausado && !document.hidden && !cierre.open && (vista.open ? enFicha : vivo));
+function rotulaAgente() {
+  const ana = indice() === 0;
+  $('ver-agente').textContent = vivo ? 'Ocultar la pantalla' : ana ? 'Ver la pantalla de Ana' : 'Ver al agente trabajar'; $('ver-agente').setAttribute('aria-expanded', vivo);
+  $('v-ver-agente').textContent = ana ? 'La pantalla de Ana' : 'El agente trabajando';
+}
+function pasos(p, lista) { // el paso que se ve y los botones para ir a los demás
+  $('t-num').textContent = `${p + 1}/${lista.length}`; $('t-texto').textContent = lista[p][1];
+  const c = $('t-pasos');
+  if (c.childElementCount !== lista.length || c.dataset.k !== String(agente.k)) {
+    c.dataset.k = agente.k;
+    c.replaceChildren(...lista.map((a, i) => { const b = document.createElement('button'); b.setAttribute('aria-label', `Paso ${i + 1}: ${a[1]}`); b.title = a[1]; b.onclick = () => agente.salta(i); return b; }));
+  }
+  [...c.children].forEach((b, i) => { b.classList.toggle('ya', i < p); b.setAttribute('aria-current', i === p); });
+}
+function prepara() {
+  if (!agente) { agente = new Agente(pasos); $('t-ventana').append(agente.el); }
+  $(enFicha ? 'v-agente' : 'trabajo').append($('t-bloque'));
+}
+function cambiaAgente(k) {
+  $('t-bloque').classList.add('cambia');
+  setTimeout(() => { agente.pon(k, calma || pausado ? TRABAJO[k].pasos.at(-1)[0] - .3 : 0); $('t-bloque').classList.remove('cambia'); mueveAgente(); }, calma ? 0 : 220);
+}
+function verAgente(si) {
+  if (si === vivo) return;
+  vivo = si; $('museo').classList.toggle('vivo', si); $('trabajo').inert = !si; rotulaAgente(); sucio = true; asentado = false;
+  if (si) { enFicha = false; prepara(); agente.pon(indice(), calma || pausado ? TRABAJO[indice()].pasos.at(-1)[0] - .3 : 0); }
+  mueveAgente();
+}
+function pestana(ag) { // dentro de la ficha: la obra o el agente
+  enFicha = ag; $('v-obra').classList.toggle('agente', ag); $('v-agente').hidden = !ag;
+  $('v-ver-obra').setAttribute('aria-pressed', !ag); $('v-ver-agente').setAttribute('aria-pressed', ag);
+  if (ag) { prepara(); if (agente.k !== indice()) agente.pon(indice()); }
+  pideVideos();
+}
 
 // ---------- vista completa ----------
 function llena(k) {
@@ -93,8 +133,8 @@ function llena(k) {
 function muestra() {
   apertura = null;
   const de = !calma && sala.caja(indice());
-  llena(indice()); vista.showModal(); $('v-cerrar').focus(); pideVideos(); botonPausa();
-  if (!de) return;
+  llena(indice()); vista.showModal(); pestana(vivo); $('v-cerrar').focus(); pideVideos(); botonPausa();
+  if (!de || enFicha) return;
   // el cuadro pasa de la pared a su sitio en la vista completa
   const marco = $('v-marco'), a = marco.getBoundingClientRect();
   marco.animate([{ transform: `translate(${de.x + de.ancho / 2 - a.x - a.width / 2}px, ${de.y + de.alto / 2 - a.y - a.height / 2}px) scale(${de.ancho / a.width}, ${de.alto / a.height})` }, { transform: 'none' }], { duration: 520, easing: 'cubic-bezier(.22,.8,.24,1)' });
@@ -107,7 +147,7 @@ function abre(k, historia = true) {
 function oculta() {
   apertura = null; acercarA = 0; if (calma) cerca = 0; sucio = true;
   if (!vista.open) return;
-  const k = indice(); vista.close(); medios.guarda(k); $('v-marco').replaceChildren(); pideVideos(); $('explorar').focus({ preventScroll: true });
+  const k = indice(); vista.close(); pestana(false); if (agente) prepara(); medios.guarda(k); $('v-marco').replaceChildren(); pideVideos(); $('explorar').focus({ preventScroll: true });
 }
 function cierra() {
   if (empujada) history.back();
@@ -134,6 +174,7 @@ function botonPausa() {
   p.querySelector('path').setAttribute('d', pausado ? 'M4 2.5v11l9-5.5z' : 'M3.5 2.5h3v11h-3zM9.5 2.5h3v11h-3z');
   $('v-pausa').textContent = pausado ? 'Reproducir video' : 'Pausar video';
 }
+let decidio = false; // el visitante ya abrió o cerró la pantalla: no se abre sola
 function alterna() { pausado = !pausado; sala.quieto = pausado; botonPausa(); pideVideos(); sucio = true; }
 
 // ---------- controles ----------
@@ -143,7 +184,9 @@ function controles() {
     const b = document.createElement('button'); b.style.setProperty('--a', k * 60 + 'deg'); b.setAttribute('aria-label', `Obra ${k + 1}: ${o.corto}`); b.onclick = () => elige(k); anillo.append(b);
   });
   $('ant').onclick = () => paso(-1); $('sig').onclick = () => paso(1);
-  musica(); $('explorar').onclick = () => abre(indice()); $('pausa').onclick = alterna; $('v-pausa').onclick = alterna;
+  musica(); $('ver-agente').onclick = () => { decidio = true; verAgente(!vivo); }; $('t-cerrar').onclick = () => { decidio = true; verAgente(false); $('ver-agente').focus({ preventScroll: true }); };
+  $('v-ver-obra').onclick = () => pestana(false); $('v-ver-agente').onclick = () => pestana(true);
+  $('explorar').onclick = () => abre(indice()); $('pausa').onclick = alterna; $('v-pausa').onclick = alterna;
   $('v-cerrar').onclick = cierra; $('v-ant').onclick = () => otraEnVista(-1); $('v-sig').onclick = () => otraEnVista(1);
   $('final').onclick = termina;
   $('c-cerrar').onclick = () => cierre.close(); $('c-otra').onclick = () => { cierre.close(); elige(0); };
@@ -196,7 +239,7 @@ function controles() {
     else if (e.key >= '1' && e.key <= '6') elige(e.key - 1);
     else if (e.key === 'Enter' && e.target === document.body) abre(indice());
     else if (e.key === ' ' && e.target === document.body) { e.preventDefault(); alterna(); }
-    else if (e.key === 'Escape' && acercarA) cierra();
+    else if (e.key === 'Escape') { if (acercarA) cierra(); else if (vivo) { decidio = true; verAgente(false); } }
   });
   addEventListener('popstate', () => {
     const p = new URLSearchParams(location.search), k = numero(p.get('obra'));
@@ -216,9 +259,15 @@ function controles() {
 let ultimo = 0, dibujado = 0, asentado = false, escala = 1, lentos = 0, medidos = 0;
 function mide() {
   const w = lienzo.clientWidth || innerWidth, h = lienzo.clientHeight || innerHeight, tope = LIMITE / Math.max(1, w * h);
-  sala.subir = w < h ? .05 : 0; // en vertical la obra sube para dejar sitio al rótulo
+  acomoda();
   sala.tamano(w, h, Math.min(devicePixelRatio || 1, 2, Math.sqrt(tope)) * escala);
   asentado = false; sucio = true;
+}
+// La obra deja sitio: en vertical sube (al rótulo y a la pantalla del agente); en horizontal se corre a la izquierda.
+function acomoda() {
+  const w = lienzo.clientWidth || innerWidth, h = lienzo.clientHeight || innerHeight, alto = w < h;
+  sala.subir = alto ? .05 + .14 * viv : 0; sala.correr = alto ? 0 : (h <= 520 ? .21 : .17) * viv;
+  if (alto && viv > 0) { const c = sala.caja(indice()); if (c) $('trabajo').style.setProperty('--tope', Math.round(c.y + c.alto + 12) + 'px'); }
 }
 const LIMITE = matchMedia('(pointer:coarse)').matches ? 1.6e6 : 3.7e6; // píxeles de pantalla que se dibujan como máximo
 // Si el equipo va lento se baja primero la resolución y después la calidad de la sala. Nunca se vuelve a subir.
@@ -246,6 +295,8 @@ function cuadro(ms) {
   } else mueve = true;
   if (Math.abs(cerca - acercarA) > 1e-3) { [cerca, velCerca] = calma ? [acercarA, 0] : resorte(cerca, velCerca, acercarA, 7.5, dt); cerca = Math.max(0, Math.min(1, cerca)); mueve = true; }
   if (apertura !== null && (cerca > .93 || performance.now() >= apertura)) muestra();
+  if (Math.abs(viv - vivo) > 1e-3) { [viv, velViv] = calma ? [+vivo, 0] : resorte(viv, velViv, +vivo, 7, dt); mueve = true; } else if (viv !== +vivo) { viv = +vivo; mueve = true; }
+  if (mueve && viv > 0 || sala.correr || sala.subir > .05) acomoda();
   // paralaje leve que sigue al ratón
   const paralaje = Math.abs(miraX - dx) + Math.abs(miraY - dy) > .01;
   if (paralaje) { const f = 1 - Math.exp(-dt * 4); dx += (miraX - dx) * f; dy += (miraY - dy) * f; sucio = true; }
@@ -289,9 +340,11 @@ async function inicia() {
   lienzo.addEventListener('webglcontextlost', e => { e.preventDefault(); sinSala('La tarjeta gráfica detuvo la sala en 3D. Aquí están las seis obras.'); });
   new ResizeObserver(mide).observe(lienzo);
   requestAnimationFrame(ms => { ultimo = ms; requestAnimationFrame(cuadro); $('velo').classList.add('fuera'); });
+  // en pantallas anchas la pantalla del agente se presenta sola, una vez, después de dejar ver la obra
+  if (!calma) setTimeout(() => { if (!decidio && !vivo && !vista.open && apertura === null && !cierre.open && innerWidth >= 1000 && innerWidth > innerHeight && innerHeight > 560) verAgente(true); }, 4500);
   if (par.has('ver')) abre(indice(), false);
   window.__museo = {
-    estado: () => ({ obra: indice() + 1, giro: mod(giro), cerca, vista: vista.open, pausado, visibles: visibles.map(k => k + 1), escala,
+    estado: () => ({ obra: indice() + 1, giro: mod(giro), cerca, vista: vista.open, pausado, vivo, enFicha, agente: agente && { k: agente.k, t: +agente.t.toFixed(1), paso: agente.paso, marcha: agente.marcha }, visibles: visibles.map(k => k + 1), escala,
       videos: medios.obras.map(o => o.el ? (o.el.paused ? 'pausa' : 'marcha') + (o.listo ? '' : '?') : o.roto ? 'sin' : '-') }),
     sala: () => sala,
   };

@@ -55,6 +55,8 @@ Para probar con otros videos sin tocar `docs/`: `SALIDA=/tmp/sitio MUSEO_MEDIOS=
 | `docs/` | Sitio terminado, lo que publica GitHub Pages |
 | `herramientas/` | Scripts de voz, música, efectos, personas y luz |
 
+La pantalla del agente que se ve en el museo está en `src/museo/app/`: `pantallas.html` (el contenido de cada obra), `pantallas.css` y `agente.js` (pasos, tiempos y cursor). Parte de las pantallas de la demo, con dos escenas más: el agente en Excel y la respuesta del cliente en Gmail.
+
 `src/index.html` no funciona solo. `construir.py` lo une con `office.js`, reemplaza una parte antigua del código 3D y agrega los modelos y el audio. Si cambias una línea que `construir.py` busca, el script se detiene y muestra cuál es.
 
 ## Cómo está hecho

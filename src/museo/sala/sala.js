@@ -257,7 +257,7 @@ export class Sala {
     let dif = ((k - giro) % 6 + 9) % 6 - 3; const yaw = t + dif * SEXTO * z, px = dx * .14 * (1 - z), py = dy * .05 * (1 - z);
     c.position.set(sin(ax) * f + cos(yaw) * px + .0013, y + py, -cos(ax) * f + sin(yaw) * px + .0017);   // el milímetro evita vértices justo sobre el ojo, que algunos rasterizadores deforman
     c.rotation.set(-py / D, -yaw + px / D, 0);
-    c.aspect = a; c.fov = 2 * Math.atan(tv) * 180 / PI; c.updateProjectionMatrix(); if (this.subir) { c.projectionMatrix.elements[9] -= 2 * this.subir * (1 - z); c.projectionMatrixInverse.copy(c.projectionMatrix).invert(); } c.updateMatrixWorld();
+    c.aspect = a; c.fov = 2 * Math.atan(tv) * 180 / PI; c.updateProjectionMatrix(); if (this.subir || this.correr) { c.projectionMatrix.elements[9] -= 2 * (this.subir || 0) * (1 - z); c.projectionMatrix.elements[8] += 2 * (this.correr || 0) * (1 - z); c.projectionMatrixInverse.copy(c.projectionMatrix).invert(); } c.updateMatrixWorld();
     this.uOjo.value.copy(c.position); this.uOjoL.value.copy(c.position); this.piso.material.uniforms.foco.value = 1 / (2 * tv);
   }
 

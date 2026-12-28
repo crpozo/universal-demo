@@ -26,9 +26,19 @@
       <h2 id="titulo">Sin IA</h2>
       <button class="flecha" id="sig" aria-label="Obra siguiente"><svg viewBox="0 0 40 24" aria-hidden="true"><path d="M2 12h35M27 2l10 10-10 10"/></svg></button>
     </div>
-    <button class="boton" id="explorar">Explorar <span aria-hidden="true">↗</span></button>
+    <div class="botones">
+      <button class="claro" id="ver-agente" aria-expanded="false" aria-controls="trabajo">Ver al agente trabajar</button>
+      <button class="boton" id="explorar">Explorar <span aria-hidden="true">↗</span></button>
+    </div>
     <button class="enlace" id="final" style="visibility:hidden">¿Y tu empresa?</button>
   </main>
+  <aside class="trabajo" id="trabajo" aria-label="Pantalla del agente" inert>
+    <div class="t-bloque" id="t-bloque">
+      <div class="t-cab"><p class="t-paso"><span id="t-num"></span><b id="t-texto"></b></p><button class="t-cerrar" id="t-cerrar" aria-label="Ocultar la pantalla"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3.5 3.5l9 9M12.5 3.5l-9 9"/></svg></button></div>
+      <div class="t-ventana" id="t-ventana"></div>
+      <div class="t-pie"><div class="t-pasos" id="t-pasos" role="group" aria-label="Pasos"></div><p class="nota">Simulación con datos de ejemplo</p></div>
+    </div>
+  </aside>
   <button class="musica" aria-label="Silenciar la música"><svg viewBox="0 0 16 16" aria-hidden="true"><path d=""/></svg></button>
   <button class="pausa" id="pausa" aria-label="Pausar movimiento"><svg viewBox="0 0 16 16" aria-hidden="true"><path d=""/></svg></button>
   <p class="sr" id="voz" aria-live="polite"></p>
@@ -41,7 +51,9 @@
     <button class="claro" id="v-cerrar">Volver a la sala <span aria-hidden="true">✕</span></button></span>
   </div>
   <div class="v-cuerpo">
-    <figure class="v-obra">
+    <figure class="v-obra" id="v-obra">
+      <div class="v-cambio" role="group" aria-label="Qué se muestra"><button id="v-ver-obra" aria-pressed="true">La obra</button><button id="v-ver-agente" aria-pressed="false">El agente trabajando</button></div>
+      <div id="v-agente" hidden></div>
       <div id="v-marco"></div>
       <button class="claro" id="v-pausa">Pausar</button>
     </figure>
