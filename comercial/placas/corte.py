@@ -1,0 +1,1 @@
+import sys, cv2; a = cv2.imread(sys.argv[1]); h, w = a.shape[:2]; x0, y0, x1, y1 = map(float, sys.argv[2:6]); c = a[int(y0 * h):int(y1 * h), int(x0 * w):int(x1 * w)]; k = 1200 / c.shape[1]; cv2.imwrite(sys.argv[6], cv2.resize(c, None, fx=k, fy=k, interpolation=cv2.INTER_CUBIC))
