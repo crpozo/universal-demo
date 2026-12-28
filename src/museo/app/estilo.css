@@ -53,6 +53,11 @@ h1,h2,p,dl,dd,figure{margin:0}
 .enlace{border:0;background:none;padding:6px 10px;min-height:32px;font-size:15px;text-decoration:underline;text-underline-offset:4px;transition:color .2s}.enlace:hover{color:var(--tealt)}
 .pausa{position:absolute;right:var(--der);bottom:max(clamp(12px,3vh,30px),env(safe-area-inset-bottom));width:40px;height:40px;padding:0;border-radius:6px;border:1px solid var(--linea);background:rgba(255,255,255,.88);display:grid;place-items:center}
 .pausa svg{width:14px;height:14px;fill:currentColor}
+.musica{width:40px;height:40px;flex:none;padding:0;border-radius:6px;border:1px solid var(--linea);background:rgba(255,255,255,.88);display:grid;place-items:center;transition:background .2s}
+.musica:hover,.pausa:hover{background:#dfe1e8}
+.musica svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.4;stroke-linejoin:round;stroke-linecap:round}
+#museo>.musica{position:absolute;right:calc(var(--der) + 48px);bottom:max(clamp(12px,3vh,30px),env(safe-area-inset-bottom))}
+.v-mandos{display:flex;gap:8px;align-items:center}
 
 #velo{position:fixed;inset:0;z-index:10;display:grid;place-content:center;justify-items:center;gap:18px;background:var(--lavado);transition:opacity .5s,visibility .5s}
 #velo.fuera{opacity:0;visibility:hidden}
@@ -110,7 +115,7 @@ body.plano{height:auto;background:var(--porcelana)}
   .fila{gap:4px}
   .fila h2{font-size:clamp(27px,8.4vw,66px);white-space:normal;text-wrap:balance}
   .fila{min-height:2.2em}
-  .pausa{bottom:max(14px,env(safe-area-inset-bottom))}
+  .pausa,#museo>.musica{bottom:max(14px,env(safe-area-inset-bottom))}
   .v-cuerpo{grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr);gap:14px}
   .v-obra{container-type:normal;gap:14px;padding-top:4px}
   #v-marco{width:min(100% - 10px,calc(36dvh * 16 / 9))}
@@ -133,7 +138,9 @@ body.plano{height:auto;background:var(--porcelana)}
   .flecha{height:40px}
   #explorar{min-height:36px;padding:4px 22px;font-size:12px}
   #final{position:absolute;left:var(--izq);bottom:max(10px,env(safe-area-inset-bottom));font-size:14px}
-  .pausa{width:36px;height:36px;bottom:max(10px,env(safe-area-inset-bottom))}
+  .pausa,.musica{width:36px;height:36px}
+  .pausa,#museo>.musica{bottom:max(10px,env(safe-area-inset-bottom))}
+  #museo>.musica{right:calc(var(--der) + 42px)}
   .v-barra{padding-top:max(8px,env(safe-area-inset-top));padding-bottom:6px}
   .v-cuerpo{grid-template-columns:minmax(0,1.55fr) minmax(0,1fr);gap:16px;padding-bottom:10px}
   .v-relato h2{font-size:20px}

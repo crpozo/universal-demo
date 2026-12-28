@@ -2,6 +2,7 @@
 import { OBRAS, APARTADOS, NOTA, dos, etapa } from './relato.js';
 import { Medios } from './medios.js';
 import { lista } from './lista.js';
+import { musica } from './musica.js';
 
 const $ = id => document.getElementById(id);
 const par = new URLSearchParams(location.search);
@@ -142,7 +143,7 @@ function controles() {
     const b = document.createElement('button'); b.style.setProperty('--a', k * 60 + 'deg'); b.setAttribute('aria-label', `Obra ${k + 1}: ${o.corto}`); b.onclick = () => elige(k); anillo.append(b);
   });
   $('ant').onclick = () => paso(-1); $('sig').onclick = () => paso(1);
-  $('explorar').onclick = () => abre(indice()); $('pausa').onclick = alterna; $('v-pausa').onclick = alterna;
+  musica(); $('explorar').onclick = () => abre(indice()); $('pausa').onclick = alterna; $('v-pausa').onclick = alterna;
   $('v-cerrar').onclick = cierra; $('v-ant').onclick = () => otraEnVista(-1); $('v-sig').onclick = () => otraEnVista(1);
   $('final').onclick = termina;
   $('c-cerrar').onclick = () => cierre.close(); $('c-otra').onclick = () => { cierre.close(); elige(0); };

@@ -29,6 +29,7 @@
     <button class="boton" id="explorar">Explorar <span aria-hidden="true">↗</span></button>
     <button class="enlace" id="final" style="visibility:hidden">¿Y tu empresa?</button>
   </main>
+  <button class="musica" aria-label="Silenciar la música"><svg viewBox="0 0 16 16" aria-hidden="true"><path d=""/></svg></button>
   <button class="pausa" id="pausa" aria-label="Pausar movimiento"><svg viewBox="0 0 16 16" aria-hidden="true"><path d=""/></svg></button>
   <p class="sr" id="voz" aria-live="polite"></p>
 </div>
@@ -36,7 +37,8 @@
 <dialog id="vista" aria-labelledby="v-titulo">
   <div class="v-barra">
     <p class="cuenta" id="v-cuenta"></p>
-    <button class="claro" id="v-cerrar">Volver a la sala <span aria-hidden="true">✕</span></button>
+    <span class="v-mandos"><button class="musica" aria-label="Silenciar la música"><svg viewBox="0 0 16 16" aria-hidden="true"><path d=""/></svg></button>
+    <button class="claro" id="v-cerrar">Volver a la sala <span aria-hidden="true">✕</span></button></span>
   </div>
   <div class="v-cuerpo">
     <figure class="v-obra">
