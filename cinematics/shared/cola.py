@@ -5,7 +5,7 @@
   cola.py pesado  -n nombre [-p 1] -- comando ...   placas, capas y finales; un trabajo a la vez, menor -p sale antes
   cola.py estado
 
-Hay dos turnos rápidos y uno pesado. El pesado corre con prioridad mínima y cede el procesador al rápido.
+Hay un turno pesado y dos rápidos; mientras corre un pesado, solo uno rápido. El rápido tiene algo más de prioridad.
 Cada trabajo queda anotado en renders/cola.log con duración y memoria."""
 import os, sys, time, json, subprocess, signal, resource
 D = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'renders'); C = os.path.join(D, 'cola'); os.makedirs(C, exist_ok=True)
@@ -42,14 +42,14 @@ def main():
     try:
         while True:
             l = turnos(t); act = [x for x in l if x[3].get('ini')]
-            esp = [x for x in l if not x[3].get('ini')]; cupo = 2 if t == 'rapido' else 1
-            if len(act) < cupo and esp and esp[0][3]['pid'] == os.getpid() and libre_gb() > 2.5:
+            esp = [x for x in l if not x[3].get('ini')]; cupo = 2 if t == 'rapido' and not any(x[3].get('ini') for x in turnos('pesado')) else 1
+            if len(act) < cupo and esp and esp[0][3]['pid'] == os.getpid() and libre_gb() > (6 if t == 'pesado' else 4):
                 d['ini'] = time.time(); pon(); time.sleep(.3)
                 if sorted(x[3]['ini'] for x in turnos(t) if x[3].get('ini')).index(d['ini']) < cupo: break
                 d.pop('ini'); pon()
             time.sleep(.7)
         if t == 'rapido': cmd = ['timeout', '-k', '5', '120'] + cmd
-        h = subprocess.Popen((['nice', '-n', '15'] if t == 'pesado' else []) + cmd, start_new_session=True); cod = h.wait()
+        h = subprocess.Popen((['nice', '-n', '4'] if t == 'pesado' else []) + cmd, start_new_session=True); cod = h.wait()
         s = time.time() - d['ini']; mb = resource.getrusage(resource.RUSAGE_CHILDREN).ru_maxrss // 1024
         open(os.path.join(D, 'cola.log'), 'a').write(f"{time.strftime('%H:%M:%S')} {t} {n} espera {d['ini'] - q:.0f} s, duró {s:.0f} s, {mb} MB, código {cod}\n")
     finally:

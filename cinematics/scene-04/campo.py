@@ -5,7 +5,7 @@ desenfoque de movimiento. El auricular y la esfera vienen de Cycles y tapan y da
 import numpy as np, numba as nb
 PASO, RADIO, ALTO0 = .0175, .0060, .046                 # malla hexagonal, radio de varilla y altura en reposo (m)
 FY = PASO * np.sqrt(3) / 2
-A_, B_ = np.array((-.305, .02)), np.array((.335, .075)); RA, RB = .112, .082      # auricular y esfera: centro y claro
+A_, B_ = np.array((-.235, .02)), np.array((.262, .060)); RA, RB = .112, .082      # auricular y esfera: centro y claro
 VEL = .47                                               # velocidad de la onda (m/s)
 J0, NJ, I0, NI = -50, 175, -100, 200
 _i, _j = np.meshgrid(np.arange(NI) + I0, np.arange(NJ) + J0); CX, CY = ((_i + .5 * (_j & 1)) * PASO), _j * FY
@@ -20,6 +20,25 @@ def voz_azul(u):
     """La respuesta: ondas limpias y parejas que crecen y se apagan."""
     e = _s3(u / .55) * _s3((2.75 - u) / .9); return e, e * (.54 + .46 * np.cos(2 * np.pi * 1.55 * (u - 1.3)))
 T_A, T_B = .10, 3.45                                    # segundo en que habla cada una
+BLANCO = np.array((.012, .06, .104))
+def camara_en(t, vista):
+    """La cámara orbita muy poco alrededor del centro: paralaje real entre varillas, auricular y esfera."""
+    a, b = .016 * np.sin(2 * np.pi * t / 8), .006 * np.sin(2 * np.pi * t / 8 + 1.3); f = vista[2, :3]; d = np.array((f[0], f[1], 0)); d /= np.linalg.norm(d); e = np.array((-d[1], d[0], 0)); K = np.array(((0, -e[2], e[1]), (e[2], 0, -e[0]), (-e[1], e[0], 0)))
+    R = np.array(((np.cos(a), -np.sin(a), 0), (np.sin(a), np.cos(a), 0), (0, 0, 1))) @ (np.eye(3) + np.sin(b) * K + (1 - np.cos(b)) * K @ K); M = np.eye(4); M[:3, :3] = R; M[:3, 3] = BLANCO - R @ BLANCO; return vista @ M
+def luz_en(t):
+    """Fundido entre las dos ventanas (0..1) e intensidad: una nube que pasa."""
+    return .5 - .5 * np.cos(2 * np.pi * t / 8), 1 + .09 * np.sin(4 * np.pi * t / 8 + 1)
+def planos(W, H, vista, proy, t):
+    """Homografías que llevan la placa fija del auricular y de la esfera a la cámara del segundo t."""
+    import cv2; n = camara_en(t, vista); P = proy; o = []
+    for c in (np.array((*A_, .13)), np.array((*B_, .084))):
+        d = -(vista @ np.r_[c, 1])[2]; q = np.array(((0, 0), (W, 0), (W, H), (0, H)), float); v = np.stack([(q[:, 0] / W * 2 - 1 + P[0, 2]) * d / P[0, 0], (1 - q[:, 1] / H * 2 + P[1, 2]) * d / P[1, 1], np.full(4, -d), np.ones(4)]); u = n @ np.linalg.inv(vista) @ v
+        o.append(cv2.getPerspectiveTransform(q.astype(np.float32), np.stack([((u[0] * P[0, 0] + u[2] * P[0, 2]) / -u[2] * .5 + .5) * W, (.5 - (u[1] * P[1, 1] + u[2] * P[1, 2]) / -u[2] * .5) * H], 1).astype(np.float32)))
+    return o
+def mover(img, hs, inter, borde=0.):
+    """Aplica las homografías: mitad izquierda con la del auricular, derecha con la de la esfera."""
+    import cv2; h, w = img.shape[:2]; m = int(w * .56); a, b = (cv2.warpPerspective(img, q, (w, h), flags=inter, borderMode=cv2.BORDER_CONSTANT, borderValue=(borde,) * 4) for q in hs); a[:, m:] = b[:, m:]; return a
+
 def nucleo(t):
     """Brillo de la esfera: escucha (tenue, con el ámbar que le llega) y habla (azul)."""
     _, wa = zip(*[voz_ambar(t + k - T_A - (np.hypot(*(A_ - B_)) - RA - RB) / VEL) for k in (-8, 0, 8)]); eb, wb = zip(*[voz_azul(t + k - T_B + .12) for k in (-8, 0, 8)]); return float(sum(wa)), float(.35 * sum(eb) + .65 * sum(wb))
@@ -28,10 +47,10 @@ def llega(t):
     d = (np.hypot(*(A_ - B_)) - RA - RB) / VEL; return float(sum(voz_ambar(t + k - T_A)[1] for k in (-8, 0, 8))), float(sum(voz_azul(t + k - T_B - d)[1] for k in (-8, 0, 8)))
 def estado(t):
     """Alturas y energía de cada voz por varilla en el segundo t (bucle de 8 s)."""
-    h = np.zeros_like(CX); ea = np.zeros_like(CX); eb = np.zeros_like(CX); a, b = np.maximum(DA - RA, 0), np.maximum(DB - RB, 0); ga, gb = np.exp(-a / .95), .10 + .90 * np.exp(-b / .62)
+    h = np.zeros_like(CX); ea = np.zeros_like(CX); eb = np.zeros_like(CX); a, b = np.maximum(DA - RA, 0), np.maximum(DB - RB, 0); ga, gb = np.exp(-a / .70), .08 + .92 * np.exp(-b / .55); la, lb = np.exp(-(a / .31) ** 2), np.exp(-(b / .38) ** 2)     # la onda llega lejos; la luz solo cerca de quien habla
     for k in (-8, 0, 8):
-        e, w = voz_ambar(t + k - T_A - a / VEL); h += .062 * w * ga; ea += (.05 * e + 1.05 * w ** 1.8) * ga
-        e, w = voz_azul(t + k - T_B - b / VEL); h += .056 * w * gb; eb += (.05 * e + 1.05 * w ** 1.8) * gb
+        e, w = voz_ambar(t + k - T_A - a / VEL); h += .062 * w * ga; ea += (.12 * e + .95 * w ** 1.5) * la
+        e, w = voz_azul(t + k - T_B - b / VEL); h += .056 * w * gb; eb += (.12 * e + .95 * w ** 1.5) * lb
     z = ALTO0 + h + .0022 * (AZAR - .5) + .0035 * np.sin(2 * np.pi * t / 8 + 5 * CX + 3 * CY); return np.where(HAY, z, -1.), ea, eb
 
 _J = dict(cache=True, fastmath=True, nogil=True)
@@ -86,9 +105,10 @@ def _capsulas(K, ox, oy, oz, dx, dy, dz):
     return -1
 @nb.njit(**_J)
 def _brillo(h, z, ea, eb, az, col, o):
-    """Luz de la punta de una varilla a la altura z: porcelana translúcida que se enciende desde arriba."""
-    f = np.exp(-max(0., h - z - .002) / .0105); k = .70 + .30 * az
-    for c in range(3): o[c] = f * k * (ea * col[0, c] + eb * col[1, c])
+    """Luz que sube desde la base, entre las varillas: baña el tallo y se pierde antes de la punta. La porcelana no cambia de color:
+    solo se ve teñida donde la onda levanta varillas y deja el tallo a la vista."""
+    f = np.exp(-max(0., z - .034) / .021) * (.35 + .65 * min(1., max(0., (h - z) / .012)))
+    for c in range(3): o[c] = f * (ea * col[0, c] + eb * col[1, c])
 
 @nb.njit(parallel=True, **_J)
 def arranque(W, Hh, vi, P, HS, G):
@@ -107,9 +127,9 @@ def arranque(W, Hh, vi, P, HS, G):
     return O
 
 @nb.njit(parallel=True, **_J)
-def dibuja(W, Hh, vi, P, foco, ap, HS, EA, EB, K, orb, col, luz, S, semilla, T0, G):
-    """Devuelve color, albedo, normal y cobertura. HS, EA, EB: un estado por muestra (desenfoque de movimiento)."""
-    R = np.zeros((Hh, W, 3), np.float32); AL = np.zeros((Hh, W, 3), np.float32); NO = np.zeros((Hh, W, 3), np.float32); CO = np.zeros((Hh, W), np.float32); zms = np.array([HS[s].max() for s in range(S)]) + 1e-4
+def dibuja(W, Hh, vi, P, foco, ap, HS, EA, EB, K, orb, col, luz, S, semilla, T0, G, ZO):
+    """Devuelve color, albedo, normal, cobertura y parte que queda delante de los objetos (ZO: su profundidad). HS, EA, EB: un estado por muestra (desenfoque de movimiento)."""
+    R = np.zeros((Hh, W, 3), np.float32); AL = np.zeros((Hh, W, 3), np.float32); NO = np.zeros((Hh, W, 3), np.float32); CO = np.zeros((Hh, W), np.float32); FR = np.zeros((Hh, W), np.float32); zms = np.array([HS[s].max() for s in range(S)]) + 1e-4
     for y in nb.prange(Hh):
         g = np.zeros(3); col_ = np.zeros(3)
         for x in range(W):
@@ -126,7 +146,7 @@ def dibuja(W, Hh, vi, P, foco, ap, HS, EA, EB, K, orb, col, luz, S, semilla, T0,
             for s in range(S):
                 a1 = (b0 + s * .7548776662) % 1; a2 = (b1 + s * .5698402909) % 1; l1 = (b2 + s * .7548776662) % 1; l2 = (b3 + s * .5698402909) % 1; c1 = (b4 + s * .7548776662) % 1; c2 = (b5 + s * .5698402909) % 1
                 nx, ny = (x + .5 + (a1 - .5) * 1.15) / W * 2 - 1, 1 - (y + .5 + (a2 - .5) * 1.15) / Hh * 2; vx, vy = (nx + P[0, 2]) / P[0, 0], (ny + P[1, 2]) / P[1, 1]; rr = ap * np.sqrt((s + b1) / S); th = 6.2831853 * ((s * .381966 + b0) % 1); lx, ly = rr * np.cos(th), rr * np.sin(th)
-                qx, qy, qz = vx * foco - lx, vy * foco - ly, -foco; n = np.sqrt(qx * qx + qy * qy + qz * qz); qx /= n; qy /= n; qz /= n
+                qx, qy, qz = vx * foco - lx, vy * foco - ly, -foco; n = np.sqrt(qx * qx + qy * qy + qz * qz); qx /= n; qy /= n; qz /= n; zv = -qz
                 ox, oy, oz = vi[0, 0] * lx + vi[0, 1] * ly + vi[0, 3], vi[1, 0] * lx + vi[1, 1] * ly + vi[1, 3], vi[2, 0] * lx + vi[2, 1] * ly + vi[2, 3]
                 dx, dy, dz = vi[0, 0] * qx + vi[0, 1] * qy + vi[0, 2] * qz, vi[1, 0] * qx + vi[1, 1] * qy + vi[1, 2] * qz, vi[2, 0] * qx + vi[2, 1] * qy + vi[2, 2] * qz
                 H = HS[s]; zm = zms[s]; t, J, I = traza(H, zm, ox, oy, oz, dx, dy, dz, T0[(y + G // 2) // G, (x + G // 2) // G], 1e3, False)
@@ -159,8 +179,8 @@ def dibuja(W, Hh, vi, P, foco, ap, HS, EA, EB, K, orb, col, luz, S, semilla, T0,
                     elif qz <= 0: q0 = q1 = q2 = .012
                     else: k_ = .05 + .13 * qz; q0, q1, q2 = k_ * .95, k_ * .98, k_ * 1.04
                 r0 += alb * q0; r1 += alb * q1; r2 += alb * q2
-                fo = py - .55; fo = 1. if fo < 0 else max(.10, 1 - fo / .75) ** 1.6; r0 *= fo; r1 *= fo; r2 *= fo
-                R[y, x, 0] += min(r0, 12.); R[y, x, 1] += min(r1, 12.); R[y, x, 2] += min(r2, 12.); AL[y, x, :] += alb; NO[y, x, 0] += N0; NO[y, x, 1] += N1; NO[y, x, 2] += N2; CO[y, x] += 1
+                fo = py - .22; fo = 1. if fo < 0 else max(0., 1 - fo / .95) ** 2; r0 = r0 * fo + .0085 * (1 - fo); r1 = r1 * fo + .0092 * (1 - fo); r2 = r2 * fo + .0112 * (1 - fo)
+                R[y, x, 0] += min(r0, 12.); R[y, x, 1] += min(r1, 12.); R[y, x, 2] += min(r2, 12.); AL[y, x, :] += alb; NO[y, x, 0] += N0; NO[y, x, 1] += N1; NO[y, x, 2] += N2; CO[y, x] += 1; FR[y, x] += 1. if t * zv < ZO[y, x] - .004 else 0.
             for c in range(3): R[y, x, c] /= S; AL[y, x, c] /= S; NO[y, x, c] /= S
-            CO[y, x] /= S
-    return R, AL, NO, CO
+            CO[y, x] /= S; FR[y, x] /= S
+    return R, AL, NO, CO, FR

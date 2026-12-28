@@ -33,10 +33,6 @@
    "suit_trousers": {
     "pattern": "solid",
     "color": "#33302e"
-   },
-   "oxfords": {
-    "pattern": "solid",
-    "color": "#1c1a19"
    }
   },
   "hairTint": "#4a3a30"

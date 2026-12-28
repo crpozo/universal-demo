@@ -8,11 +8,11 @@ import bpy, sys, os, math, random
 import numpy as np
 from mathutils import Vector as V, Matrix as M, Quaternion as Q
 RAIZ = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-SALIDA = os.path.join(RAIZ, 'assets', 'personas', 'personas.blend')
+SALIDA = os.path.join(RAIZ, 'assets', 'personas', sys.argv[sys.argv.index('--salida') + 1] if '--salida' in sys.argv else 'personas.blend')
 MESA, ASIENTO = .75, .47
 # nombre, pose, accion base, cuadro
 LISTA = [('ana', 'teclea', 6), ('sofia', 'raton', 14), ('mei', 'teclea', 22), ('nadia', 'raton', 3), ('carla', 'papeles', 30), ('ines', 'teclea', 11),
-         ('luis', 'raton', 8), ('marco', 'teclea', 19), ('kenji', 'raton', 27), ('diego', 'papeles', 2), ('paul', 'teclea', 33), ('tomas', 'gira', 16)]
+         ('luis', 'raton', 8), ('marco', 'teclea', 19), ('kenji', 'raton', 27), ('diego', 'raton', 2), ('paul', 'teclea', 33), ('tomas', 'gira', 16)]
 PIE = [('luis', 'Talk with gestures', 30), ('sofia', 'Idle', 20), ('nadia', 'Talk with gestures', 62), ('paul', 'Talk', 60), ('mei', 'Texting', 20), ('marco', 'Talk', 100)]
 
 def base(f, z):
@@ -110,7 +110,7 @@ def achicar(maximo):
     """Baja las texturas y las guarda en WebP dentro del .blend: el archivo va a git."""
     import tempfile, shutil; tmp = tempfile.mkdtemp(dir=os.path.join(RAIZ, 'renders', 'oficina'))
     for k, i in enumerate([i for i in bpy.data.images if i.size[0]]):
-        m = 256 if any(q in i.name for q in ('eyes', 'eyebrow', 'rough')) else 512 if '_n.' in i.name else maximo; esp = i.colorspace_settings.name
+        m = 256 if any(q in i.name for q in ('eyes', 'eyebrow', 'rough')) else 512 if '_n.' in i.name else 2048 if 'short02' in i.name else maximo; esp = i.colorspace_settings.name
         if max(i.size) > m: f = m / max(i.size); i.scale(int(i.size[0] * f), int(i.size[1] * f))
         r = os.path.join(tmp, f'{k}.webp'); i.file_format = 'WEBP'; i.save(filepath=r, quality=88); j = bpy.data.images.load(r); j.colorspace_settings.name = esp; j.alpha_mode = i.alpha_mode; j.pack(); n = i.name; i.user_remap(j); bpy.data.images.remove(i); j.name = n.rsplit('.', 1)[0]
     shutil.rmtree(tmp)
@@ -139,8 +139,8 @@ def main():
         o = hornear(arm, mal, f'pie_{k}_{nom}', V((hp.x, hp.y, 0)), telefono=ac == 'Texting'); o['pose'] = ac; sal.append(o)
         for x in (arm, mal): bpy.data.objects.remove(x)
     # versión ligera para las vistas lejanas y el edificio de la obra 06
-    for o in list(sal):
-        nm = o.name; m = bpy.data.objects.new(nm + '_m', o.data.copy()); m['pose'] = o['pose']; aligerar(m, 5000); aligerar(o, 26000); m.data.name, o.data.name = nm + '_m', nm; m.use_fake_user = True; sal.append(m)
+    for o in list(sal):         # diego, protagonista de la obra 02, conserva todo su detalle
+        nm = o.name; m = bpy.data.objects.new(nm + '_m', o.data.copy()); m['pose'] = o['pose']; aligerar(m, 5000); aligerar(o, 60000 if 'sentada_diego' in nm else 26000); m.data.name, o.data.name = nm + '_m', nm; m.use_fake_user = True; sal.append(m)
     # un solo juego de materiales e imágenes por persona, aunque aparezca sentada y de pie
     for im in list(bpy.data.images):
         b = im.name.rsplit('.', 1); b0 = im.name[:-4] if im.name[-4:-3] == '.' and im.name[-3:].isdigit() else None

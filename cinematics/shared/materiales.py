@@ -3,7 +3,6 @@
 Colores en lineal salvo donde se usa lin('#RRGGBB'). Ningún material lleva texto ni logos."""
 import bpy, numpy as np
 from estilo import lin
-_IMG = {}
 
 class _N:
     """Atajo para armar nodos: n('ShaderNodeX', entrada=valor o salida)."""
@@ -104,7 +103,7 @@ def _carton(n):
 
 def imagen_pantalla(i, w=512, h=288):
     """Formas abstractas de una interfaz: bloques, curvas y barras suaves. Sin texto."""
-    if ('p', i) in _IMG and _IMG['p', i].name in bpy.data.images: return _IMG['p', i]
+    if (im := bpy.data.images.get(f'of_pantalla{i}')): return im
     g = np.random.default_rng(100 + i); y, x = np.mgrid[0:h, 0:w]; claro = i % 3 != 1
     fondo = np.array([.80, .84, .89]) if claro else np.array([.045, .06, .09]); A = np.ones((h, w, 3)) * fondo; tinta = np.array([.35, .43, .55]) if claro else np.array([.30, .42, .60]); acento = np.array([.16, .38, .92])
     def caja(x0, y0, x1, y1, c, a=1.):
@@ -118,7 +117,7 @@ def imagen_pantalla(i, w=512, h=288):
     for (x0, y0, x1, y1) in [[(60, 40, 268, 250)], [(300, 40, 488, 176)], [(60, 40, 220, 150), (330, 130, 488, 262)], [(150, 60, 440, 240)]][i % 4]:
         caja(x0, y0, x1, y1, tarj, .82)
         for k in range(int((y1 - y0 - 26) / 17)): caja(x0 + 14, y0 + 15 + k * 17, x0 + 14 + g.uniform(.25, .82) * (x1 - x0 - 28), y0 + 21 + k * 17, acento if k == 2 else tinta, .75 if k == 2 else .42)
-    im = bpy.data.images.new(f'pantalla{i}', w, h); p = np.ones((h, w, 4), np.float32); p[..., :3] = np.clip(A[::-1], 0, 1); im.pixels.foreach_set(p.ravel()); im.pack(); _IMG['p', i] = im; return im
+    im = bpy.data.images.new(f'of_pantalla{i}', w, h); p = np.ones((h, w, 4), np.float32); p[..., :3] = np.clip(A[::-1], 0, 1); im.pixels.foreach_set(p.ravel()); im.pack(); return im
 
 def _pantalla(i):
     def f(n):
@@ -142,7 +141,7 @@ RECETAS = {
     'vidrio': _vidrio(), 'ventana': _vidrio((.96, .975, .97), .02), 'papel': _papel, 'canto_papel': _liso(lin('#dcd8cd'), .9, var=.08, escala=60), 'carton': _carton,
     'carpetas': _porobjeto([lin(h) for h in ('#d8cfbd', '#c9a86f', '#e6e2d8', '#8a8c8e', '#b98f58', '#efece5', '#4a4d52', '#d2b98c')]), 'tapas': _porobjeto([lin(h) for h in ('#33363b', '#cbb48d', '#e2ded5', '#7c7f83')]),
     'maceta': _liso(lin('#cfcbc3'), .7, var=.08, escala=9, rel=.15), 'maceta_oscura': _liso(lin('#4b4c4e'), .6, var=.1, escala=9, rel=.1), 'tierra': _liso(lin('#33261b'), .95, var=.4, escala=60, rel=.6), 'tronco': _liso(lin('#6d5238'), .85, var=.3, escala=30, rel=.4),
-    'hoja': _hoja(lin('#33562a'), lin('#5c8238')), 'hoja_oscura': _hoja(lin('#23452a'), lin('#3f6b3c')), 'led': _emite((1., .86, .68), 5.), 'bombilla': _emite((1., .74, .45), 14.), 'exterior': _liso(lin('#b9b6b0'), .7, var=.1, escala=.2), 'alfombra': _tela(lin('#77787a'), .98, 200),
+    'hoja': _hoja(lin('#33562a'), lin('#5c8238')), 'hoja_oscura': _hoja(lin('#23452a'), lin('#3f6b3c')), 'led': _emite((1., .86, .68), 5.), 'bombilla': _emite((1., .74, .45), 3.), 'exterior': _liso(lin('#b9b6b0'), .7, var=.1, escala=.2), 'alfombra': _tela(lin('#77787a'), .98, 200),
     **{f'pantalla{i}': _pantalla(i) for i in range(8)}}
 
 def dar(nombre):

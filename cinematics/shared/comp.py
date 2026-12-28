@@ -103,20 +103,22 @@ def _vis(Z, y, x, z, s):
     return 0.0 if v <= 0 else (1.0 if v >= 1 else v)
 
 @nb.njit(parallel=True, **_J)
-def _puntos(o, Z, xy, z, col, r, f, disco, cubre, suave):
+def _puntos(o, Z, xy, z, col, r, f, disco, cubre, suave, est):
     H, W, _ = o.shape; B = max(1, min(64, H // 16)); n = len(z)
     for b in nb.prange(B):
         a0, a1 = b * H // B, (b + 1) * H // B
         for i in range(n):
             if z[i] <= .01 or f[i] == 0: continue
-            R = r[i] * (2.4 - 1.35 * disco[i]) + 1; X, Y = xy[i, 0], xy[i, 1]
-            y0, y1 = max(a0, int(np.floor(Y - R))), min(a1, int(np.ceil(Y + R)) + 1)
+            R = r[i] * (2.4 - 1.35 * disco[i]) + 1; X, Y = xy[i, 0], xy[i, 1]; eu, ev = est[i, 0], est[i, 1]; e2 = eu * eu + ev * ev; Rx, Ry = R + abs(eu), R + abs(ev)
+            y0, y1 = max(a0, int(np.floor(Y - Ry))), min(a1, int(np.ceil(Y + Ry)) + 1)
             if y0 >= y1: continue
-            x0, x1 = max(0, int(np.floor(X - R))), min(W, int(np.ceil(X + R)) + 1); k = 1 / (r[i] * r[i]); s = max(suave, r[i] * z[i] * 0 + suave)
+            x0, x1 = max(0, int(np.floor(X - Rx))), min(W, int(np.ceil(X + Rx)) + 1); k = 1 / (r[i] * r[i]); s = suave
             for y in range(y0, y1):
-                dy = y + .5 - Y
+                qy = y + .5 - Y
                 for x in range(x0, x1):
-                    dx = x + .5 - X; d2 = (dx * dx + dy * dy) * k; g = np.exp(-d2) if d2 < 8 else 0.0
+                    dx, dy = x + .5 - X, qy
+                    if e2 > .01: t = (dx * eu + dy * ev) / e2; t = -1. if t < -1 else (1. if t > 1 else t); dx -= t * eu; dy -= t * ev
+                    d2 = (dx * dx + dy * dy) * k; g = np.exp(-d2) if d2 < 8 else 0.0
                     if disco[i] > 0:
                         t = (r[i] - np.sqrt(dx * dx + dy * dy)) / max(1.0, r[i] * .12) + .5; t = 0.0 if t <= 0 else (1.0 if t >= 1 else t); g = g * (1 - disco[i]) + t * disco[i]
                     if g < 1e-4: continue
@@ -130,21 +132,27 @@ def _borroso(p, z, foco):
     if foco is None: return np.zeros_like(z)
     d, a = foco; return a / 2 * np.abs(z - d) / np.maximum(z, .01) * p.focal / d
 
-def puntos(lin, p, xyz, color, radio, fuerza, foco=None, cubre=0., suave=.02):
+def _estela(p, antes, despues, n, obturador):
+    """Media estela en pixeles por punto. Un salto (la partícula volvió al inicio de su ciclo) no deja estela."""
+    a, za = p.proyectar(antes); b, zb = p.proyectar(despues); e = (b - a) * obturador / 4; e[(np.linalg.norm(e, axis=1) > p.ancho * .05) | (za < .01) | (zb < .01)] = 0; return e
+
+def puntos(lin, p, xyz, color, radio, fuerza, foco=None, cubre=0., suave=.02, antes=None, despues=None, obturador=.5):
     """Partículas de luz con oclusión por profundidad. color, radio (m) y fuerza: uno solo o uno por punto.
     foco=(distancia_m, diafragma_m) las desenfoca en discos conservando la energía. cubre 0..1 tapa el fondo en vez de
-    solo sumar: úsalo (.6 a 1) sobre fondos claros, donde la luz sumada se lava. suave: metros de transición al tocar una superficie."""
+    solo sumar: úsalo (.6 a 1) sobre fondos claros, donde la luz sumada se lava. suave: metros de transición al tocar una superficie.
+    antes, despues: posiciones en los cuadros i-1 e i+1; dejan la estela de un obturador de 180 grados (.5) con la misma energía."""
     xyz = np.asarray(xyz, np.float64).reshape(-1, 3)
     if not len(xyz): return lin
     n = len(xyz); xy, z = p.proyectar(xyz); zz = np.maximum(z, .01); r = np.broadcast_to(radio, n) * p.focal / zz; m = .62; f = np.broadcast_to(fuerza, n).astype(np.float64)
     c = _borroso(p, z, foco); R = np.sqrt(r * r + c * c); R2 = np.maximum(R, m); f = f * (r / R2) ** 2; disco = np.clip((c / np.maximum(R, 1e-6) - .5) * 3, 0, 1) * np.clip((R2 - 1.2) / 1.5, 0, 1)
-    ok = (z > .01) & (xy[:, 0] > -4 * R2 - 2) & (xy[:, 0] < p.ancho + 4 * R2 + 2) & (xy[:, 1] > -4 * R2 - 2) & (xy[:, 1] < p.alto + 4 * R2 + 2) & (f > 1e-6)
-    _puntos(lin, p.z, _f(xy[ok]), _f(z[ok]), _f(np.broadcast_to(np.asarray(color, np.float32), (n, 3))[ok]), _f(R2[ok]), _f(f[ok]), _f(disco[ok]), cubre, suave)
+    ok = (z > .01) & (xy[:, 0] > -4 * R2 - 99) & (xy[:, 0] < p.ancho + 4 * R2 + 99) & (xy[:, 1] > -4 * R2 - 99) & (xy[:, 1] < p.alto + 4 * R2 + 99) & (f > 1e-6)
+    est = np.zeros((n, 2)) if antes is None or despues is None else _estela(p, antes, despues, n, obturador); f = f / (1 + 2 * np.linalg.norm(est, axis=1) / (1.77 * R2)); ok &= f > 1e-6
+    _puntos(lin, p.z, _f(xy[ok]), _f(z[ok]), _f(np.broadcast_to(np.asarray(color, np.float32), (n, 3))[ok]), _f(R2[ok]), _f(f[ok]), _f(disco[ok]), cubre, suave, _f(est[ok]))
     return lin
 
 # ---------------------------------------------------------------- Trazos
 @nb.njit(parallel=True, **_J)
-def _trazo(o, Z, xy, z, r, f, col, nuc, halo, hr, cubre, suave):
+def _trazo(o, Z, xy, z, r, f, col, nuc, halo, hr, cubre, suave, esc):
     H, W, _ = o.shape; n = len(z); E = 2.6 if halo <= 0 else max(2.6, hr * 2.6); R = r * E + 1
     ya = max(0, int(np.floor((xy[:, 1] - R).min()))); yb = min(H, int(np.ceil((xy[:, 1] + R).max())) + 1); xa = max(0, int(np.floor((xy[:, 0] - R).min()))); xb = min(W, int(np.ceil((xy[:, 0] + R).max())) + 1)
     if yb <= ya or xb <= xa: return
@@ -173,17 +181,25 @@ def _trazo(o, Z, xy, z, r, f, col, nuc, halo, hr, cubre, suave):
             for x in range(xa, xb):
                 g, h = T[y - a0, x - xa, 0], T[y - a0, x - xa, 1]
                 if g + h <= 0: continue
-                k = min(1.0, g); q = 1 - cubre * k; k = k * k * k
+                k = min(1.0, g * esc); q = 1 - cubre * k; k = k * k * k
                 for c in range(3): o[y, x, c] = o[y, x, c] * q + g * (col[c] + (nuc[c] - col[c]) * k) + h * col[c]
 
-def trazo(lin, p, xyz, color, radio, fuerza, foco=None, nucleo=None, halo=0., halo_r=6., cubre=0., suave=.02):
+def trazo(lin, p, xyz, color, radio, fuerza, foco=None, nucleo=None, halo=0., halo_r=6., cubre=0., suave=.02, antes=None, despues=None, obturador=.5, sub=5, _esc=1):
     """Línea luminosa por los puntos Mx3 (pásale de 60 a 300 puntos para curvas). radio (m) y fuerza: uno o uno por punto:
     una fuerza que viaja a lo largo hace correr un pulso. nucleo=CIAN aclara el centro; halo 0..1 suma un resplandor de halo_r radios.
-    cubre 0..1 tapa el fondo (úsalo sobre blanco). Donde la línea se cruza consigo misma toma el máximo, no se quema."""
+    cubre 0..1 tapa el fondo (úsalo sobre blanco). Donde la línea se cruza consigo misma toma el máximo, no se quema.
+    antes, despues: la misma línea en los cuadros i-1 e i+1, o tuplas (puntos, fuerza) si también corre un pulso; promedia
+    `sub` posiciones dentro del obturador (.5 = 180 grados)."""
+    if antes is not None and despues is not None:
+        g = lambda q: (np.asarray(q[0], float), np.broadcast_to(q[1], len(q[0]))) if isinstance(q, tuple) else (np.asarray(q, float), np.broadcast_to(fuerza, len(q)))
+        (a, fa), (b, fb), (x, fx) = g(antes), g(despues), g((np.asarray(xyz, float).reshape(-1, 3), fuerza))
+        for t in (np.arange(sub) + .5) / sub * obturador - obturador / 2:
+            u, v, w = max(-t, 0), 1 - abs(t), max(t, 0); trazo(lin, p, a * u + x * v + b * w, color, radio, (fa * u + fx * v + fb * w) / sub, foco, nucleo, halo, halo_r, 1 - (1 - min(cubre, .99)) ** (1 / sub), suave, _esc=sub)
+        return lin
     xyz = np.asarray(xyz, np.float64).reshape(-1, 3); n = len(xyz)
     if n < 2: return lin
     xy, z = p.proyectar(xyz); r = np.broadcast_to(radio, n) * p.focal / np.maximum(z, .02); c = _borroso(p, z, foco); R = np.maximum(np.sqrt(r * r + c * c), .6); f = np.broadcast_to(fuerza, n) * (r / R)
-    _trazo(lin, p.z, _f(np.clip(xy, -1e5, 1e5)), _f(z), _f(R), _f(f), _f(color), _f(color if nucleo is None else nucleo), halo, halo_r, cubre, suave)
+    _trazo(lin, p.z, _f(np.clip(xy, -1e5, 1e5)), _f(z), _f(R), _f(f), _f(color), _f(color if nucleo is None else nucleo), halo, halo_r, cubre, suave, float(_esc))
     return lin
 
 def curva(control, n=200, cerrada=False):
@@ -249,6 +265,14 @@ def interpolar(a, b, t=.5):
     d = cv2.DISOpticalFlow_create(cv2.DISOPTICAL_FLOW_PRESET_MEDIUM); d.setFinestScale(0); ga, gb = g(a), g(b); ab, ba = d.calc(ga, gb, None), d.calc(gb, ga, None); h, w = ga.shape
     Y, X = np.mgrid[0:h, 0:w].astype(np.float32); m = lambda c, f, k: cv2.remap(c, X - f[..., 0] * k, Y - f[..., 1] * k, cv2.INTER_LINEAR, borderMode=cv2.BORDER_CONSTANT)
     return _f(m(a, ab, t) * (1 - t) + m(b, ba, 1 - t) * t)
+
+def obturador(capa, i, sub=5, grados=180):
+    """Desenfoque de movimiento para cualquier capa: promedia capa(i + t) dentro del obturador. `capa` recibe un cuadro con
+    decimales y devuelve RGBA premultiplicado (o una tupla de imágenes). La placa no se vuelve a mezclar."""
+    o = None
+    for t in ((np.arange(sub) + .5) / sub - .5) * grados / 360:
+        x = capa(i + t); x = x if isinstance(x, tuple) else (x,); o = [np.array(a, np.float32) for a in x] if o is None else [np.add(b, a, out=b) for b, a in zip(o, x)]
+    o = [b / np.float32(sub) for b in o]; return o[0] if len(o) == 1 else tuple(o)
 
 class Capas:
     """Secuencia de capas en bucle. Capas('renders/scene-01/papeles/{:04d}.exr', cada=2): el archivo k es el cuadro k*cada
@@ -367,3 +391,338 @@ def ver(img, r, exposicion=0):
     """Guarda un PNG o JPG para mirarlo (lineal se revela; uint8 se guarda tal cual)."""
     a = img if img.dtype == np.uint8 else revelar(img, exposicion); r = r if os.path.isabs(r) else os.path.join(estilo.RAIZ, r); os.makedirs(os.path.dirname(r), exist_ok=True)
     cv2.imwrite(r, a[..., ::-1], [cv2.IMWRITE_JPEG_QUALITY, 93]); return r
+
+# ================================================================ Escena viva
+# Orden dentro de cuadro(): mezcla -> pantallas, vaiven, iluminar (pegados a la placa) -> camara_viva -> papeles, trazos,
+# puntos, polvo (con la vista `c` que devuelve camara_viva) -> destello -> encuadre(lin) sin dx, dy ni zoom.
+
+# ---------------------------------------------------------------- Cámara con paralaje
+@nb.njit(parallel=True, **_J)
+def _franja(iz, zmax, F, K, src, pes, Z2):
+    """Para cada pixel cercano a un salto de profundidad busca el fondo que tiene al lado: es lo que asomará al mover la cámara.
+    Guarda hasta 6 orígenes con su peso; con uno solo quedaban pixeles sueltos."""
+    H, W = iz.shape; D = 16
+    for y in nb.prange(H):
+        yy = np.int64(y); rs = np.empty(D, np.int64); im = np.empty(D, np.int64)
+        for x in range(W):
+            a = iz[yy, x]; Z2[yy, x] = 0.; dif = (a - 1 / zmax[yy, x]) * F
+            if dif < .7: continue
+            tope = min(K, int(dif * 1.3) + 4); mejor = tope + 1; bi = 0.
+            for k in range(D):
+                ux, uy = np.cos(k * 2 * np.pi / D), np.sin(k * 2 * np.pi / D); rs[k] = 0
+                for r in range(1, min(tope, 3 * mejor + 3) + 1):
+                    i, j = int(np.floor(x + ux * r + .5)), int(np.floor(yy + uy * r + .5))
+                    if i < 0 or j < 0 or i >= W or j >= H: break
+                    if (a - iz[j, i]) * F > .7:
+                        for e in (2, 1, 0):                                    # se aleja del borde, que trae color mezclado
+                            ii, jj = int(np.floor(x + ux * (r + e) + .5)), int(np.floor(yy + uy * (r + e) + .5))
+                            if ii >= 0 and jj >= 0 and ii < W and jj < H and (a - iz[jj, ii]) * F > .7: rs[k] = r; im[k] = jj * W + ii; break
+                        if rs[k] > 0 and r < mejor: mejor = r; bi = iz[j, i]
+                        break
+            if mejor > tope: continue
+            n = 0; t = 0.
+            for vuelta in range(6):
+                q = -1
+                for k in range(D):
+                    if rs[k] > 0 and (q < 0 or rs[k] < rs[q]): q = k
+                if q < 0: break
+                m = im[q]
+                if abs(iz[m // W, m % W] - bi) * F < .6: w = 1. / (rs[q] * rs[q]); src[yy, x, n] = m; pes[yy, x, n] = w; t += w; n += 1
+                rs[q] = 0
+            if n == 0: continue
+            for q in range(6): pes[yy, x, q] = pes[yy, x, q] / t if q < n else 0.
+            Z2[yy, x] = 1 / max(bi, 1e-7)
+
+@nb.njit(parallel=True, **_J)
+def _rellena(A, B, i2, s2, w2):
+    H, W, C = A.shape
+    for n in nb.prange(len(i2)):
+        y, x = i2[n] // W, i2[n] % W
+        for c in range(C):
+            t = 0.
+            for k in range(6):
+                if w2[n, k] > 0: t += w2[n, k] * A[s2[n, k] // W, s2[n, k] % W, c]
+            B[y, x, c] = t
+
+@nb.njit(parallel=True, **_J)
+def _reproyecta(Z1, Z2, q, M, Zo, Id):
+    """Lleva cada pixel de las dos capas a la vista nueva y guarda la profundidad más cercana."""
+    H, W = Z1.shape; a, b, e, g, dx, dy, dz, k = q; B = max(1, min(32, H // 32))
+    for t in nb.prange(B):
+        y0, y1 = np.int64(t) * H // B, (np.int64(t) + 1) * H // B
+        for y in range(y0, y1):
+            for x in range(W): Zo[y, x] = 1e9; Id[y, x] = 0
+        for y in range(max(0, y0 - M), min(H, y1 + M)):
+            ny = 1 - (y + .5) / H * 2 + g
+            for x in range(W):
+                nx = (x + .5) / W * 2 - 1 + e
+                for c in range(2):
+                    z = Z1[y, x] if c == 0 else Z2[y, x]
+                    if z <= 0: continue
+                    zz = z - dz
+                    if zz <= .001: continue
+                    r = z / zz; w = k - 1 / zz; u = ((nx * r - e + a * dx * w) * .5 + .5) * W - .5; v = (.5 - (ny * r - g + b * dy * w) * .5) * H - .5
+                    i, j = int(np.floor(u)), int(np.floor(v)); fu, fv = u - i, v - j
+                    for jj in range(j if fv < .9 else j + 1, j + (2 if fv > .1 else 1)):
+                        if jj < y0 or jj >= y1: continue
+                        for ii in range(i if fu < .9 else i + 1, i + (2 if fu > .1 else 1)):
+                            if ii >= 0 and ii < W and zz < Zo[jj, ii]: Zo[jj, ii] = zz; Id[jj, ii] = c
+
+@nb.njit(parallel=True, **_J)
+def _huecos(Zo, Id, S):
+    """Lo que quedó sin cubrir toma la profundidad del vecino más lejano, o sea, del fondo."""
+    H, W = Zo.shape
+    for y in nb.prange(H):
+        yy = np.int64(y)
+        for x in range(W):
+            S[yy, x] = Zo[yy, x]
+            if Zo[yy, x] < 1e8: continue
+            m = 0.
+            for k in range(4):
+                for r in range(1, 60):
+                    i, j = x + (r if k == 0 else -r if k == 1 else 0), yy + (r if k == 2 else -r if k == 3 else 0)
+                    if i < 0 or j < 0 or i >= W or j >= H: break
+                    if Zo[j, i] < 1e8: m = max(m, Zo[j, i]); break
+            S[yy, x] = m if m > 0 else 1e6; Id[yy, x] = 2
+
+@nb.njit(parallel=True, **_J)
+def _grietas(S, Id, F, o):
+    """Cierra huecos de un pixel dentro de una superficie: si los dos vecinos opuestos están delante y a la misma distancia, era una grieta."""
+    H, W = S.shape
+    for y in nb.prange(H):
+        yy = np.int64(y)
+        for x in range(W):
+            z = S[yy, x]; o[yy, x] = z
+            if x == 0 or yy == 0 or x == W - 1 or yy == H - 1: continue
+            i = 1 / z
+            for a, b in ((1 / S[yy, x - 1], 1 / S[yy, x + 1]), (1 / S[yy - 1, x], 1 / S[yy + 1, x])):
+                if (a - i) * F > .7 and (b - i) * F > .7 and abs(a - b) * F < .7: o[yy, x] = 2 / (a + b); Id[yy, x] = 0; break
+
+@nb.njit(parallel=True, **_J)
+def _origen(Zo, q, U, V):
+    H, W = Zo.shape; a, b, e, g, dx, dy, dz, k = q
+    for y in nb.prange(H):
+        yy = np.int64(y); ny = 1 - (yy + .5) / H * 2 + g
+        for x in range(W):
+            zz = Zo[yy, x]; r = zz / (zz + dz); w = k - 1 / zz
+            U[yy, x] = ((((x + .5) / W * 2 - 1 + e - a * dx * w) * r - e) * .5 + .5) * W - .5; V[yy, x] = (.5 - ((ny - b * dy * w) * r - g) * .5) * H - .5
+
+@nb.njit(parallel=True, **_J)
+def _muestra(A, B, iz, Z2, liso, F, Zo, dz, Id, U, V, o):
+    """Toma el color: cúbico donde la superficie es continua; junto a un borde, sin mezclar lo que está delante."""
+    H, W, C = A.shape
+    for y in nb.prange(H):
+        yy = np.int64(y)
+        for x in range(W):
+            u, v = min(max(U[yy, x], 0.), W - 1.001), min(max(V[yy, x], 0.), H - 1.001); i, j = int(u), int(v); fu, fv = u - i, v - j
+            if Id[yy, x] == 1:                                                 # fondo oculto: cada muestra sale de la capa que esté a esta profundidad
+                yo = 1 / (Zo[yy, x] + dz); w = np.float32(0.); s0, s1, s2, s3 = 0., 0., 0., 0.; n0 = 0; d0 = 1e9
+                for n in range(4):
+                    ii, jj = i + (n & 1), j + (n >> 1); t = (fu if n & 1 else 1 - fu) * (fv if n >> 1 else 1 - fv) + 1e-5; e1 = abs(iz[jj, ii] - yo) * F; e2 = abs(1 / Z2[jj, ii] - yo) * F if Z2[jj, ii] > 0 else 1e9
+                    if min(e1, e2) < d0: d0 = min(e1, e2); n0 = n
+                    if min(e1, e2) > .7: continue
+                    Q = A if e1 <= e2 else B; w += t; s0 += t * Q[jj, ii, 0]
+                    if C > 1: s1 += t * Q[jj, ii, 1]; s2 += t * Q[jj, ii, 2]
+                    if C > 3: s3 += t * Q[jj, ii, 3]
+                if w <= 0: ii, jj = i + (n0 & 1), j + (n0 >> 1); w = 1.; s0 = B[jj, ii, 0]; s1, s2, s3 = (B[jj, ii, 1] if C > 1 else 0.), (B[jj, ii, 2] if C > 1 else 0.), (B[jj, ii, 3] if C > 3 else 0.)
+                o[yy, x, 0] = s0 / w
+                if C > 1: o[yy, x, 1] = s1 / w; o[yy, x, 2] = s2 / w
+                if C > 3: o[yy, x, 3] = s3 / w
+            elif liso[j, i] and i > 0 and j > 0 and i < W - 2 and j < H - 2:
+                p0, p1, p2, p3 = _pesos(fu); q0, q1, q2, q3 = _pesos(fv)
+                for c in range(C):
+                    h0 = A[j - 1, i - 1, c] * p0 + A[j - 1, i, c] * p1 + A[j - 1, i + 1, c] * p2 + A[j - 1, i + 2, c] * p3; h1 = A[j, i - 1, c] * p0 + A[j, i, c] * p1 + A[j, i + 1, c] * p2 + A[j, i + 2, c] * p3
+                    h2 = A[j + 1, i - 1, c] * p0 + A[j + 1, i, c] * p1 + A[j + 1, i + 1, c] * p2 + A[j + 1, i + 2, c] * p3; h3 = A[j + 2, i - 1, c] * p0 + A[j + 2, i, c] * p1 + A[j + 2, i + 1, c] * p2 + A[j + 2, i + 2, c] * p3
+                    s = h0 * q0 + h1 * q1 + h2 * q2 + h3 * q3; m = min(A[j, i, c], A[j, i + 1, c], A[j + 1, i, c], A[j + 1, i + 1, c]) * .75; k = max(A[j, i, c], A[j, i + 1, c], A[j + 1, i, c], A[j + 1, i + 1, c]) * 1.25; o[yy, x, c] = m if s < m else (k if s > k else s)
+            else:
+                yo = 1 / (Zo[yy, x] + dz); w = np.float32(0.); s0, s1, s2, s3 = 0., 0., 0., 0.
+                for n in range(4):
+                    ii, jj = i + (n & 1), j + (n >> 1); t = (fu if n & 1 else 1 - fu) * (fv if n >> 1 else 1 - fv) + 1e-5
+                    if (iz[jj, ii] - yo) * F > .7: continue
+                    w += t; s0 += t * A[jj, ii, 0]
+                    if C > 1: s1 += t * A[jj, ii, 1]; s2 += t * A[jj, ii, 2]
+                    if C > 3: s3 += t * A[jj, ii, 3]
+                if w <= 0: w = 1.; s0 = B[j, i, 0]; s1, s2, s3 = (B[j, i, 1] if C > 1 else 0.), (B[j, i, 2] if C > 1 else 0.), (B[j, i, 3] if C > 3 else 0.)
+                o[yy, x, 0] = s0 / w
+                if C > 1: o[yy, x, 1] = s1 / w; o[yy, x, 2] = s2 / w
+                if C > 3: o[yy, x, 3] = s3 / w
+
+def _capas_z(p):
+    """Se calcula una vez por placa: profundidad con los bordes engrosados 1 px, franja de fondo oculto y zonas lisas."""
+    if not hasattr(p, '_pz'):
+        z = np.minimum(p.z, 1e5); z1 = _f(cv2.erode(z, np.ones((3, 3), np.uint8))); iz = _f(1 / z1); a, b = np.percentile(iz[::4, ::4], (95, 5)); F = np.float32(p.ancho * .02 / max(a - b, 1e-6)); K = round(p.ancho * .024)
+        src = np.zeros(z.shape + (6,), np.int64); pes = np.zeros(z.shape + (6,), np.float32); z2 = np.zeros_like(z1); _franja(iz, _f(cv2.dilate(z1, np.ones((2 * K + 1, 2 * K + 1), np.uint8))), F, K, src, pes, z2)
+        k = np.ones((5, 5), np.uint8); liso = ((cv2.dilate(iz, k) - cv2.erode(iz, k)) * F < .7).astype(np.uint8); i = np.flatnonzero(z2 > 0); p._pz = z1, iz, F, z2, i, (src.reshape(-1, 6)[i], pes.reshape(-1, 6)[i]), liso
+    return p._pz
+
+def camara_viva(lin, p, dx=0., dy=0., dz=0., foco_z=None):
+    """Mueve la cámara de verdad, con paralaje por profundidad. Devuelve (lin, c): la imagen y la vista desplazada.
+    dx derecha, dy arriba, dz hacia adelante, en metros. Lo que está a foco_z metros queda quieto; lo cercano y lo lejano se
+    mueven en sentidos opuestos (por defecto, la mediana de la escena). Usa p.recorrido(porcentaje) para saber cuántos metros son 1 a 2 %.
+    Dibuja después con `c` en lugar de `p`: puntos(lin, c, ...), trazo(lin, c, ...), poner(lin, capa, z, c). c.vista, c.proy y c.z son
+    los de la cámara movida; c.mover(mapa) lleva a la vista nueva cualquier imagen o profundidad hecha sobre la placa."""
+    import copy
+    z1, iz, F, z2, i2, s2, liso = _capas_z(p); foco_z = foco_z or p.centro; P = p.proy; k = 1 / (foco_z - dz)
+    q = np.array([P[0, 0], P[1, 1], P[0, 2], P[1, 2], dx, dy, dz, k], np.float32); c = copy.copy(p); c.__dict__.pop('_pz', None); c.__dict__.pop('_ch', None); c._m = None
+    c.vista = p.vista.copy(); c.vista[:3, 3] -= (dx, dy, -dz); c.proy = P.copy(); c.proy[0, 2] -= P[0, 0] * dx * k; c.proy[1, 2] -= P[1, 1] * dy * k; c.ojo = np.linalg.inv(c.vista)[:3, 3]; c.albedo = c.normal = None
+    n = float(min(z1.min(), z2.ravel()[i2].min() if len(i2) else 1e9)); M = int(np.ceil(abs(P[1, 1] * dy) * max(abs(k - 1 / (n - dz)), k) * p.alto / 2 + abs(dz) / max(n - dz, 1e-3) * p.alto / 2)) + 3
+    Zo, S, Id = np.empty_like(z1), np.empty_like(z1), np.empty(z1.shape, np.uint8); _reproyecta(z1, z2, q, M, Zo, Id); _huecos(Zo, Id, S); _grietas(S, Id, F, Zo); S = Zo; U, V = np.empty_like(z1), np.empty_like(z1); _origen(S, q, U, V); c.z = S
+    def mover(A, cerca=False):
+        A = _f(A); d = A.ndim
+        if cerca: return A[np.clip(np.rint(V), 0, p.alto - 1).astype(np.int32), np.clip(np.rint(U), 0, p.ancho - 1).astype(np.int32)]
+        A = A[..., None] if d == 2 else A; B = A.copy(); C = A.shape[2]; _rellena(A, B, i2, *s2); o = np.empty_like(A); _muestra(A, B, iz, z2, liso, F, S, dz, Id, U, V, o); return o[..., 0] if d == 2 else o
+    c.mover = mover; c.hueco = Id; c.base = getattr(p, 'base', p); return mover(lin), c
+
+def _centro(p):
+    if not hasattr(p, '_cz'): h, w = p.z.shape; p._cz = float(np.median(np.minimum(p.z[h // 4:3 * h // 4, w // 5:4 * w // 5], 1e4)))
+    return p._cz
+Placa.centro = property(_centro)
+
+def _recorrido(p, porcentaje=1.5, foco_z=None):
+    """Metros de deriva lateral que mueven los extremos de profundidad de la escena ese porcentaje del ancho, uno contra otro."""
+    a, b = np.percentile(1 / np.minimum(p.z[::4, ::4], 1e5), (95, 5)); return porcentaje / 100 * p.ancho / (p.focal * max(a - b, 1e-6))
+Placa.recorrido = _recorrido
+
+# ---------------------------------------------------------------- Plantas
+@nb.njit(parallel=True, **_J)
+def _ondula(a, o, yx, w, fc, zp, Z, A, t, hayz):
+    H, W, _ = a.shape; T = 2 * np.pi
+    for n in nb.prange(len(yx)):
+        y, x = yx[n, 0], yx[n, 1]; q = x * .045 + y * .06 + fc[n] * 5; m = A * w[n]
+        u = x - m * (.6 * np.sin(T * (t + fc[n])) + .3 * np.sin(T * (2 * t + fc[n] * 1.7) + x * .012) + .28 * np.sin(T * 3 * t + q)); v = y - m * .35 * np.sin(T * 2 * t + q * 1.3)
+        u, v = min(max(u, 1.), W - 2.001), min(max(v, 1.), H - 2.001); i, j = int(u), int(v); fu, fv = u - i, v - j
+        if hayz and min(Z[j, i], Z[j, i + 1], Z[j + 1, i], Z[j + 1, i + 1]) < zp[n]: continue                # no arrastra lo que tapa a la planta
+        i, j = min(i, W - 3), min(j, H - 3); p0, p1, p2, p3 = _pesos(fu); q0, q1, q2, q3 = _pesos(fv)
+        for c in range(3):
+            s = (a[j - 1, i - 1, c] * p0 + a[j - 1, i, c] * p1 + a[j - 1, i + 1, c] * p2 + a[j - 1, i + 2, c] * p3) * q0 + (a[j, i - 1, c] * p0 + a[j, i, c] * p1 + a[j, i + 1, c] * p2 + a[j, i + 2, c] * p3) * q1
+            s += (a[j + 1, i - 1, c] * p0 + a[j + 1, i, c] * p1 + a[j + 1, i + 1, c] * p2 + a[j + 1, i + 2, c] * p3) * q2 + (a[j + 2, i - 1, c] * p0 + a[j + 2, i, c] * p1 + a[j + 2, i + 1, c] * p2 + a[j + 2, i + 2, c] * p3) * q3
+            o[y, x, c] = s if s > 0 else 0.
+
+_vv = {}
+def vaiven(lin, mascara, amplitud, fase, p=None, base=.35):
+    """Mece las hojas: `amplitud` en pixeles de la placa de 2000 (1 a 2,5 basta) en la punta de la planta y nada en la maceta
+    (`base`: parte baja que no se mueve). fase 0..1, bucle exacto. Pasa p para no arrastrar lo que tapa a la planta. Va antes de camara_viva."""
+    k = id(mascara), base
+    if k not in _vv:
+        m = (mascara > .3).astype(np.uint8); n, L, st, _ = cv2.connectedComponentsWithStats(m); w = np.zeros(m.shape, np.float32); fc = np.zeros_like(w); esc = lin.shape[1] / 2000
+        for c in range(1, n):
+            x, y, an, al, ar = st[c]
+            if ar < 80 * esc * esc: continue
+            q = L[y:y + al, x:x + an] == c; h = np.clip(((al - np.arange(al)) / al - base) / (1 - base), 0, 1)[:, None] ** 1.3 * np.clip(al / (200 * esc), .35, 1.4); w[y:y + al, x:x + an][q] = np.broadcast_to(h, q.shape)[q]; fc[y:y + al, x:x + an][q] = c * .381966 % 1
+        e = np.ones((5, 5), np.uint8); w2 = cv2.GaussianBlur(cv2.dilate(w, e), (0, 0), 1.6 * max(esc, .5)); w2 = np.maximum(w2, w * .0); fc = np.where(w > 0, fc, cv2.dilate(fc, np.ones((9, 9), np.uint8))); zp = np.zeros_like(w)
+        if p is not None: zp = np.where(m > 0, p.z, 1e9).astype(np.float32); zp = cv2.erode(zp, np.ones((9, 9), np.uint8)); zp = zp - .02 * zp - .05; w2[(p.z < zp)] = 0
+        yx = np.argwhere(w2 > .01).astype(np.int32); i = tuple(yx.T); _vv[k] = mascara, yx, _f(w2[i]), _f(fc[i]), _f(zp[i])
+    _, yx, w, fc, zp = _vv[k]
+    if len(yx): _ondula(lin.copy(), lin, yx, w, fc, zp, p.z if p is not None else np.zeros((1, 1), np.float32), amplitud * lin.shape[1] / 2000, fase, p is not None)
+    return lin
+
+# ---------------------------------------------------------------- Monitores
+@nb.njit(**_J)
+def _azar(a, b): x = np.sin(a * 127.1 + b * 311.7) * 43758.5453; return x - np.floor(x)
+
+@nb.njit(**_J)
+def _suave(a, b, x): t = min(max((x - a) / (b - a), 0.), 1.); return t * t * (3 - 2 * t)
+
+@nb.njit(**_J)
+def _paso(t, n): x = t * n; i = np.floor(x); return i + _suave(.55, 1., x - i)        # avanza a saltos suaves, como quien lee y pasa de página
+
+@nb.njit(**_J)
+def _contenido(u, v, k, t):
+    """Interfaz abstracta sin letras. Devuelve (brillo relativo, acento 0..1). u derecha, v arriba, t fase del bucle."""
+    T = 2 * np.pi; tipo = int(_azar(k, 1.) * 4); a, b = _azar(k, 2.), _azar(k, 3.); t = (t + a) % 1
+    if v > .93: return (.55 if u > .12 else .8), 0.
+    if tipo == 0:                                                                      # documento que se desplaza
+        if u < .2: i = np.floor(v * 9); s = np.floor(_paso(t, 3)) % 3 + 4; return (.62 if .12 < (v * 9) % 1 < .7 and .03 < u < .05 + .12 * _azar(i, k) else .92), (.75 if i == s and .02 < u < .185 and .05 < (v * 9) % 1 < .8 else 0.)
+        y = (1 - v) * 12 + _paso(t, 4) * 3; f = np.floor(y) % 12; g = y - np.floor(y); tinta = .3 < g < .62 and .26 < u < .3 + .62 * _azar(f, k + .5) and f % 6 != 5
+        return (.42 if tinta else 1.22), (.8 if f == 3 and tinta else 0.)
+    if tipo == 1:                                                                      # barras y curva
+        if u < .06 or v < .08: return .95, 0.
+        c = np.floor(u * 9); n = 1 + int(_azar(c, k) * 2); h = .22 + .2 * _azar(c, b) + .10 * np.sin(T * (n * t + _azar(c, a))); y = .66 + .09 * np.sin(u * 7 + T * t) + .05 * np.sin(u * 15 - T * 2 * t)
+        if abs(v - y) < .016: return 1.3, 1.
+        return (.55 if v < h and .16 < (u * 9) % 1 < .84 else 1.12), (.7 if v < h and .16 < (u * 9) % 1 < .84 and c == np.floor(_paso(t, 9)) % 9 else 0.)
+    if tipo == 2:                                                                      # tarjetas; una se activa por turno
+        c, f = np.floor(u * 3), np.floor(v / .93 * 3); x, y = u * 3 - c, v / .93 * 3 - f; n = c + 3 * f; z = (t * 9 - n) % 9; on = _suave(0., .3, z) * (1 - _suave(1., 1.5, z))
+        if not (.07 < x < .93 and .1 < y < .9): return .72, 0.
+        if y > .55 and .15 < x < .4: return .7, on
+        return (.6 if .2 < y < .3 and .15 < x < .3 + .5 * _azar(n, k) or .38 < y < .46 and .15 < x < .3 + .5 * _azar(n, k + 1) else 1.15 + .35 * on), 0.
+    r, ac = 1.05, 0.                                                                    # red de nodos con un pulso que la recorre
+    for n in range(5):
+        x0, y0 = .14 + .18 * n, .46 + .27 * np.sin(n * 2.1 + a * 6) + .02 * np.sin(T * (t + n * .3)); m = (n + 1) % 5; x1, y1 = .14 + .18 * m, .46 + .27 * np.sin(m * 2.1 + a * 6) + .02 * np.sin(T * (t + m * .3)); dx, dy = (u - x0) * 1.78, v - y0
+        if dx * dx + dy * dy < .0036: r = .62; ac = .4 + .6 * (np.floor(t * 5) == n)
+        ex, ey = (x1 - x0) * 1.78, y1 - y0; q = min(max((dx * ex + dy * ey) / (ex * ex + ey * ey), 0.), 1.)
+        if n < 4 and (dx - q * ex) ** 2 + (dy - q * ey) ** 2 < .00009: r = min(r, .7); z = (t * 5 - n); ac = max(ac, 1. if 0 <= z <= 1 and abs(q - z) < .16 else 0.)
+    return r, ac
+
+@nb.njit(parallel=True, **_J)
+def _pantallas(o, L, Z, Hm, zi, bb, t, ac, sub):
+    for k in nb.prange(len(bb)):
+        x0, x1, y0, y1 = bb[k]; h = Hm[k]; s0, s1, s2, n = 0., 0., 0., 0.
+        for pasada in range(2):
+            if pasada == 1:
+                if n <= 0: break
+                s0 /= n; s1 /= n; s2 /= n
+            for y in range(y0, y1):
+                for x in range(x0, x1):
+                    q = zi[k, 0] * (x + .5) + zi[k, 1] * (y + .5) + zi[k, 2]
+                    if q <= 1e-6: continue
+                    zq = 1 / q
+                    if abs(Z[y, x] - zq) > .02 + zq * .006: continue
+                    cub, r, a = 0., 0., 0.
+                    for j in range(sub):
+                        for i in range(sub):
+                            X, Y = x + (i + .5) / sub, y + (j + .5) / sub; w = h[2, 0] * X + h[2, 1] * Y + h[2, 2]; u, v = (h[0, 0] * X + h[0, 1] * Y + h[0, 2]) / w, (h[1, 0] * X + h[1, 1] * Y + h[1, 2]) / w
+                            if u < 0 or v < 0 or u > 1 or v > 1: continue
+                            cub += 1
+                            if pasada == 1: e, f = _contenido(u, v, float(k), t); r += e; a += f
+                    if cub == 0: continue
+                    c = cub / (sub * sub)
+                    if pasada == 0: s0 += L[y, x, 0] * c; s1 += L[y, x, 1] * c; s2 += L[y, x, 2] * c; n += c
+                    else:
+                        r /= cub; a /= cub; lu = (s0 + s1 + s2) / 3 * 1.5
+                        o[y, x, 0] = max(0., o[y, x, 0] + c * ((s0 * (1 - a) + lu * ac[0] * a) * r - L[y, x, 0])); o[y, x, 1] = max(0., o[y, x, 1] + c * ((s1 * (1 - a) + lu * ac[1] * a) * r - L[y, x, 1])); o[y, x, 2] = max(0., o[y, x, 2] + c * ((s2 * (1 - a) + lu * ac[2] * a) * r - L[y, x, 2]))
+
+def pantallas(lin, p, esquinas, fase, pesos=None, acento=AZUL):
+    """Contenido abstracto en movimiento en cada monitor, con su perspectiva y su brillo medio original; los reflejos del vidrio quedan.
+    esquinas: (K,4,3) en metros o el .npy de placa.esquinas_pantallas (abajo izq., abajo der., arriba der., arriba izq.).
+    pesos: los MISMOS que diste a p.mezcla (se usan los grupos cuyo nombre empieza por 'pantallas'). Va antes de camara_viva."""
+    Q = np.load(_ruta(esquinas)) if isinstance(esquinas, str) else np.asarray(esquinas, float); g = [k for k in p.nombres if k.startswith('pantallas')]
+    if not g or not len(Q): return lin
+    xy, z = p.proyectar(Q.reshape(-1, 3)); xy, z = xy.reshape(-1, 4, 2), z.reshape(-1, 4); Hm, zi, bb = [], [], []
+    for a, d in zip(xy, z):
+        e, f = a[1] - a[0], a[3] - a[0]
+        if (d < .05).any() or e[0] * f[1] - e[1] * f[0] > -4: continue                  # detrás de la cámara o vista de espaldas
+        x0, y0 = np.maximum(np.floor(a.min(0)).astype(int), 0); x1, y1 = np.minimum(np.ceil(a.max(0)).astype(int) + 1, (p.ancho, p.alto))
+        if x1 <= x0 or y1 <= y0: Hm.append(np.eye(3)); zi.append((0, 0, 0)); bb.append((0, 0, 0, 0)); continue
+        Hm.append(cv2.getPerspectiveTransform(a.astype(np.float32), np.float32([[0, 0], [1, 0], [1, 1], [0, 1]]))); zi.append(np.linalg.lstsq(np.c_[a, np.ones(4)], 1 / d, rcond=None)[0]); bb.append((x0, x1, y0, y1))
+    if not bb: return lin
+    pesos = pesos or {}; L = 0
+    for k in g:
+        w = pesos.get(k, 1.); w = np.asarray(w, np.float32); L = L + p.luces[k] * (w[..., None] if w.ndim == 2 else w)
+    gr = max(b[1] - b[0] for b in bb); acc = np.asarray(acento, np.float64) / max(np.mean(acento), 1e-6); _pantallas(lin, _f(L), p.z, np.array(Hm, np.float64), np.array(zi, np.float64), np.array(bb, np.int64), fase % 1, acc, 4 if gr < 250 * p.ancho / 2000 else 2); return lin
+
+# ---------------------------------------------------------------- Aire
+def _sol(haz, X, blando=1):
+    """Fracción de sol 0..1 en cada punto, según el mapa de profundidad visto desde el sol."""
+    if haz is None: return np.ones(len(X), np.float32)
+    M, S = np.asarray(haz['matriz']), np.asarray(haz['z']); q = X @ M[:, :3].T + M[:, 3]; l = 0.
+    for dy in range(-blando, blando + 1):
+        for dx in range(-blando, blando + 1): i, j = np.clip(np.floor(q[:, 0]).astype(int) + dx, 0, S.shape[1] - 1), np.clip(np.floor(q[:, 1]).astype(int) + dy, 0, S.shape[0] - 1); l = l + (S[j, i] > q[:, 2] - .05)
+    return np.float32(l / (2 * blando + 1) ** 2)
+
+_haz, _pol = {}, {}
+def _lee_haz(haz):
+    if isinstance(haz, str):
+        if haz not in _haz: d = np.load(_ruta(haz)); _haz[haz] = {k: d[k] for k in ('matriz', 'z')}
+        return _haz[haz]
+    return haz
+
+def polvo(lin, p, haz, fase, n=600, color=(1, .80, .56), radio=None, fuerza=1.4, vuelo=None, semilla=5, foco=None):
+    """Motas que flotan y solo brillan dentro de los haces de sol, con oclusión y estela. haz: el .npz de mapa_sol (o None: todo el aire).
+    radio y vuelo (amplitud del vaivén) en metros; por defecto salen del tamaño de la escena. Pasa la vista `c` de camara_viva."""
+    haz = _lee_haz(haz); b = getattr(p, 'base', p); k = b.nombre, n, semilla; e = b.centro; radio = radio or e * .00055; vuelo = vuelo or e * .022
+    if k not in _pol:
+        g = np.random.default_rng(semilla); u, v = g.integers(0, b.ancho, n), g.integers(0, b.alto, n); z = np.minimum(b.z[v, u], 1e3); z0 = np.percentile(b.z, 2) * .45; z = z0 + (np.maximum(z, z0) - z0) * g.random(n) ** .7
+        vx, vy = ((u + .5) / b.ancho * 2 - 1 + b.proy[0, 2]) * z / b.proy[0, 0], (1 - (v + .5) / b.alto * 2 + b.proy[1, 2]) * z / b.proy[1, 1]; I = np.linalg.inv(b.vista); X = np.stack([vx, vy, -z], 1) @ I[:3, :3].T + I[:3, 3]
+        _pol[k] = X, g.uniform(0, 2 * np.pi, (n, 4)), g.integers(1, 3, (n, 3)), g.uniform(.35, 1, (n, 3)) * (1, 1, .7), g.uniform(.5, 1.25, n), g.uniform(.3, 1, n), g.integers(1, 4, n)
+    X, f, v, a, r, br, w = _pol[k]; T = 2 * np.pi; pos = lambda t: X + vuelo * a * np.sin(T * v * t + f[:, :3]); x = pos(fase); s = _sol(haz, x) * br * (.55 + .45 * np.sin(T * w * fase + f[:, 3])) * fuerza
+    return puntos(lin, p, x, color, radio * r, s, foco=foco, antes=pos(fase - 1 / N), despues=pos(fase + 1 / N), suave=e * .003)

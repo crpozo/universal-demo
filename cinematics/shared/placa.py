@@ -123,6 +123,14 @@ def _hash(n):
     if e in (0, 255): h ^= 1 << 23
     return np.array([h], np.uint32).view(np.float32)[0]
 
+def _cobertura(e, xs):
+    """Cobertura 0..1 de unos objetos a partir de las capas Cryptomatte de un EXR."""
+    ids = [_hash(o.name) for o in _objetos(xs)]; m = 0
+    for k, v in e.items():
+        if 'CryptoObject' in k and v.ndim == 3:
+            for a in (0, 2): m = m + np.where(np.isin(v[..., a], ids), v[..., a + 1], 0)
+    return np.clip(m, 0, 1).astype(np.float32)
+
 def _exr_salida(sc, r):
     s = sc.render.image_settings
     if hasattr(s, 'media_type'): s.media_type = 'MULTI_LAYER_IMAGE'
@@ -149,11 +157,7 @@ def sacar(sc, cam, salida, mascaras=None, transparentes=None, camara=None, calid
     capas |= {'albedo': alb, 'normal': nor}
     if sc.render.film_transparent: capas['alfa'] = comb[..., 3]
     for n, xs in (mascaras or {}).items():
-        ids = {_hash(o.name) for o in _objetos(xs)}; m = 0
-        for k, v in e.items():
-            if 'CryptoObject' in k and v.ndim == 3:
-                for a in (0, 2): m = m + np.where(np.isin(v[..., a], list(ids)), v[..., a + 1], 0)
-        capas['m_' + n] = np.clip(m, 0, 1).astype(np.float32)
+        capas['m_' + n] = _cobertura(e, xs)
     t2 = time.time()
     # Profundidad aparte: una muestra en el centro exacto del pixel y sin los vidrios.
     ocultos = [o for o in _objetos(transparentes or []) if o.visible_camera]; c = sc.cycles; r = sc.render
@@ -168,3 +172,36 @@ def sacar(sc, cam, salida, mascaras=None, transparentes=None, camara=None, calid
     os.remove(tmp); guardar_exr(salida, capas)
     print(f'placa {os.path.basename(salida)}: render {t1 - t0:.1f} s, limpieza {t2 - t1:.1f} s ({len(luz)} grupos), profundidad y guardado {time.time() - t2:.1f} s; capas {list(capas)}', flush=True)
     return salida
+
+# ---------------------------------------------------------------- Datos para comp.pantallas, comp.vaiven y comp.polvo
+def esquinas_pantallas(xs, salida=None):
+    """Esquinas (K,4,3) en metros de cada pantalla plana con UV: abajo izq., abajo der., arriba der., arriba izq. Guarda .npy si das ruta."""
+    o = []
+    for x in _objetos(xs):
+        if x.type != 'MESH' or not x.data.uv_layers: continue
+        d = x.data; uv = np.empty(len(d.loops) * 2); d.uv_layers.active.data.foreach_get('uv', uv); uv = uv.reshape(-1, 2); vi = np.empty(len(d.loops), int); d.loops.foreach_get('vertex_index', vi); M = np.array(x.matrix_world)
+        o.append([M[:3, :3] @ np.array(d.vertices[vi[np.argmin(((uv - c) ** 2).sum(1))]].co) + M[:3, 3] for c in ((0, 0), (1, 0), (1, 1), (0, 1))])
+    o = np.array(o)
+    if salida: np.save(ruta(salida), o)
+    return o
+
+def agregar_mascaras(sc, salida, mascaras, muestras=16):
+    """Agrega máscaras a una placa ya hecha sin repetir la luz: mismo encuadre, sin rebotes, unas pocas muestras."""
+    import bpy
+    salida = ruta(salida); vl = sc.view_layers[0]; c = sc.cycles; tmp = salida[:-4] + '.masc.exr'; g = c.samples, c.max_bounces, c.use_denoising, c.use_adaptive_sampling
+    c.samples, c.max_bounces, c.use_denoising, c.use_adaptive_sampling = muestras, 0, False, False; vl.use_pass_cryptomatte_object = True; vl.pass_cryptomatte_depth = 6; _exr_salida(sc, tmp); bpy.ops.render.render(write_still=True); e = leer_exr(tmp); os.remove(tmp); q = leer_exr(salida)
+    for n, xs in mascaras.items(): q['m_' + n] = _cobertura(e, xs)
+    guardar_exr(salida, q); vl.use_pass_cryptomatte_object = False; c.samples, c.max_bounces, c.use_denoising, c.use_adaptive_sampling = g
+
+def mapa_sol(sc, sol, salida, transparentes=None, lado=30, pix=1500, centro=(0, 0, 1)):
+    """Profundidad vista desde el sol (mismo formato que la obra 01): dice qué puntos del aire reciben luz directa."""
+    import bpy; from mathutils import Vector as V
+    d = (sol.matrix_world.to_3x3() @ V((0, 0, -1))).normalized(); k = bpy.data.cameras.new('desde_sol'); k.type = 'ORTHO'; k.ortho_scale = lado; k.clip_end = 20 * lado; o = bpy.data.objects.new('desde_sol', k); sc.collection.objects.link(o)
+    o.rotation_mode = 'QUATERNION'; o.rotation_quaternion = d.to_track_quat('-Z', 'Y'); o.location = V(centro) - d * lado * 2; bpy.context.view_layer.update(); r, c, vl = sc.render, sc.cycles, sc.view_layers[0]; tmp = ruta(salida) + '.exr'
+    g = sc.camera, r.resolution_x, r.resolution_y, c.samples, c.use_denoising, c.pixel_filter_type, c.filter_width, c.max_bounces, c.use_adaptive_sampling, vl.use_pass_z; oc = [x for x in _objetos(transparentes or []) if x.visible_camera]
+    for x in oc: x.visible_camera = False
+    sc.camera, r.resolution_x, r.resolution_y, c.samples, c.use_denoising, c.pixel_filter_type, c.filter_width, c.max_bounces, c.use_adaptive_sampling, vl.use_pass_z = o, pix, pix, 1, False, 'BOX', .01, 0, False, True
+    _exr_salida(sc, tmp); bpy.ops.render.render(write_still=True); z = next(v for n, v in leer_exr(tmp).items() if n.endswith(('Depth', '.Z')) or n == 'Z'); os.remove(tmp)
+    for x in oc: x.visible_camera = True
+    sc.camera, r.resolution_x, r.resolution_y, c.samples, c.use_denoising, c.pixel_filter_type, c.filter_width, c.max_bounces, c.use_adaptive_sampling, vl.use_pass_z = g; W = np.array(o.matrix_world.inverted()); e = pix / lado; bpy.data.objects.remove(o)
+    np.savez_compressed(ruta(salida), z=np.minimum(z, 1e4).astype(np.float32), matriz=np.array([W[0] * e + [0, 0, 0, pix / 2], -W[1] * e + [0, 0, 0, pix / 2], -W[2]]), dir=np.array(d))

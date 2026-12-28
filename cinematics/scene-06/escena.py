@@ -12,7 +12,7 @@ techos = ciudad.construir(curva)
 def poner(d, p=(0, 0, 0), g=0): o = bpy.data.objects.new(d.name, d); o.location = p; o.rotation_euler = (0, 0, g); sc.collection.objects.link(o); return o
 def canto(o, b=.05): x = o.modifiers.new('canto', 'BEVEL'); x.width = b; x.segments = 2; x.limit_method = 'ANGLE'; return o
 porc = mat('porcelana_sede', (.78, .765, .74), .35, coat=.2); led = mat('led_piso', (1, .80, .58), .5, em=15)
-mod, ofi = oficina(estado='orden', detalle=arg('detalle', 'alto'), luz=None)
+mod, ofi = oficina(estado='orden', detalle=arg('detalle', 'medio'), luz=None)
 planta = ofi['raiz']; sc.collection.children.unlink(planta)
 def isla(k):
     """Copia suelta de una isla de la oficina, centrada en su origen, para poblar el frente de cada piso."""
@@ -57,34 +57,43 @@ for k in range(red.NIVELES):
     q, w = math.cos(g), math.sin(g); C = np.array([(cx + (x * q - y * w) * 1.012, cy + (x * w + y * q) * 1.012, zz) for x, y in P + P[:1]])
     grupo_luz(tubo(C, .055, tuple(np.array(estilo.AZUL) * .75 + np.array(estilo.CIAN) * .25), 8, nombre='canto_nuevo'), f'nuevo_{k}')
     if k < red.NIVELES - 1: grupo_luz(tubo(np.linspace((cx, cy, zz + .1), (cx, cy, zz + red.SALTO - .1), 12), .13 * (1 - .5 * t), (.30, .55, 1), 7, nombre='nucleo'), f'nuevo_{k}')
+CAMS = {'a': ((38, -78, 40), (1, 0, 11.5), 46), 'b': ((30, -72, 32), (2, 0, 13.0), 44), 'c': ((46, -92, 52), (0, 4, 11), 46), 'd': ((58, -101, 50), (1.5, 0, 14.5), 46), 'e': ((50, -92, 44), (4, 2, 15), 44)}
+p, q, l = CAMS[arg('cam', 'd')]; cam = camara(p, q, l, math.dist(p, (cx, cy, red.AZOTEA)), float(arg('f', .16)))
 # ---------- red ----------
 if modo != 'gris':
     az = tuple(estilo.AZUL)
     F = float(arg('fuerza', 4.5))
     for P, des, gr in red.suben(): corriente(curva(P, 360), red.GRUPOS, desfase=des, radio=.04 * gr, color=az, fuerza=F, tramos=10, prefijo='flujo', hilos=2, abre=.07, vueltas=4)
-    cerca = sorted((t for t in techos if t[1] > -8 and 34 < math.hypot(t[0], t[1]) < 210), key=lambda t: math.hypot(t[0], t[1])); R = random.Random(5); nodos = []; ang = []; gn = []
-    for t in cerca:
-        a = math.atan2(t[1], t[0]); r = math.hypot(t[0], t[1])
-        if all(abs(a - b) > (.30 if r < 90 else .16) or abs(r - q) > 60 for b, q in ang): ang.append((a, r)); nodos.append(t)
-        if len(nodos) >= 13: break
-    esq = [(-13.4, 8.2), (13.4, 8.2), (13.4, red.FRENTE + .3), (-13.4, red.FRENTE + .3)]
+    # Pocos nodos, repartidos en abanico: cada uno llega a la sede con un arco de doble comba y algunos se enlazan entre sí.
+    from bpy_extras.object_utils import world_to_camera_view as vista
+    sc.render.resolution_x, sc.render.resolution_y = estilo.PLACA; bpy.context.view_layer.update(); dg = bpy.context.evaluated_depsgraph_get(); ojo = cam.matrix_world.translation; nodos = []; gn = []; R = random.Random(5)
+    def seve(t):
+        q = V((*t[:2], t[2] + 3.6)); d = q - ojo; return not sc.ray_cast(dg, ojo, d.normalized(), distance=d.length - .5)[0]
+    cand = [(t, vista(sc, cam, V((*t[:2], t[2] + 3.2)))) for t in techos if t[1] > -8]; cand = [(t, q.x, 1 - q.y) for t, q in cand if .05 < q.x < .95 and .13 < 1 - q.y < .50 and q.z > 0]; cand = [c for c in cand if seve(c[0])]
+    for mx, my in ((.10, .36), (.25, .17), (.36, .15), (.60, .14), (.74, .22), (.90, .30), (.70, .30)):      # nodos en azoteas que la cámara ve, repartidos en abanico
+        libres = [c for c in cand if c[0] not in nodos]
+        if libres: nodos.append(min(libres, key=lambda c: math.hypot(c[1] - mx, (c[2] - my) * .6))[0])
+    print('nodos', [tuple(round(v) for v in t) for t in nodos])
+    esq = [(-13.4, 8.2), (13.4, 8.2), (13.4, red.FRENTE + .3), (-13.4, red.FRENTE + .3)]; llega = [3, 0, 0, 1, 1, 2, 1]
+    arcos = []                                             # los dibuja la composición: así tienen paralaje exacto y pulso continuo; en la placa queda el mástil
     for k, t in enumerate(nodos):
-        r = math.hypot(t[0], t[1]); e = min(esq, key=lambda e: math.hypot(e[0] - t[0], e[1] - t[1])); g = R.randrange(red.GRUPOS); gn.append((*t[:2], t[2] + 1.6, g)); A = curva(red.arco((*t[:2], t[2] + .8), (*e, red.AZOTEA + .9), 1.5 + r * .035), 300)
-        corriente(A, red.GRUPOS, desfase=g, radio=.042 + r * .0004, color=az, fuerza=F, tramos=10, prefijo='flujo', hilos=2, abre=.10 + r * .0007, vueltas=3)
-        bpy.ops.mesh.primitive_uv_sphere_add(segments=16, ring_count=8, radius=.45 + r * .003, location=(*t[:2], t[2] + .8)); o = bpy.context.object; o.data.materials.append(mat('nodo', (.10, .30, 1), .5, em=14)); grupo_luz(o, f'flujo_{g:02d}')
-    for a, b_ in zip(nodos, nodos[1:]):
-        if math.dist(a[:2], b_[:2]) < 130: corriente(curva(red.arco((*a[:2], a[2] + .8), (*b_[:2], b_[2] + .8), 7), 240), red.GRUPOS, desfase=R.randrange(red.GRUPOS), radio=.05, color=az, fuerza=F, tramos=10, prefijo='flujo', hilos=1)
-    json.dump({'nodos': gn}, open(f'{D}/nodos.json', 'w'))
+        r = math.hypot(t[0], t[1]); e = esq[llega[k]]; A = curva(red.arco((*t[:2], t[2] + 3.2), (*e, red.AZOTEA + 1.0), 3 + r * .055, (-1) ** k * r * .10), 260); arcos.append(dict(p=A.round(3).tolist(), fase=k * .29 % 1, grosor=.055 + r * .0004, llega=True))
+        for q, h in (((*t[:2], t[2] - .5), 3.5), ((*e, red.AZOTEA), .9)): b = Bloque(); b.caja(-.07, .07, -.07, .07, 0, h, porc); poner(b.malla('mastil'), q)
+    for a, b in ((0, 1), (1, 2), (3, 4), (4, 5)):
+        if max(a, b) >= len(nodos): continue
+        a, b = nodos[a], nodos[b]; r = math.dist(a[:2], b[:2]); arcos.append(dict(p=curva(red.arco((*a[:2], a[2] + 3.2), (*b[:2], b[2] + 3.2), 2 + r * .05, r * .10), 220).round(3).tolist(), fase=R.random(), grosor=.05, llega=False))
+    json.dump({'nodos': [(*t[:2], t[2] + 3.2) for t in nodos], 'esquinas': [(*esq[k], red.AZOTEA + 1.0) for k in sorted(set(llega[:len(nodos)]))], 'arcos': arcos}, open(f'{D}/nodos.json', 'w'))
 # ---------- luz ----------
-e, a = math.radians(float(arg('elev', 14))), math.radians(float(arg('azim', -12))); sol(hacia=-V((math.cos(e) * math.cos(a), math.cos(e) * math.sin(a), math.sin(e))), fuerza=5.0, angulo=.03, color=(1, .62, .36))
-w = cielo((.5, .6, .8), 1); T = w.node_tree; co = T.nodes.new('ShaderNodeTexCoord'); sx = T.nodes.new('ShaderNodeSeparateXYZ'); ra = T.nodes.new('ShaderNodeValToRGB'); T.links.new(co.outputs['Generated'], sx.inputs[0]); T.links.new(sx.outputs[2], ra.inputs[0]); T.links.new(ra.outputs[0], T.nodes['Background'].inputs[0]); T.nodes['Background'].inputs[1].default_value = .62
-c = ra.color_ramp; c.elements[0].position = 0; c.elements[0].color = (1.0, .66, .46, 1); c.elements[1].position = 1; c.elements[1].color = (.16, .25, .48, 1); k = c.elements.new(.16); k.color = (.72, .64, .66, 1); k = c.elements.new(.45); k.color = (.32, .42, .64, 1)
+for g, da in (('sol_a', 0), ('sol_b', 1.8)):                 # dos soles casi iguales: la composición los funde y las sombras se mueven
+    e, a = math.radians(float(arg('elev', 14)) + da * .4), math.radians(float(arg('azim', -12)) + da); sol(hacia=-V((math.cos(e) * math.cos(a), math.cos(e) * math.sin(a), math.sin(e))), fuerza=9.0, angulo=.02, color=(1, .66, .40), grupo=g)
+w = cielo((.5, .6, .8), 1); T = w.node_tree; co = T.nodes.new('ShaderNodeTexCoord'); sx = T.nodes.new('ShaderNodeSeparateXYZ'); ra = T.nodes.new('ShaderNodeValToRGB'); T.links.new(co.outputs['Generated'], sx.inputs[0]); T.links.new(sx.outputs[2], ra.inputs[0]); T.links.new(ra.outputs[0], T.nodes['Background'].inputs[0]); T.nodes['Background'].inputs[1].default_value = 1.0
+c = ra.color_ramp; c.elements[0].position = 0; c.elements[0].color = (1.0, .70, .50, 1); c.elements[1].position = 1; c.elements[1].color = (.24, .36, .58, 1); k = c.elements.new(.16); k.color = (.86, .72, .66, 1); k = c.elements.new(.45); k.color = (.46, .54, .70, 1)
 for o in bpy.data.objects:
     if o.type == 'MESH' and o.data.name.startswith('edificio'): grupo_luz(o, 'ciudad')
     elif o.type == 'MESH' and o.lightgroup == 'pantallas': grupo_luz(o, 'pantallas')
-CAMS = {'a': ((38, -78, 40), (1, 0, 11.5), 46), 'b': ((30, -72, 32), (2, 0, 13.0), 44), 'c': ((46, -92, 52), (0, 4, 11), 46), 'd': ((58, -101, 50), (1.5, 0, 14.5), 46), 'e': ((50, -92, 44), (4, 2, 15), 44)}
-p, q, l = CAMS[arg('cam', 'd')]; cam = camara(p, q, l, math.dist(p, (cx, cy, red.AZOTEA)), float(arg('f', .16)))
-estilo.preparar(sc, m, esc); sc.cycles.transparent_max_bounces = 24
+estilo.preparar(sc, m, esc); sc.cycles.transparent_max_bounces = 32
 if modo == 'gris': gris()
 if modo in ('gris', 'luz'): sacar(f"{D}/{modo}_{arg('cam', 'd')}.png")
-else: placa.sacar(sc, cam, f'{D}/placa{suf}.exr', transparentes=nuevas + [ofi['objetos']['vidrios']], camara=f'{D}/camara{suf}.json')
+else:
+    mapa_sol(sc, f'{D}/sol{suf}.npz', nuevas + [ofi['objetos']['vidrios']], lado=200, pix=2400, centro=(0, 25, 0))
+    placa.sacar(sc, cam, f'{D}/placa{suf}.exr', transparentes=[ofi['objetos']['vidrios']], mascaras={'agua': [o for o in bpy.data.objects if o.name.startswith('rio')], 'arboles': [o for o in bpy.data.objects if o.name.startswith('arbol')]}, camara=f'{D}/camara{suf}.json')

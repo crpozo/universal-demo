@@ -12,9 +12,9 @@ def ciudad(w=2400, h=1000):
     a = cv2.GaussianBlur(a, (0, 0), 14); L = np.zeros_like(a)
     for x, b, t in T:
         c0 = np.array((1, .72, .42)) if r.random() < .62 else np.array((.80, .88, 1))
-        for yy in range(t + 24, h - 10, 34):
-            for xx in range(x + 16, x + b - 8, 30):
-                if r.random() < .17: q = c0 * r.uniform(.05, .34) * (1.0 if r.random() < .9 else 2.2); m = L[max(0, yy - 13):yy + 14, max(0, xx - 13):xx + 14]; d = np.zeros((27, 27, 3), np.float32); cv2.circle(d, (13, 13), 11, tuple(float(v) for v in q), -1, cv2.LINE_AA); m += d[:m.shape[0], :m.shape[1]]
+        for yy in range(t + 20, h - 10, 27):
+            for xx in range(x + 14, x + b - 8, 24):
+                if r.random() < .30: q = c0 * r.uniform(.03, .36) ** 1.2 * (1.0 if r.random() < .9 else 2.2); m = L[max(0, yy - 13):yy + 14, max(0, xx - 13):xx + 14]; d = np.zeros((27, 27, 3), np.float32); cv2.circle(d, (13, 13), 8, tuple(float(v) for v in q), -1, cv2.LINE_AA); m += d[:m.shape[0], :m.shape[1]]
     a += cv2.GaussianBlur(L, (0, 0), 1.6) * .75 + cv2.GaussianBlur(L, (0, 0), 22) * .6; o = np.ones((h, w, 4), np.float32); o[..., :3] = a
     im = bpy.data.images.new('ciudad', w, h, float_buffer=True); im.colorspace_settings.name = 'Non-Color'; im.pixels.foreach_set(o[::-1].ravel()); im.pack(); return im
 
@@ -27,8 +27,8 @@ def pieza():
     v = np.concatenate(filas + [np.array([[0, 0, 0], [0, 0, forma.ALTO]])]); K = len(filas); f = [(i * n + j, i * n + (j + 1) % n, (i + 1) * n + (j + 1) % n, (i + 1) * n + j) for i in range(K - 1) for j in range(n)]
     f += [((j + 1) % n, j, K * n) for j in range(n)] + [((K - 1) * n + j, (K - 1) * n + (j + 1) % n, K * n + 1) for j in range(n)]
     vid = mat('vidrio', (.965, .985, 1), .0, trans=1, ior=1.47, var=0); o = [pon(malla('pieza', v, f, vid, angulo=60), (0, 0, .0004))]
-    luz = mat('hilo', (.10, .30, 1), 1, emis=1, var=0, brillo=0); E = luz.node_tree.nodes['Principled BSDF'].inputs; E['Base Color'].default_value = (0, 0, 0, 1); E['Emission Color'].default_value = (.075, .235, 1, 1); E['Emission Strength'].default_value = 26
-    for q in range(3): u = np.linspace(0, 1, 160); h = pon(tubo(forma.hilo(q, u), .0021 * np.clip(np.minimum(u, 1 - u) * 22, .1, 1) ** .5, luz, 14, nombre='hilo')); h.lightgroup = 'nucleo'; o.append(h)
+    luz = mat('hilo', (.10, .30, 1), 1, emis=1, var=0, brillo=0); E = luz.node_tree.nodes['Principled BSDF'].inputs; E['Base Color'].default_value = (0, 0, 0, 1); E['Emission Color'].default_value = (.040, .170, 1, 1); E['Emission Strength'].default_value = 11
+    for q in range(3): u = np.linspace(0, 1, 160); h = pon(tubo(forma.hilo(q, u), .0017 * np.clip(np.minimum(u, 1 - u) * 22, .1, 1) ** .5, luz, 14, nombre='hilo')); h.lightgroup = 'nucleo'; o.append(h)
     return o
 
 def silla(x, y, g):
@@ -37,7 +37,7 @@ def silla(x, y, g):
     pon(caja(.47, .45, .07, t, .03, 4, 'silla'), (0, -.10, .42), padre=e); pon(torno([(0, 0), (.022, 0), (.022, .42), (0, .42)], m, 24, nombre='silla'), (0, -.1, 0), padre=e)
 
 def escena(con_pieza=True):
-    sc = nueva(); mundo(sc, (.30, .42, .80), .012, 'noche')
+    sc = nueva(); mundo(sc, (.30, .42, .80), .012, 'cielo')
     madera = mat('madera', (.030, .024, .021), .27, var=.10, esc=5, grano=.05, esc_grano=900, capa=.35, rug_capa=.16); T = madera.node_tree; b = T.nodes['Principled BSDF']                # nogal oscuro con veta
     co = T.nodes.new('ShaderNodeTexCoord'); mp = T.nodes.new('ShaderNodeMapping'); mp.inputs['Scale'].default_value = (1.4, 26, 1); z = T.nodes.new('ShaderNodeTexNoise'); z.inputs['Scale'].default_value = 3; z.inputs['Detail'].default_value = 9; z.inputs['Distortion'].default_value = .6; cr = T.nodes.new('ShaderNodeValToRGB'); cr.color_ramp.elements[0].position = .32; cr.color_ramp.elements[1].position = .72; cr.color_ramp.elements[0].color = (.012, .010, .010, 1); cr.color_ramp.elements[1].color = (.066, .047, .036, 1)
     T.links.new(co.outputs['Object'], mp.inputs[0]); T.links.new(mp.outputs[0], z.inputs[0]); T.links.new(z.outputs[0], cr.inputs[0]); T.links.new(cr.outputs[0], b.inputs['Base Color'])
@@ -51,13 +51,17 @@ def escena(con_pieza=True):
     # rastro humano: cuaderno y lápiz que alguien dejó
     pap = mat('papel', (.62, .61, .58), .8, var=.05); cub = mat('cubierta', (.030, .034, .045), .6, var=.08, grano=.2, esc_grano=800); c = pon(caja(.150, .212, .011, pap, .0015, 2, 'cuaderno'), (.47, .17, .0022), (0, 0, math.radians(-24))); pon(caja(.156, .218, .0022, cub, .001, 2, 'cuaderno'), (0, 0, -.0022), padre=c); pon(caja(.156, .218, .0022, cub, .001, 2, 'cuaderno'), (0, 0, .011), padre=c)
     pon(torno(redondear([(0, 0), (.0007, .001), (.0036, .014), (.0036, .135), (0, .138)], .0005), mat('aluminio', (.80, .81, .83), .27, 1), 32, nombre='lapiz'), (.40, .235, .0170), (math.pi / 2, 0, math.radians(48)))
-    area('luna', (-2.2, 2.6, 1.7), (0, .1, 0), (1.6, 1.2), 26, (.56, .70, 1), 'luna'); area('canto', (1.5, 1.5, .75), (0, 0, .14), (.30, 1.0), 9, (.88, .93, 1), 'luna'); area('colgante', (.1, -.1, 1.75), (0, .05, 0), (1.5, .30), 7, (1, .86, .70), 'colgante')
+    area('luna', (-2.2, 2.6, 1.7), (0, .1, 0), (1.6, 1.2), 26, (.56, .70, 1), 'luna'); o = bpy.data.objects['luna']; o.visible_glossy = False; area('canto', (.95, 1.95, 1.55), (0, 0, .16), (.35, 1.1), 15, (.88, .93, 1), 'canto'); canto = bpy.data.objects['canto']; area('colgante', (.1, -.1, 1.75), (0, .05, 0), (1.5, .30), 7, (1, .86, .70), 'colgante')
     # lo que la nube de partículas le hace a la mesa: una bola de luz suave que la cámara no ve
-    n = mat('nube', (1, .72, .40), 1, emis=1.2, var=0, brillo=0); n.node_tree.nodes['Principled BSDF'].inputs['Base Color'].default_value = (0, 0, 0, 1); o = pon(torno([(.13 * math.sin(a), -.15 * math.cos(a)) for a in np.linspace(0, math.pi, 30)], n, 48, nombre='nube'), (0, 0, .165)); o.visible_camera = False; o.visible_shadow = False; o.visible_transmission = False; o.visible_glossy = False; o.lightgroup = 'nube'
-    p = pieza() if con_pieza else []; camara((.0, -1.46, .37), (0, 0, .135), 50, foco=(0, -.05, .15), f=3.2); return sc, p
+    n = mat('nube', (1, .72, .40), 1, emis=1.2, var=0, brillo=0); n.node_tree.nodes['Principled BSDF'].inputs['Base Color'].default_value = (0, 0, 0, 1); o = pon(torno([(.15 * math.sin(a), -.17 * math.cos(a)) for a in np.linspace(0, math.pi, 30)], n, 48, nombre='nube'), (0, 0, .185)); o.visible_camera = False; o.visible_shadow = False; o.visible_transmission = False; o.visible_glossy = False; o.lightgroup = 'nube'
+    p = pieza() if con_pieza else []; # el contraluz recorta la pieza, las sillas y el cuaderno, pero no deja mancha en la mesa
+    rec = bpy.data.collections.new('recibe_canto'); [rec.objects.link(o) for o in sc.objects if o.type == 'MESH' and o.name.split('.')[0] in ('pieza', 'silla', 'cuaderno', 'lapiz')]; canto.light_linking.receiver_collection = rec
+    camara((.0, -1.46, .385), (0, 0, .158), 48, foco=(0, -.06, .17), f=3.2); return sc, p
 
 if __name__ == '__main__':
     a = sys.argv[1:] or ['prueba']; sola = 'sola' in a; sc, p = escena(not sola)
     if a[0] == 'prueba': prueba(sc, f'{SAL}/prueba.png', .4, int(a[1]) if len(a) > 1 else 40, 1)
     if a[0] == 'placa':
-        e = float(a[3]) if len(a) > 3 else 1; s = '' if e == 1 else '-p'; estilo.preparar; sacar(sc, f'renders/scene-05/placa-{a[1]}{s}.exr', int(a[2]), e, mascaras={'pieza': p[:1]} if p else None, camara=f'renders/scene-05/camara-{a[1]}{s}.json')
+        e = float(a[3]) if len(a) > 3 else 1; s = '' if e == 1 else '-p'
+        if p: R_ = sc.render; R_.use_border, R_.use_crop_to_border, R_.border_min_x, R_.border_max_x, R_.border_min_y, R_.border_max_y = True, False, .24, .76, 0, .97      # solo cambia el centro: la mitad del costo
+        sacar(sc, f'renders/scene-05/placa-{a[1]}{s}.exr', int(a[2]), e, mascaras={'pieza': p[:1]} if p else None, camara=f'renders/scene-05/camara-{a[1]}{s}.json')

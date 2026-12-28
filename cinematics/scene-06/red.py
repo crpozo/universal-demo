@@ -16,5 +16,6 @@ def suben():
         o.append(([(x, f, piso(0) + 1.6), (x, f, piso(1)), (x, f, piso(2)), (x, f, AZOTEA - .3), (x, f + .5, AZOTEA + .75), (x + (CENTRO[0] - x) * .25, f + 3.2, AZOTEA + .85), (CENTRO[0] + (x - CENTRO[0]) * .35, CENTRO[1] - 4.4, AZOTEA + .8), (CENTRO[0], CENTRO[1] - .5, AZOTEA + .8)], d, 1.0))
         for k in range(PISOS): y = (-.5, -3.6, .2)[n] + DY - 1.6; z = piso(k) + .2; o.append(([(x, y + 1.2, z + 1.15), (x, y, z + .95), (x, y - 1.8, z + .30), (x, f + 1.2, z + .25), (x, f + .1, z + .9), (x, f, z + 2.0)], d + 2 * k + 5, .75))
     return o
-def arco(a, b, alto):
-    a, b = np.array(a, float), np.array(b, float); t = np.linspace(0, 1, 9)[:, None]; return a + (b - a) * t + np.array([0, 0, 1.]) * alto * 4 * t * (1 - t)
+def arco(a, b, alto, lado=0.):
+    """Arco suave entre dos puntos, con comba hacia arriba y hacia un lado (metros en el centro)."""
+    a, b = np.array(a, float), np.array(b, float); t = np.linspace(0, 1, 13)[:, None]; d = b - a; q = np.array([-d[1], d[0], 0]) / (np.hypot(d[0], d[1]) + 1e-9); return a + d * t + (np.array([0, 0, 1.]) * alto + q * lado) * 4 * t * (1 - t)

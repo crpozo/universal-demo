@@ -6,7 +6,7 @@ import os, sys, numpy as np, cv2
 AQUI = os.path.dirname(os.path.abspath(__file__)); SAL = os.path.join(os.path.dirname(AQUI), 'renders', 'museo'); DEST = os.path.join(os.path.dirname(os.path.dirname(AQUI)), 'src', 'museo', 'sala')
 ALB = {'muro': (.76, .705, .675), 'piso': (.44, .415, .40), 'sofito1': (.76, .715, .69), 'sofito2': (.76, .715, .69), 'tiro': (.76, .715, .69)}
 # intensidad y color de cada luz (se ajustan aquí, sin volver a hornear)
-LUZ = {'cielo': (1, 1, 1), 'foso': (1, 1, 1), 'anillo': (1, 1, 1)}; RETOQUE = {k: (1, 1, 1) for k in ALB}; BASE = {k: (0, 0, 0) for k in ALB}
+LUZ = {k: (1, 1, 1) for k in ('cielo', 'foso', 'anillo', 'relleno')}; RETOQUE = {k: (1, 1, 1) for k in ALB}
 exec(open(os.path.join(AQUI, 'ajuste.py')).read())
 def gira(a, s):       # suavizado en ángulo, cíclico
     m = min(a.shape[1] // 2, int(s * 4) + 1); b = np.concatenate([a[:, -m:], a, a[:, :m]], 1); return cv2.GaussianBlur(b, (0, 0), sigmaX=s, sigmaY=.01)[:, m:-m]
@@ -27,15 +27,18 @@ def piso(a, w, s, asim):
 def cargar(k, luz):
     a = np.load(f'{SAL}/{luz}_{k}.npy').astype(np.float32); asim = luz == 'cielo'; e = a.shape[1] / (512 if k == 'piso' else 3072 if k == 'muro' else 1024)
     if k == 'piso': return piso(a, 512, 2.2 * e + .4, asim)
-    if k == 'muro': return anillo(a, 1536, 128, 2 * e, .7 * e, asim)
-    return anillo(a, 1536, {'sofito1': 64, 'sofito2': 16, 'tiro': 32}[k], 22 * e, 1.2 * e, asim)
+    if k == 'muro':                                                  # el zócalo tapa la base del muro: se copia la luz de más arriba
+        z = max(1, round(a.shape[0] * .075 / 3.84)); a[:z] = a[z:z + 1]
+        return anillo(a, 1536, 128, 2 * e, .7 * e, asim)
+    return anillo(a, 1536, {'sofito1': 64, 'sofito2': 16, 'tiro': 32}[k], (40 if k == 'sofito1' else 120) * e, 1.2 * e, asim)
 def codifica(c): return np.sqrt(np.clip(c, 0, 1.21)) / 1.1
 def guardar(n, c, q=101):
     f = os.path.join(DEST, n); x = codifica(c)[::-1, :, ::-1] * 255; x = np.clip(x + np.random.default_rng(1).uniform(0, 1, x.shape), 0, 255).astype(np.uint8); cv2.imwrite(f, x, [cv2.IMWRITE_WEBP_QUALITY, q]); print(n, x.shape, os.path.getsize(f) // 1024, 'KB')
 if __name__ == '__main__':
     M = {}
     for k in ALB:
-        S = {l: cargar(k, l) for l in LUZ}; M[k] = (sum(S[l] * np.array(LUZ[l], np.float32) for l in LUZ) + np.array(BASE[k], np.float32)) * np.array(ALB[k], np.float32) * np.array(RETOQUE[k], np.float32)
+        S = {l: cargar(k, l) for l in LUZ}; E = sum(S[l] * np.array(LUZ[l], np.float32) for l in LUZ)
+        M[k] = E * np.array(ALB[k], np.float32) * np.array(RETOQUE[k], np.float32) if k not in ('piso', 'muro') else {'piso': suelo, 'muro': pared}[k](S)
         if '-v' in sys.argv:
             for l in LUZ:
                 a = S[l] * np.array(ALB[k]); f = (lambda y, x: a[min(a.shape[0] - 1, int(y * a.shape[0])), int(x * a.shape[1]) % a.shape[1]].round(4).tolist())

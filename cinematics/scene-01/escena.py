@@ -25,8 +25,17 @@ def ventanales(lejos=19, vano=2.7, pilar=1.7, alto=15):
     o.visible_camera = o.visible_diffuse = o.visible_glossy = o.visible_transmission = False; return o
 gobo = ventanales()
 estilo.preparar(sc, m, esc)
+giro_sol = float(arg('giro', 1.4))
+if modo == 'sol_b':
+    # Segundo sol, girado un poco y sin ninguna otra luz: fundirlo con el primero mueve las sombras como si pasara una nube.
+    from mathutils import Euler
+    for o in bpy.data.objects:
+        if o.type == 'LIGHT':
+            if o.data.type == 'SUN': o.rotation_euler = (Euler((0, 0, math.radians(giro_sol))).to_matrix() @ Euler((math.radians(giro_sol * .35), 0, 0)).to_matrix() @ o.rotation_euler.to_matrix()).to_euler()
+            else: o.hide_render = True
+    sc.world.node_tree.nodes['Background'].inputs[1].default_value = 0
 if modo == 'gris': gris()
-else:
+elif modo != 'sol_b':
     for k, T in enumerate(rutas.TRAZOS):
         C = curva(T, 420); s = np.linspace(0, 1, len(C)); br = np.clip(s / .04, 0, 1) * np.clip((rutas.APAGA[k] - s) / .28, 0, 1) ** 1.3
         corriente(C, rutas.GRUPOS, desfase=[0, 3, 6, 8][k], radio=.0095, color=(1, .40, .07), fuerza=9, brillo=br, tramos=12, prefijo='trazo', hilos=2, abre=.045, vueltas=5)
@@ -46,6 +55,7 @@ def mapa_sol(ruta, lado=30, pix=1500):
     gobo.visible_camera = True; z = fondo(o, pix, pix, True); gobo.visible_camera = False; W = np.array(o.matrix_world.inverted()); k = pix / lado; M = np.array([W[0] * k + [0, 0, 0, pix / 2], -W[1] * k + [0, 0, 0, pix / 2], -W[2]])
     np.savez_compressed(ruta, z=z, matriz=M, dir=np.array(d), con_vidrio=fondo(cam, sc.render.resolution_x, sc.render.resolution_y, False))
 if modo in ('gris', 'luz'): sacar(f"{D}/{modo}_{arg('cam', 'c')}.png")
+elif modo == 'sol_b': placa.sacar(sc, cam, f'{D}/placa_b{suf}.exr', transparentes=[vidrios()], camara=f'{D}/camara_b{suf}.json', mascaras={n: [ofi['objetos'][n]] for n in ('plantas', 'pantallas', 'personas')})
 else:
     mapa_sol(f'{D}/sol{suf}.npz')
     placa.sacar(sc, cam, f'{D}/placa{suf}.exr', transparentes=[vidrios()] if ofi else vidrios(), camara=f'{D}/camara{suf}.json')

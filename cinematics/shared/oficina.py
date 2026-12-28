@@ -261,7 +261,9 @@ def construir(estado='orden', detalle='alto', luz='atardecer', cerrado=False, se
             if not bajo:
                 P(tazas[r.randrange(2)], 'muebles', (op * r.uniform(.42, .5), r.uniform(.5, .62), z), r.uniform(0, 6))
                 if r.random() < .6: P(lap, 'muebles', (s2 * .64, .86, z), r.uniform(0, 6))
-                if r.random() < (.62 if lado > 0 else .0): P(lam, 'muebles', (op * .62, .80, z), op * r.uniform(.5, 1.1) + math.pi * 0); P(bom, 'muebles', (op * .62, .80, z), op * r.uniform(.5, 1.1), grupo='artificial').matrix_world = C['muebles'].objects[-2].matrix_world
+                if lado > 0 and r.random() < .62:
+                    gl = op * r.uniform(.5, 1.1); P(lam, 'muebles', (op * .62, .80, z), gl)
+                    if luz != 'manana': P(bom, 'muebles', (op * .62, .80, z), gl, grupo='artificial')   # de día, apagadas
                 elif 'planta_mesa' in ver and r.random() < .55: P(ver['planta_mesa'], 'plantas', (op * .60, .84, z), r.uniform(0, 6), 1.25)
                 if r.random() < .35: P(tel, 'muebles', (s2 * .58, .62, z), -s2 * .25)
             if caos:
@@ -336,10 +338,10 @@ def _alrededor(pon, R, caos, alto, bajo, ver, caj, car, res, hp, bol):
         d = palma[i % 3] if t == 'g' or not ver else ver['planta_alta' if t == 'a' else 'planta_baja']; pon(d, 'plantas', (x, y, 0), R.uniform(0, 6), R.uniform(.95, 1.2) if t == 'g' else 1.45 if t == 'a' else 1.2)
     libs = [_una(f'librero{i}', m_librero, 2.46, 1.24, 3, i) for i in range(3)]; altos = [_una(f'librero_alto{i}', m_librero, 1.64, 2.12, 5, 20 + i) for i in range(2)]; arch = [_una('arch3', m_archivador), _una('arch2', m_archivador, 1.2, .74, 2)]
     muebles = [(libs[i % 3], (-11.2 + i * 2.5, 9.77, 0), 0) for i in range(3)] + [(altos[i % 2], (-12.78, -7.6 + i * 1.68, 0), -math.pi / 2 + math.pi) for i in range(4)] + [(libs[(i + 1) % 3], (-12.78, 1.4 + i * 2.5, 0), math.pi / 2) for i in range(3)]
-    muebles += [(arch[1], (4.6 + i * 1.21, 9.70, 0), 0) for i in range(6)] + [(arch[0], (12.72, -6.4 + i * .81, 0), -math.pi / 2) for i in range(5)] + [(arch[0], (-2.86 + i * .81, .92, 0), 0) for i in range(3)] + [(arch[0], (9.0 + i * .81, -6.6, 0), 0) for i in range(3)] + [(libs[2], (-9.6, -4.6, 0), 0), (libs[0], (-7.1, -4.6, 0), 0)]
+    muebles += [(arch[1], (4.6 + i * 1.21, 9.70, 0), 0) for i in range(6)] + [(arch[0], (12.72, -6.4 + i * .81, 0), -math.pi / 2) for i in range(5)] + [(libs[1], (-1.75, .95, 0), 0)] + [(arch[0], (9.0 + i * .81, -6.6, 0), 0) for i in range(3)] + [(libs[2], (-9.6, -4.6, 0), 0), (libs[0], (-7.1, -4.6, 0), 0)]
     for d, p, g in muebles: pon(d, 'muebles', p, g)
     # cajas de archivo encima y en pilas
-    sup = [(-11.2 + i * .47 + R.uniform(-.03, .03) - .9, 9.77, 1.25) for i in range(14)] + [(-12.78, .55 + i * .5, 1.25) for i in range(13)] + [(12.72, -6.5 + i * .5, 1.06) for i in range(7)] + [(-3. + i * .47, .92, 1.06) for i in range(5)] + [(-10.7 + i * .47, -4.6, 1.25) for i in range(10)] + [(9. + i * .47, -6.6, 1.06) for i in range(4)] + [(4.4 + i * .5, 9.7, .75) for i in range(14)]
+    sup = [(-11.2 + i * .47 + R.uniform(-.03, .03) - .9, 9.77, 1.25) for i in range(14)] + [(-12.78, .55 + i * .5, 1.25) for i in range(13)] + [(12.72, -6.5 + i * .5, 1.06) for i in range(7)] + [(-2.7 + i * .47, .95, 1.25) for i in range(5)] + [(-10.7 + i * .47, -4.6, 1.25) for i in range(10)] + [(9. + i * .47, -6.6, 1.06) for i in range(4)] + [(4.4 + i * .5, 9.7, .75) for i in range(14)]
     for i, (x, y, z) in enumerate(sup):
         ladoY = abs(x) > 12.5; t = R.random()
         if t < (.82 if caos else .28): 

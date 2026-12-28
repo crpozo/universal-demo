@@ -23,7 +23,7 @@ def concreto(n=2048):
     # manchas con borde: anillos de curado
     b = torcer(ruido(n, 4, 26, 1.1), n * .03, n); borde = np.exp(-((b - .9) / .10) ** 2) - .6 * np.exp(-((b + 1.1) / .16) ** 2)
     poros = np.zeros((n, n), np.float32); q = R.integers(0, n, (2600, 2)); poros[q[:, 0], q[:, 1]] = R.uniform(.3, 1, 2600); poros = cv2.GaussianBlur(poros, (0, 0), .9) * 5
-    tono = .55 * nube + .42 * veta + .16 * fina + .30 * arco + .30 * borde - .55 * poros
+    tono = .62 * nube + .52 * veta + .16 * fina + .30 * arco + .38 * borde - .55 * poros
     # dos fisuras finas
     fis = np.zeros((n, n), np.float32)
     for _ in range(3):
@@ -34,7 +34,7 @@ def concreto(n=2048):
     liso = norma(.6 * torcer(ruido(n, 3, 24, 1.2), n * .02, n) + .5 * arco + .35 * veta + .25 * nube); temp = ruido(n, 2, 14, 1.2)
     return np.stack([.5 + tono * .115, .55 + liso * .17, .5 + temp * .17], -1)
 def detalle(n=1024):
-    grano = ruido(n, 60, 420, .35); llana = torcer(ruido(n, 5, 70, .9, 2.2), n * .015, n); yeso = norma(.55 * grano + .75 * llana)
+    grano = ruido(n, 45, 330, .55); llana = torcer(ruido(n, 5, 70, .9, 2.2), n * .015, n); yeso = norma(.85 * grano + .42 * llana)
     arena = ruido(n, 40, 500, .25); pun = ruido(n, 8, 60, .7); con = norma(.8 * arena + .6 * pun)
     return np.stack([.5 + yeso * .15, .5 + con * .15, .5 + ruido(n, 2, 30, 1.) * .15], -1)
 def guardar(n, a, q):

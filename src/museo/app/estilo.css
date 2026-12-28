@@ -96,6 +96,7 @@ body.plano{height:auto;background:var(--porcelana)}
 
 /* Teléfono en vertical y tableta vertical */
 @media (max-aspect-ratio:1/1){
+  .sup{background:linear-gradient(rgba(244,242,238,.88) 40%,rgba(244,242,238,0));padding-bottom:26px}
   .pie{gap:12px;padding-bottom:max(64px,calc(env(safe-area-inset-bottom) + 56px));background:radial-gradient(ellipse 90% 75% at 50% 70%,rgba(244,242,238,.85),rgba(244,242,238,0) 100%)}
   .fila{gap:4px}
   .fila h2{font-size:clamp(27px,8.4vw,66px);white-space:normal;text-wrap:balance}

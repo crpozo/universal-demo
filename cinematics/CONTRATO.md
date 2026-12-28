@@ -76,6 +76,19 @@ Cada obra tiene `scene-0N/escena.py` (Blender: arma, prueba y saca placas y capa
 
 y con `--hoja`, `renders/scene-0N/hoja.jpg`, un cuadro por segundo. `--previa` hace lo mismo a 960×540.
 
+### Escena viva (requisito del cliente)
+
+Cada video debe sentirse como una escena filmada, nunca como una foto con efectos encima. Mínimo por obra, todo en bucle de 8 s y con ciclos enteros:
+
+1. **Cámara**: recorrido muy suave con paralaje real por profundidad (1 a 2 % del cuadro). Nada de zoom plano.
+2. **Luz que respira**: sol y cielo varían como si pasara una nube, y las sombras se mueven un poco. Para eso la placa lleva dos soles con ángulos cercanos en grupos distintos (`sol_a`, `sol_b`) que se funden.
+3. **Vida secundaria**: hojas de plantas, polvo en los haces de sol, papeles sobre las mesas, reflejos que cambian con las luces.
+4. **Monitores**: contenido abstracto que cambia; su luz sobre la mesa cambia con él (pantallas en dos o tres grupos).
+5. **Desenfoque de movimiento** proporcional a la velocidad, obturador de 180 grados, en papeles, partículas y pulsos.
+6. **Oclusión**: todo lo que se mueve pasa por detrás de lo que tiene delante, incluido el vidrio.
+
+Las personas no se deforman ni se mueven. La obra 01 se valida completa antes de replicar la técnica.
+
 ## Oficina compartida (agente 2)
 
 Metros, Z hacia arriba, origen en el centro. Planta de 26 × 20 m, muros de 4,2 m. Seis islas (departamentos) con centro en (-7,5) (-6.5,-.5) (0,3.2) (5.5,6) (6.5,.2) (.5,-3.6); mesa a .75 m. `shared/referencia_bench.py` tiene la versión de relleno con esta misma planta.

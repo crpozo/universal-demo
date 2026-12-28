@@ -5,20 +5,22 @@
   exportar.py N --previa   renders/scene-0N/previa.mp4 a 960x540, rápido
   exportar.py N --hoja     renders/scene-0N/hoja.jpg, un cuadro por segundo (con --previa, a media resolución: 10 s)
   exportar.py N --cuadro 40   renders/scene-0N/cuadro-040.png a tamaño completo
+  exportar.py N --corto 48    igual que el final pero con 48 cuadros, a renders/scene-0N/; no toca exports/
   Opciones: --procesos 4, --crf 17, --franja (marca en la hoja el recorte 2,2:1 del museo)
 
 componer.py define `cuadro(i)` (imagen lineal, o uint8 ya revelada), `EXPOSICION` y opcionalmente `POSTER` (número de cuadro).
 Se importa una sola vez y se reparte entre procesos: carga las placas al importar, no dentro de cuadro()."""
 import os, sys, time, subprocess, importlib.util, argparse
 a = argparse.ArgumentParser(); a.add_argument('obra', type=int); a.add_argument('--previa', action='store_true'); a.add_argument('--hoja', action='store_true'); a.add_argument('--franja', action='store_true')
-a.add_argument('--cuadro', type=int); a.add_argument('--procesos', type=int, default=4); a.add_argument('--crf', type=float, default=17); a.add_argument('--modulo', help='otro componer.py, para pruebas'); a.add_argument('--salida', help='otra carpeta de exports')
+a.add_argument('--cuadro', type=int); a.add_argument('--corto', type=int, help='solo los primeros K cuadros, para medir'); a.add_argument('--procesos', type=int, default=4); a.add_argument('--crf', type=float, default=17); a.add_argument('--modulo', help='otro componer.py, para pruebas'); a.add_argument('--salida', help='otra carpeta de exports')
 A = a.parse_args(); os.environ['COMP_ESCALA'] = '.5' if A.previa else '1'
+os.environ['NUMBA_THREADING_LAYER'] = 'workqueue'                          # OpenMP mata a los hijos si componer.py ya usó numba antes del fork
 if A.procesos > 1: os.environ['NUMBA_NUM_THREADS'] = '1'                      # un hilo por proceso rinde más que cuatro hilos en uno
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import numpy as np, cv2, estilo, comp
 if A.procesos > 1: cv2.setNumThreads(1)
 from multiprocessing import get_context, shared_memory
-NOM = f'obra-{A.obra:02d}'; ESC = os.path.join(estilo.RAIZ, f'scene-{A.obra:02d}'); REN = os.path.join(estilo.RENDERS, f'scene-{A.obra:02d}'); EXP = A.salida or estilo.EXPORTS
+NOM = f'obra-{A.obra:02d}'; ESC = os.path.join(estilo.RAIZ, f'scene-{A.obra:02d}'); REN = os.path.join(estilo.RENDERS, f'scene-{A.obra:02d}'); EXP = A.salida or (REN if A.corto else estilo.EXPORTS); TOTAL = min(A.corto or estilo.N, estilo.N)
 W, H = comp.SALIDA
 
 def cargar():
@@ -87,18 +89,20 @@ def main():
     sal = [*x264(20, 5, W), r1 + '.tmp.mp4'] if A.previa else [*x264(A.crf, 10, W), r1 + '.tmp.mp4', *x264(A.crf + 3.5, 4, 1280), r2 + '.tmp.mp4']
     ff = subprocess.Popen(['ffmpeg', '-y', '-v', 'error', '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-s', f'{W}x{H}', '-r', str(estilo.FPS), '-i', '-', *sal], stdin=subprocess.PIPE)
     pos = getattr(M, 'POSTER', 0) % estilo.N; mini = lambda x: cv2.resize(x, (480, 270), interpolation=cv2.INTER_AREA).astype(np.float32); ant = pri = None; dif = []; quem = 0
-    for i, x in recorrer(M, list(range(estilo.N))):
+    for i, x in recorrer(M, list(range(TOTAL))):
         ff.stdin.write(x.tobytes()); y = mini(x); quem = max(quem, float((x.min(-1) > 250).mean()))
         if ant is None: pri = y
         else: dif.append(float(np.abs(y - ant).mean()))
         ant = y
         if i == pos and not A.previa:
             q = os.path.join(EXP, NOM + '.png'); cv2.imwrite(q, x[..., ::-1]); subprocess.run(['ffmpeg', '-y', '-v', 'error', '-i', q, '-c:v', 'libwebp', '-quality', '86', '-compression_level', '6', '-preset', 'photo', os.path.join(EXP, NOM + '.webp')], check=True); os.remove(q)
-        if i % 48 == 47: print(f'cuadro {i + 1}/{estilo.N}, {(time.time() - t1) / (i + 1):.2f} s por cuadro', flush=True)
-    ff.stdin.close()
-    if ff.wait(): raise SystemExit('ffmpeg falló')
+        if i % 48 == 47: print(f'cuadro {i + 1}/{TOTAL}, {(time.time() - t1) / (i + 1):.2f} s por cuadro', flush=True)
+    ff.stdin.close(); t2 = time.time(); _, est, uso = os.wait4(ff.pid, 0); ff.returncode = os.waitstatus_to_exitcode(est)
+    if ff.returncode: raise SystemExit('ffmpeg falló')
+    cpu = uso.ru_utime + uso.ru_stime; print(f'{TOTAL} cuadros en {time.time() - t1:.1f} s de reloj; codificación: {cpu:.1f} s de CPU ({cpu / 4 / TOTAL:.3f} s de máquina libre por cuadro), cola final {time.time() - t2:.1f} s')
     for r in [r1] if A.previa else [r1, r2]:
         os.replace(r + '.tmp.mp4', r); q = subprocess.run(['ffprobe', '-v', 'error', '-select_streams', 'v', '-show_entries', 'stream=profile,width,height,pix_fmt,color_space,color_transfer,color_primaries,nb_frames,bit_rate', '-of', 'default=nk=0:nw=1', r], capture_output=True, text=True).stdout.split(); print(os.path.relpath(r, estilo.RAIZ), f'{os.path.getsize(r) / 1e6:.1f} MB', *q)
+    if TOTAL < estilo.N: print(f'clip corto: no se mide el cierre del bucle; total {time.time() - t0:.0f} s'); return
     c = float(np.abs(ant - pri).mean()); med, mx = float(np.median(dif)), max(dif); print(f'bucle: 191→0 = {c:.3f}; cuadros seguidos: mediana {med:.3f}, máximo {mx:.3f} (en {int(np.argmax(dif))}) → {"cierra bien" if c <= max(mx, med * 1.6) + .02 else "SALTO EN EL CIERRE"}')
     if mx > max(6 * med, .5): print(f'AVISO: cambio brusco entre los cuadros {int(np.argmax(dif))} y {int(np.argmax(dif)) + 1}')
     print(f'píxeles por encima de 250: {quem * 100:.2f} % en el peor cuadro{" (límite 1 %)" if quem > .01 else ""}; total {time.time() - t0:.0f} s')

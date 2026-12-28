@@ -63,7 +63,7 @@ def tubo(C, radio, color, fuerza, perfil=None, lados=8, nombre='luz'):
     d = bpy.data.meshes.new(nombre); d.from_pydata(v.tolist(), [], f); d.shade_smooth(); at = d.attributes.new('peso', 'FLOAT', 'POINT'); at.data.foreach_set('value', np.repeat(w, lados).astype(np.float32)); d.materials.append(mat_luz(color, fuerza))
     o = bpy.data.objects.new(nombre, d); bpy.context.scene.collection.objects.link(o); o.visible_shadow = False; return o
 
-def corriente(C, grupos, desfase=0, radio=.02, color=estilo.AZUL, fuerza=20, brillo=None, tramos=None, prefijo='flujo', hilos=1, abre=.05, vueltas=1.5):
+def corriente(C, grupos, desfase=0, radio=.02, color=estilo.AZUL, fuerza=20, brillo=None, tramos=None, prefijo='flujo', hilos=1, abre=.05, vueltas=1.5, resplandor=0., ancho_res=.03):
     """Corriente de luz repartida en `grupos` grupos de luz cíclicos ('flujo_00'...). Cada tramo es una ventana triangular; juntas suman 1.
     La composición la anima con pesos por grupo: pulso(g/grupos - fase)."""
     n = len(C); J = tramos or grupos; s = np.linspace(0, 1, n) * J - .5; br = np.ones(n) if brillo is None else np.asarray(brillo); T, S, U = marcos(C)
@@ -75,6 +75,9 @@ def corriente(C, grupos, desfase=0, radio=.02, color=estilo.AZUL, fuerza=20, bri
             if j == J - 1: w = np.where(s > J - 1, 1, w)
             o = tubo(D, radio * (1 + .012 * (j % 2)), color, fuerza, w * br)
             if o: grupo_luz(o, f'{prefijo}_{(j + desfase) % grupos:02d}')
+            if resplandor and h == 0:                                        # emisor invisible y más ancho: ilumina mesa y piso sin engrosar el hilo
+                o = tubo(C, ancho_res, color, resplandor, w * br, lados=6)
+                if o: o.visible_camera = o.visible_glossy = o.visible_transmission = False; grupo_luz(o, f'{prefijo}_{(j + desfase) % grupos:02d}')
 
 def grupo_luz(o, g):
     vl = bpy.context.view_layer
@@ -126,3 +129,22 @@ def area(pos, mira, tam, fuerza, color=(1, 1, 1), grupo='areas', tam_y=None):
     l = bpy.data.lights.new('area', 'AREA'); l.energy = fuerza; l.size = tam; l.color = color
     if tam_y: l.shape = 'RECTANGLE'; l.size_y = tam_y
     o = bpy.data.objects.new('area', l); o.location = pos; o.rotation_mode = 'QUATERNION'; o.rotation_quaternion = (V(mira) - V(pos)).to_track_quat('-Z', 'Y'); bpy.context.scene.collection.objects.link(o); grupo_luz(o, grupo); return o
+
+# ---------- mapa de profundidad visto desde el sol, para objetos que se dibujan en la composición ----------
+def fondo(sc, c, ancho, alto, ocultar=()):
+    """Profundidad con una muestra desde la cámara c, sin los objetos de `ocultar`."""
+    import placa
+    r, cy = sc.render, sc.cycles; A = ('samples', 'use_denoising', 'pixel_filter_type', 'filter_width', 'max_bounces', 'use_adaptive_sampling'); g = [getattr(cy, a) for a in A]; h = (sc.camera, r.resolution_x, r.resolution_y); xs = [x for x in placa._objetos(list(ocultar)) if x.visible_camera]
+    for x in xs: x.visible_camera = False
+    sc.camera = c; r.resolution_x, r.resolution_y = ancho, alto
+    for a, v in zip(A, (1, False, 'BOX', .01, 0, False)): setattr(cy, a, v)
+    vl = bpy.context.view_layer; vl.use_pass_z = True; f = os.path.join(estilo.RENDERS, f'_z{os.getpid()}.exr'); placa._exr_salida(sc, f); bpy.ops.render.render(write_still=True); z = next(v for k, v in placa.leer_exr(f).items() if k.endswith(('Depth', '.Z')) or k == 'Z'); os.remove(f); vl.use_pass_z = False
+    for x in xs: x.visible_camera = True
+    for a, v in zip(A, g): setattr(cy, a, v)
+    sc.camera, r.resolution_x, r.resolution_y = h; return np.minimum(z, 1e4).astype(np.float32)
+
+def mapa_sol(sc, ruta, ocultar=(), lado=30, pix=1500, centro=(0, 0, 1)):
+    """Guarda en ruta .npz lo que ve el sol (matriz de mundo a pixel, profundidad y dirección). Lo lee papeles.Pintor."""
+    s = next(o for o in bpy.data.objects if o.type == 'LIGHT' and o.data.type == 'SUN'); d = (s.matrix_world.to_3x3() @ V((0, 0, -1))).normalized()
+    c = bpy.data.cameras.new('desde_sol'); c.type = 'ORTHO'; c.ortho_scale = lado; c.clip_end = 1500; o = bpy.data.objects.new('desde_sol', c); sc.collection.objects.link(o); o.rotation_mode = 'QUATERNION'; o.rotation_quaternion = d.to_track_quat('-Z', 'Y'); o.location = V(centro) - d * 500; bpy.context.view_layer.update()
+    z = fondo(sc, o, pix, pix, ocultar); W = np.array(o.matrix_world.inverted()); k = pix / lado; np.savez_compressed(ruta, z=z, matriz=np.array([W[0] * k + [0, 0, 0, pix / 2], -W[1] * k + [0, 0, 0, pix / 2], -W[2]]), dir=np.array(d)); bpy.data.objects.remove(o)

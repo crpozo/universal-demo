@@ -1,0 +1,6 @@
+"""Pone una captura junto a la referencia y compara sus tonos.  comparar.py captura.png salida.jpg"""
+import sys, cv2, numpy as np, os
+D = os.path.dirname(os.path.dirname(os.path.abspath(__file__))); r = cv2.imread(f'{D}/references/museo-concepto.webp'); a = cv2.imread(sys.argv[1])
+Z = {'muro entre obras': (330, 300, 395, 580), 'muro der': (1285, 300, 1345, 580), 'muro tope': (500, 200, 1100, 215), 'muro bajo': (500, 640, 1100, 652), 'sofito': (400, 140, 1250, 170), 'sofito lejos': (150, 60, 330, 110), 'sofito 2': (700, 100, 980, 108), 'tiro': (650, 62, 1000, 88), 'cielo': (600, 2, 800, 30), 'piso cerca del muro': (500, 672, 1100, 700), 'piso medio': (250, 760, 500, 800), 'piso bajo': (100, 880, 600, 935), 'piso der': (1250, 760, 1500, 800)}
+for n, (x0, y0, x1, y1) in Z.items(): p, q = (i[y0:y1, x0:x1, ::-1].reshape(-1, 3).astype(float) for i in (r, a)); print(f'{n:20s} ref {p.mean(0).round().astype(int)} ±{p.std(0).mean():4.1f}   sala {q.mean(0).round().astype(int)} ±{q.std(0).mean():4.1f}')
+print('quemado >250: ref %.2f %%  sala %.2f %%' % tuple((i.max(2) > 250).mean() * 100 for i in (r, a))); cv2.imwrite(sys.argv[2], np.vstack([r, np.full((8, r.shape[1], 3), 255, np.uint8), a]), [1, 92])

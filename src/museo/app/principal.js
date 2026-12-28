@@ -129,7 +129,7 @@ function botonPausa() {
   p.querySelector('path').setAttribute('d', pausado ? 'M4 2.5v11l9-5.5z' : 'M3.5 2.5h3v11h-3zM9.5 2.5h3v11h-3z');
   $('v-pausa').textContent = pausado ? 'Reproducir video' : 'Pausar video';
 }
-function alterna() { pausado = !pausado; botonPausa(); pideVideos(); sucio = true; }
+function alterna() { pausado = !pausado; sala.quieto = pausado; botonPausa(); pideVideos(); sucio = true; }
 
 // ---------- controles ----------
 function controles() {
@@ -227,12 +227,12 @@ function cuadro(ms) {
   const paralaje = Math.abs(miraX - dx) + Math.abs(miraY - dy) > .01;
   if (paralaje) { const f = 1 - Math.exp(-dt * 4); dx += (miraX - dx) * f; dy += (miraY - dy) * f; sucio = true; }
   if (mueve) asentado = false;
-  // quieta, la sala solo se redibuja al ritmo del video
-  if (!mueve && !sucio && !(medios.moviendose() && ms - dibujado > 32)) return;
+  // sin girar, la sala se redibuja a unos 30 cuadros (videos, nubes y luz); en pausa, solo cuando algo cambia
+  if (!mueve && !sucio && (pausado || ms - dibujado < 32)) return;
   sala.poner({ giro: mod(giro), activo: mod(Math.round(giro)), acercar: cerca, dx, dy });
   if (!mueve && !asentado && !acercarA) { asentado = true; miraVisibles(); pideVideos(); }
   sala.dibujar(); dibujado = ms; sucio = false;
-  if (mueve && real < 250) { // si girando no alcanza, se baja la resolución
+  if (real < 250) { // si el equipo no alcanza, se baja la resolución
     medidos++; if (real > 30) lentos++;
     if (medidos >= 50) { if (lentos > 35 && escala > .55) { escala *= .8; mide(); } medidos = lentos = 0; }
   }
@@ -256,7 +256,7 @@ async function inicia() {
   avanza();
   try {
     renderer = new THREE.WebGLRenderer({ canvas: lienzo, antialias: true, powerPreference: 'high-performance' });
-    sala = new Sala(renderer);
+    sala = new Sala(renderer); sala.quieto = pausado;
     medios = new Medios(cuelga);
     await Promise.all([
       sala.cargar(p => { pSala = Math.max(pSala, Math.min(1, +p || 0)); avanza(); }),

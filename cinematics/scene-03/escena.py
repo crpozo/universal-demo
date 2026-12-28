@@ -6,6 +6,11 @@ SAL = os.path.join(RAIZ, 'renders', 'scene-03'); os.makedirs(SAL, exist_ok=True)
 TRAMOS = 10; X0, X1 = -.62, .62                       # recorrido de la lámina azul sobre la mesa (m)
 LENTE = dict(c=(-.075, -.13, .172), r=.132, inc=math.radians(24))
 
+VENTANA = (0, .285, .10, .56)                         # recuadro (x0, x1, y0, y1 desde abajo) donde vive la hoja que se levanta
+def alza_hoja(u):
+    """Cuánto se levanta la esquina (0..1) a lo largo del soplo: sube rápido, duda y cae despacio."""
+    return math.sin(math.pi * u ** .62) ** 1.5 * (1 + .16 * math.sin(u * 15))
+
 def hoja_dibujo(tipo, w=1024, h=1448):
     """Dibujo de un documento sin letras: barras, tablas y planos. Alfa 1 donde hay tinta que 'leer'."""
     import cv2
@@ -34,10 +39,13 @@ def hoja_dibujo(tipo, w=1024, h=1448):
     f = r.normal(0, 1, (h // 2, w // 2)).astype(np.float32); f = cv2.resize(cv2.GaussianBlur(f, (0, 0), 1.2), (w, h)); a[..., :3] *= (1 + .035 * f)[..., None]
     im = bpy.data.images.new(f'dibujo{tipo}', w, h, alpha=True, float_buffer=True); im.colorspace_settings.name = 'Non-Color'; im.alpha_mode = 'CHANNEL_PACKED'; im.pixels.foreach_set(a[::-1].ravel()); im.pack(); return im
 
-def papel(n, tipo, p, giro, alza=(.004, .002), z=0, w=.21, h=.297):
+def papel(n, tipo, p, giro, alza=(.004, .002), z=0, w=.21, h=.297, vuelo=None):
     i, j = np.meshgrid(np.linspace(0, 1, 49), np.linspace(0, 1, 69), indexing='ij'); x, y = (i - .5) * w, (j - .5) * h
     e = np.clip(np.abs(i - .5) * 2, 0, 1) ** 5 * alza[0] * (1 + .8 * np.sin(j * 5 + tipo)) + np.clip(j * 2 - 1, 0, 1) ** 4 * alza[1] * (1 + i * 2) + .0006 * np.sin(i * 7 + tipo) * np.sin(j * 9)
-    v = np.stack([x, y, e - e.min()], -1).reshape(-1, 3); k = np.arange(48)[:, None] * 69 + np.arange(68)[None]; f = np.stack([k, k + 69, k + 70, k + 1], -1).reshape(-1, 4).tolist()
+    v = np.stack([x, y, e - e.min()], -1).reshape(-1, 3)
+    if vuelo:                                           # aire bajo la esquina: la hoja se dobla sobre un eje diagonal sin estirarse
+        d = np.array((-.80, -.60)); q = v[:, :2] @ d; s = np.maximum(q - .005, 0); k = max(vuelo, 1e-4) * 4.6; an = np.minimum(s * k, 2.2); L = np.maximum(s, 1e-6); av = np.sin(an) / k; al = (1 - np.cos(an)) / k; v[:, :2] += (av - s)[:, None] * d; v[:, 2] += al
+    v = v; k = np.arange(48)[:, None] * 69 + np.arange(68)[None]; f = np.stack([k, k + 69, k + 70, k + 1], -1).reshape(-1, 4).tolist()
     m = mat(n, (.8, .8, .78), .72, var=.05, img=hoja_dibujo(tipo), brillo=.3); d = malla(n, v, f, m, uv=np.stack([i, j], -1).reshape(-1, 2)); o = pon(d, (*p, z), (0, 0, math.radians(giro))); s = o.modifiers.new('g', 'SOLIDIFY'); s.thickness = .0003; s.offset = -1; return o
 
 def lente():
@@ -64,12 +72,12 @@ def maqueta(p, giro):
     from math import pi
     y0 = -.004; w = .060; arc = [(-w / 2, 0), (w / 2, 0), (w / 2, .1)] ; return g
 
-def escena():
+def escena(vuelo=None):
     sc = nueva(); mundo(sc, (.80, .88, 1), .10, 'cielo')
     mesa = mat('mesa', (.052, .057, .066), .46, var=.09, esc=9, grano=.10, esc_grano=1400); pon(caja(3.4, 2.2, .04, mesa, .004, 3, 'mesa'), (0, .55, -.04))
     pon(caja(7, .1, 3, mat('muro', (.33, .34, .36), .9), 0, n='muro'), (0, 2.7, -1))
-    papel('papel_a', 1, (-.085, .075), 5, z=.0030); papel('papel_b', 2, (-.285, -.035), -14, z=.0004); papel('papel_c', 5, (-.40, .335), 32, z=.0001)
-    papel('plano', 3, (.235, -.085), -9, (.006, .003), z=.0004, w=.30, h=.424 * .72)
+    papel('papel_a', 1, (-.085, .075), 5, z=.0030); papel('papel_b', 2, (-.285, -.035), -14, z=.0004, vuelo=vuelo); papel('papel_c', 5, (-.40, .335), 32, z=.0001)
+    papel('plano', 3, (.225, -.068), -9, (.006, .003), z=.0004, w=.30, h=.424 * .72)
     kraft = mat('kraft', (.47, .33, .20), .82, var=.06, grano=.22, esc_grano=700)
     # sobre con solapa
     sb = mat('sobre', (.70, .67, .60), .78, var=.05, grano=.1); e = pon(caja(.235, .125, .0045, sb, .0016, 3, 'sobre'), (-.475, .135, .0005), (0, 0, math.radians(28)))
@@ -84,20 +92,29 @@ def escena():
     pon(torno(per, por, 128, nombre='producto', angulo=60), (.118, .165, 0)); lente(); alu = bpy.data.materials['aluminio']
     pon(torno(redondear([(0, .139), (.0185, .139), (.0185, .172), (0, .172)], .002), alu, 96, nombre='producto'), (.118, .165, 0))
     pon(torno(per, por, 128, nombre='producto2', angulo=60), (.045, .215, 0), s=.68); pon(torno(redondear([(0, .139), (.0185, .139), (.0185, .172), (0, .172)], .002), alu, 96, nombre='producto2'), (.045, .215, 0), s=.68)
-    maqueta((.375, .235), -24)
+    maqueta((.350, .235), -24)
     # lápiz de aluminio
     pz = redondear([(0, 0), (.0007, .001), (.0036, .014), (.0036, .135), (.0030, .138), (0, .138)], .0005); pon(torno(pz, alu, 32, nombre='lapiz'), (.115, -.215, .0040), (math.pi / 2, 0, math.radians(-58)))
     # luces: ventana grande a la izquierda, contra tenue atrás; la lámina azul por tramos
-    area('clave', (-1.30, .75, .95), (0, .05, 0), (.62, .55), 27, (1, .965, .92), 'clave'); area('contra', (.9, 1.7, .9), (.1, .1, 0), (1.4, .35), 9, (.86, .92, 1), 'clave')
-    area('frente', (.8, -1.2, 1.1), (0, 0, 0), (1.2, 1.2), 2.6, (.9, .95, 1), 'relleno')
+    # dos claves con ángulos cercanos: al fundirse mueven sombras y brillos, como si la ventana se nublara y despejara
+    area('clave_a', (-1.36, .58, .88), (0, .05, 0), (.50, .48), 33, (1, .950, .885), 'clave_a'); area('clave_b', (-1.08, 1.02, 1.06), (0, .05, 0), (.50, .48), 33, (1, .935, .86), 'clave_b'); area('contra', (.9, 1.7, .9), (.1, .1, 0), (1.4, .35), 9, (.86, .92, 1), 'contra')
+    # cuatro franjas que solo se ven reflejadas: encendidas en orden, un brillo recorre el aro, la lente y los metales
+    for k, (x, y, z) in enumerate(((-.95, -.35, .95), (-.42, -.95, 1.25), (.35, -.98, 1.25), (.95, -.30, .95))): o = area(f'brillo_{k}', (x, y, z), LENTE['c'], (.10, .9), 7, (1, .98, .95), f'brillo_{k}'); o.visible_diffuse = False
+    area('frente', (.8, -1.2, 1.1), (0, 0, 0), (1.2, 1.2), 1.7, (.9, .95, 1), 'cielo')
     L = (X1 - X0) / TRAMOS; az = mat('az', estilo.AZUL, 1, emis=.6, var=0, brillo=0); az.node_tree.nodes['Principled BSDF'].inputs['Base Color'].default_value = (0, 0, 0, 1)
     for k in range(TRAMOS): o = pon(malla(f'tramo{k}', [(-L / 2, -.42, 0), (L / 2, -.42, 0), (L / 2, .42, 0), (-L / 2, .42, 0)], [(0, 1, 2, 3)], az, False), (X0 + L * (k + .5), .05, .0085)); o.visible_camera = False; o.visible_shadow = False; o.visible_transmission = False; o.lightgroup = f'azul_{k:02d}'
     camara((.02, -1.13, .73), (.010, .052, .050), 48, foco=(-.03, .03, .05), f=5.6); return sc
 
 if __name__ == '__main__':
-    a = sys.argv[1:] or ['prueba']; sc = escena()
+    a = sys.argv[1:] or ['prueba']; sc = escena(.8 if 'alzada' in a else None)
     if a[0] == 'dia': [setattr(o, 'hide_render', True) for o in sc.objects if o.name.startswith('tramo')]; prueba(sc, f'{SAL}/dia.png', .4, 24)
     if a[0] == 'gris': bpy.context.view_layer.material_override = mat('gris', (.5, .5, .5), .8); prueba(sc, f'{SAL}/gris.png', .4, 12)
     if a[0] == 'prueba': prueba(sc, f'{SAL}/prueba.png', float(a[1]) if len(a) > 1 else .4, int(a[2]) if len(a) > 2 else 24)
     if a[0] == 'placa': esc = float(a[2]) if len(a) > 2 else 1; sacar(sc, f'renders/scene-03/placa{"" if esc == 1 else "-p"}.exr', int(a[1]) if len(a) > 1 else 128, esc, transparentes=[bpy.data.objects['lente']])
+    if a[0] == 'vuelo':                                 # la hoja que se levanta: solo su recuadro, con los mismos grupos de luz
+        import placa; n, mu, esc = int(a[1]), int(a[2]), float(a[3]) if len(a) > 3 else 1
+        for k in range(n):
+            r = f'renders/scene-03/vuelo{"" if esc > .5 else "-p"}/{k:02d}.exr'
+            if os.path.exists(os.path.join(RAIZ, r)): continue
+            sc = escena(alza_hoja((k + 1) / (n + 1))); q = sc.render; q.use_border = q.use_crop_to_border = True; q.border_min_x, q.border_max_x, q.border_min_y, q.border_max_y = VENTANA; sacar(sc, r, mu, esc, transparentes=[bpy.data.objects['lente']], calidad=5, semilla=3)
     if a[0] == 'datos': datos(sc, f'{SAL}/datos', float(a[1]) if len(a) > 1 else 2.0, [o for o in sc.objects if o.name.startswith('tramo')], [bpy.data.materials['vidrio_lente']])

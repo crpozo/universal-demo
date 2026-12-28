@@ -94,16 +94,16 @@ def construir(curva, semilla=11):
     b = Bloque(); b.caja(-29, 30, -26, 22, 0, .30, piedra)                                             # plaza de la sede
     for i in range(12): b.caja(-29 + i * 5, -28.9 + i * 5, -26, 22, .30, .312, acera)
     pon(b.malla('plaza')); b = Bloque()
-    for x0, x1, y0, y1 in ((-27, -17, -23, -13.5), (18, 28, -22, -13.5), (-27, -17.5, -8, 18), (18, 28, -4, 19)): b.caja(x0, x1, y0, y1, .28, .62, piedra); b.caja(x0 + .35, x1 - .35, y0 + .35, y1 - .35, .6, .68, pasto)
+    for x0, x1, y0, y1 in ((-27, -17, -23, -13.5), (18, 28, -22, -13.5), (-27, -17.5, -8, 18), (18, 28, -4, 19), (-40.5, -34.5, -20, 19), (35, 43, -2, 30), (-24, 26, 25.5, 31)): b.caja(x0, x1, y0, y1, .28, .62, piedra); b.caja(x0 + .35, x1 - .35, y0 + .35, y1 - .35, .6, .68, pasto)
     pon(b.malla('jardineras'))
-    for x0, x1, y0, y1, n in ((-26, -18, -22, -14, 7), (19, 27, -21, -13, 7), (-26, -18.5, -7, 17, 14), (19, 27, -3, 18, 13)):
+    for x0, x1, y0, y1, n in ((-26, -18, -22, -14, 7), (19, 27, -21, -13, 7), (-26, -18.5, -7, 17, 14), (19, 27, -3, 18, 13), (-39.7, -35.3, -19, 18, 16), (36, 42, -1, 29, 15), (-23, 25, 26.3, 30.2, 17)):
         for _ in range(n): pon(arb[R.randrange(6)], (R.uniform(x0, x1), R.uniform(y0, y1), .6), R.uniform(0, 6), R.uniform(.62, .95))
     pint = [mat('auto_a', (.75, .74, .72), .25, coat=1), mat('auto_b', (.05, .055, .065), .25, coat=1), mat('auto_c', (.30, .33, .38), .25, coat=1)]; aut = []
     for m in pint: b = Bloque(); b.caja(-2.2, 2.2, -.9, .9, .30, .92, m); b.caja(-1.15, 1.35, -.78, .78, .92, 1.42, mat('vidrio_ciudad', (.035, .045, .06), .08, .2)); b.caja(-1.0, 1.2, -.74, .74, 1.42, 1.48, m); aut.append(b.malla('auto'))
-    for _ in range(420):                                                                              # autos en las calles, por la derecha de cada eje
+    for _ in range(300):                                                                              # autos en las calles, por la derecha de cada eje
         iy, ix = R.randrange(-2, 9), R.randrange(-7, 9); s = R.choice([-1, 1])
         if R.random() < .55: x, y, g = ix * P + R.uniform(-16, 16), iy * P + 4 + 16.5 - s * 1.7, 0 if s > 0 else math.pi
         else: x, y, g = ix * P + (6 if iy % 2 else -4) + 16.5 + s * 1.7, iy * P + 4 + R.uniform(-13, 13), s * math.pi / 2
-        if lejos(x, y) < 8 or (-31 < x < 32 and -28 < y < 24): continue
-        pon(R.choice(aut), (x, y, 0), g)
+        if lejos(x, y) < 8 or (-47 < x < 46 and -40 < y < 34) or (R.random() < .55 and math.hypot(x, y) < 170): continue
+        pon(R.choice(aut), (x, y, 0), g, .88)
     return techos

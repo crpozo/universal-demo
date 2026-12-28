@@ -35,9 +35,9 @@ def auricular(p, giro):
 
 def esfera(p):
     """Esfera de vidrio esmerilado con luz propia, apoyada en un aro de aluminio: quien responde."""
-    vid = mat('esmerilado', (.93, .96, 1), .42, trans=1, ior=1.45, var=.04, esc=30, capa=.35, rug_capa=.10); alu = bpy.data.materials['aluminio']; z = .064; r = .054
-    pon(torno([(r * math.sin(a), -r * math.cos(a)) for a in np.linspace(0, math.pi, 90)], vid, 160, nombre='esfera', angulo=80), (*p, z)); pon(torno(redondear([(.030, .004), (.050, .004), (.050, .017), (.0455, .020), (.030, .020)], .0018), alu, 160, True, 'aro_esfera'), (*p, 0))
-    nu = mat('nucleo', (1, 1, 1), 1, emis=26, var=0, brillo=0); n = pon(torno([(.017 * math.sin(a), -.017 * math.cos(a)) for a in np.linspace(0, math.pi, 40)], nu, 64, nombre='nucleo'), (*p, z - .006)); n.lightgroup = 'nucleo'
+    vid = mat('esmerilado', (.93, .96, 1), .55, trans=1, ior=1.42, var=.04, esc=30, capa=.35, rug_capa=.10); alu = bpy.data.materials['aluminio']; z = .084; r = .060
+    pon(torno([(r * math.sin(a), -r * math.cos(a)) for a in np.linspace(0, math.pi, 90)], vid, 160, nombre='esfera', angulo=80), (*p, z)); pon(torno(redondear([(.030, .004), (.050, .004), (.044, .012), (.044, .030), (.049, .036), (.045, .040), (.030, .040)], .0018), alu, 160, True, 'aro_esfera'), (*p, 0))
+    nu = mat('nucleo', (1, 1, 1), 1, emis=16, var=0, brillo=0); n = pon(torno([(.021 * math.sin(a), -.021 * math.cos(a)) for a in np.linspace(0, math.pi, 40)], nu, 64, nombre='nucleo'), (*p, z - .006)); n.lightgroup = 'nucleo'
 
 def escena():
     sc = nueva(); mundo(sc, (.86, .90, 1), .20, 'cielo')
@@ -45,15 +45,15 @@ def escena():
     varillas(por).visible_camera = False
     for c, r in ((campo.A_, campo.RA), (campo.B_, campo.RB)): pon(torno(redondear([(0, 0), (r - .006, 0), (r - .006, .005), (0, .005)], .0018), base, 200, nombre='claro'), (*c, 0))
     auricular(campo.A_, 24); esfera(campo.B_)
-    area('clave', (-1.5, .9, 1.35), (0, .1, 0), (.9, .7), 30, (1, .955, .90), 'clave'); area('contra', (1.3, 1.9, 1.0), (.1, .1, 0), (1.6, .4), 15, (.84, .91, 1), 'clave'); area('frente', (.5, -1.7, 1.0), (-.1, 0, .1), (1.4, .8), 6, (.95, .97, 1), 'clave')
+    area('clave_a', (-1.62, .66, 1.30), (0, .1, 0), (.8, .62), 34, (1, .945, .88), 'clave_a'); area('clave_b', (-1.20, 1.18, 1.40), (0, .1, 0), (.8, .62), 34, (1, .945, .88), 'clave_b'); area('contra', (1.3, 1.9, 1.0), (.1, .1, 0), (1.6, .4), 18, (.84, .91, 1), 'contra'); area('frente', (.5, -1.7, 1.0), (-.1, 0, .1), (1.4, .8), 6, (.95, .97, 1), 'contra')
     # aros de luz alrededor de cada claro: lo que la onda encendida le manda a los objetos
     for n, c, r, q in (('ambar_a', campo.A_, campo.RA, estilo.lin('#FF9A2E')), ('azul_a', campo.A_, campo.RA, estilo.AZUL), ('ambar_b', campo.B_, campo.RB, estilo.lin('#FF9A2E'))):
         a = np.linspace(0, math.tau, 96, endpoint=False); m = mat(n, q, 1, emis=3, var=0, brillo=0); m.node_tree.nodes['Principled BSDF'].inputs['Base Color'].default_value = (0, 0, 0, 1)
         o = pon(malla(n, [(math.cos(t) * k, math.sin(t) * k, z) for k, z in ((r + .004, .040), (r + .030, .075)) for t in a], [(i, (i + 1) % 96, 96 + (i + 1) % 96, 96 + i) for i in range(96)], m, False), (*c, 0)); o.visible_camera = False; o.visible_shadow = False; o.lightgroup = n
-    camara((.03, -1.24, .60), (.03, .06, .072), 45, foco=(-.10, -.02, .10), f=8); return sc
+    camara((.01, -1.16, .37), (.012, .06, .104), 48, foco=(-.15, -.03, .12), f=5); return sc
 
 if __name__ == '__main__':
     a = sys.argv[1:] or ['prueba']; sc = escena()
     if a[0] == 'camara':
-        estilo.preparar(sc, 1, 1); estilo.guardar_camara(sc, sc.camera, f'{SAL}/camara.json'); import json; d = json.load(open(f'{SAL}/camara.json')); d['foco'] = sc.camera.data.dof.focus_distance; json.dump(d, open(f'{SAL}/camara.json', 'w'))
+        estilo.preparar(sc, 1, 1); estilo.guardar_camara(sc, sc.camera, f'{SAL}/camara.json'); import json; d = json.load(open(f'{SAL}/camara.json')); d['foco'] = sc.camera.data.dof.focus_distance; d['apertura'] = sc.camera.data.lens / 1000 / 2 / sc.camera.data.dof.aperture_fstop; json.dump(d, open(f'{SAL}/camara.json', 'w'))
     if a[0] == 'placa': e = float(a[2]) if len(a) > 2 else 1; sacar(sc, f'renders/scene-04/placa{"" if e == 1 else "-p"}.exr', int(a[1]) if len(a) > 1 else 128, e, transparente=True, camara=f'renders/scene-04/camara-x.json')
