@@ -4,7 +4,7 @@ A = os.path.dirname(os.path.abspath(__file__)); sys.path[:0] = [A, os.path.join(
 from comp import *
 import flujos
 R = os.path.join(estilo.RENDERS, 'scene-02'); S = os.environ.get('PLACA', '' if os.path.exists(f'{R}/placa.exr') else '_p')
-p = Placa(f'{R}/placa{S}.exr', f'{R}/camara{S}.json'); EXPOSICION = .15; POSTER = 40; TAU = 2 * np.pi; G = flujos.GRUPOS; RX = p.recorrido(1.4)
+p = Placa(f'{R}/placa{S}.exr', f'{R}/camara{S}.json'); EXPOSICION = .15; POSTER = 40; TAU = 2 * np.pi; G = flujos.GRUPOS; RX = p.recorrido(1.0)
 MEZCLA = {'cielo': .8, 'artificial': .42, 'ventanal': .62, 'relleno': .55, 'sol_a': 0, 'sol_b': 0}; SOL = np.array([1.9, 1.65, 1.35])
 HAZ = f'{R}/sol{S}.npz'; ESQ = f'{R}/pantallas.npy'; PLANTAS = p.mascara('plantas')
 

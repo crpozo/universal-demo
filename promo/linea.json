@@ -1,0 +1,23 @@
+{
+  "titulo": "MindfulTech, película promocional",
+  "fps": 24,
+  "duracion": 55,
+  "frases": [
+    {"id": "01", "seccion": "El gancho", "desde": 0.0, "hasta": 5.0, "entra": 0.55, "texto": "¿Cuánto tiempo pierde tu empresa haciendo tareas que podrían automatizarse?",
+     "subtitulos": ["¿Cuánto tiempo pierde tu empresa", "haciendo tareas que podrían automatizarse?"]},
+    {"id": "02", "seccion": "Sin IA", "desde": 5.0, "hasta": 12.0, "entra": 5.7, "texto": "Información dispersa, procesos repetitivos y oportunidades que pasan desapercibidas.",
+     "subtitulos": ["Información dispersa,", "procesos repetitivos", "y oportunidades que pasan desapercibidas."]},
+    {"id": "03", "seccion": "Conectada", "desde": 12.0, "hasta": 20.0, "entra": 13.0, "texto": "Imagina una inteligencia artificial conectada a tus sistemas, que entiende cómo funciona tu negocio.",
+     "subtitulos": ["Imagina una inteligencia artificial", "conectada a tus sistemas,", "que entiende cómo funciona tu negocio."]},
+    {"id": "04", "seccion": "Ve", "desde": 20.0, "hasta": 27.0, "entra": 20.7, "texto": "Que puede leer documentos, interpretar imágenes y detectar lo que otros no ven.",
+     "subtitulos": ["Que puede leer documentos,", "interpretar imágenes", "y detectar lo que otros no ven."]},
+    {"id": "05", "seccion": "Habla", "desde": 27.0, "hasta": 34.0, "entra": 27.8, "texto": "Que conversa con tus clientes, responde preguntas y ejecuta tareas en tiempo real.",
+     "subtitulos": ["Que conversa con tus clientes,", "responde preguntas", "y ejecuta tareas en tiempo real."]},
+    {"id": "06", "seccion": "Propone", "desde": 34.0, "hasta": 42.0, "entra": 35.0, "texto": "Que descubre patrones, anticipa necesidades y propone nuevas oportunidades.",
+     "subtitulos": ["Que descubre patrones,", "anticipa necesidades", "y propone nuevas oportunidades."]},
+    {"id": "07", "seccion": "Toda la empresa", "desde": 42.0, "hasta": 49.0, "entra": 42.9, "texto": "Mientras tu equipo se concentra en tomar decisiones, crear y crecer.",
+     "subtitulos": ["Mientras tu equipo se concentra", "en tomar decisiones,", "crear y crecer."]},
+    {"id": "08", "seccion": "Revelación de marca", "desde": 49.0, "hasta": 55.0, "entra": 49.5, "texto": "La inteligencia artificial evoluciona cada día. ¿Y tu empresa?",
+     "subtitulos": ["La inteligencia artificial evoluciona cada día.", "¿Y tu empresa?"]}
+  ]
+}

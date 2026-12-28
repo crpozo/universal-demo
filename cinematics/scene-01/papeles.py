@@ -183,6 +183,7 @@ class Pintor:
         """RGBA premultiplicado en la fase f, con el obturador abierto dt (180 grados). vista: la cámara movida de camara_viva; zg: vidrios vistos desde ella."""
         if extra is not None: s.ex = np.asarray(extra, float)
         cam, z = (s.c, s.z) if vista is None else (Camara({'vista': vista.vista, 'proyeccion': vista.proy, 'ancho': vista.ancho, 'alto': vista.alto}), vista.z); zg = s.zg if zg is None else zg; acc = np.zeros((*z.shape, 4), np.float32); ojo = np.linalg.inv(cam.V)[:3, 3]; sm = getattr(s, 'mm', s.sm)
+        zs = [z] if not hasattr(vista, 'z_pasada') else [vista.z_pasada(j, 8) for j in range(8)]           # cobertura parcial en los bordes de lo que tapa a las hojas
         for k in range(pasadas):
-            X, N, op = s.v.malla((f + ((k + .5) / pasadas - .5) * dt) % 1); _pinta(cam.pix(X), X, N, s.v.uv, s.v.tri, op, s.v.tono, s.v.cara, z, zg, ((k * .7548777) % 1) - .5, ((k * .5698403 + .25) % 1) - .5, s.zb, s.idb, acc, sm, s.M, s.d, s.es, s.au, s.ad, ojo, s.ex, getattr(s.v, 'trans', .42))
+            X, N, op = s.v.malla((f + ((k + .5) / pasadas - .5) * dt) % 1); _pinta(cam.pix(X), X, N, s.v.uv, s.v.tri, op, s.v.tono, s.v.cara, zs[k * 5 % len(zs)], zg, ((k * .7548777) % 1) - .5, ((k * .5698403 + .25) % 1) - .5, s.zb, s.idb, acc, sm, s.M, s.d, s.es, s.au, s.ad, ojo, s.ex, getattr(s.v, 'trans', .42))
         return acc / pasadas

@@ -38,7 +38,7 @@ def main():
     def fin(*_):
         if h and h.poll() is None: os.killpg(h.pid, signal.SIGTERM)
         sys.exit(143)
-    signal.signal(signal.SIGTERM, fin); signal.signal(signal.SIGINT, fin)
+    signal.signal(signal.SIGPIPE, signal.SIG_DFL) if hasattr(signal, 'SIGPIPE') and a[0] == 'estado' else None; signal.signal(signal.SIGTERM, fin); signal.signal(signal.SIGINT, fin)
     try:
         while True:
             l = turnos(t); act = [x for x in l if x[3].get('ini')]

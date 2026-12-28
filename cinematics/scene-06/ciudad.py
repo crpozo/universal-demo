@@ -37,14 +37,14 @@ def rect(w, d, x=0, y=0): return [(x - w / 2, y - d / 2), (x + w / 2, y - d / 2)
 PISOS_ED = [4, 6, 5, 3, 7, 5, 9, 12, 8, 10, 6, 14, 18, 16, 22, 13, 9, 20]
 def edificio(i, R):
     """Seis familias de fachada (rejilla, franjas, pilastras, torre redonda, terrazas, vidrio). Devuelve cuerpo, ventanas encendidas y altura."""
-    porc = mat('porcelana', (.77, .755, .73), .42, coat=.15); por2 = mat('porcelana_b', (.60, .59, .58), .5); cal = mat('porcelana_c', (.70, .665, .615), .5); vid = mat('vidrio_ciudad', (.035, .05, .07), .08, .2); luz = mat('ventana_luz', (1, .66, .36), .5, em=2.2); verde = mat('pasto', (.13, .18, .08), .9)
+    porc = mat('porcelana', (.77, .755, .73), .42, coat=.15); por2 = mat('porcelana_b', (.60, .59, .58), .5); cal = mat('porcelana_c', (.70, .665, .615), .5); vid = mat('vidrio_ciudad', (.035, .05, .07), .08, .2); luz = mat('ventana_luz', (1, .58, .26), .5, em=1.7); verde = mat('pasto', (.13, .18, .08), .9)
     b, v = Bloque(), Bloque(); n = PISOS_ED[i % 18]; T = i % 6; h = 3.7; W, D = R.uniform(14, 21), R.uniform(13, 20); base = (porc, porc, cal, porc, por2, porc)[T]; z = 0
     if n > 12: W, D = min(W, 17), min(D, 16)
     def luces(P, z0, z1, paso, prob, sale=.05):              # ventanas: rectángulos sobre el vidrio de cada cara
         for (x0, y0), (x1, y1) in zip(P, P[1:] + P[:1]):
             l = math.hypot(x1 - x0, y1 - y0); k = max(1, round(l / paso)); ux, uy = (x1 - x0) / l, (y1 - y0) / l; nx, ny = uy * sale, -ux * sale; q = 0
             while q < k:
-                m = R.choice((1, 1, 2, 3)); a0, a1 = q / k * l + .16, min(k, q + m) / k * l - .16; q += m
+                m = R.choice((1, 1, 1, 2)); a0, a1 = q / k * l + .16, min(k, q + m) / k * l - .16; q += m
                 if R.random() < prob and a1 > a0: v.cara([(x0 + ux * a0 + nx, y0 + uy * a0 + ny, z0), (x0 + ux * a1 + nx, y0 + uy * a1 + ny, z0), (x0 + ux * a1 + nx, y0 + uy * a1 + ny, z1), (x0 + ux * a0 + nx, y0 + uy * a0 + ny, z1)], luz)
     def aletas(w, d, z0, z1, paso, an, sale, m):
         for l, ot, hor in ((w, d, 1), (d, w, 0)):
@@ -81,7 +81,7 @@ def edificio(i, R):
     return b.malla(f'edificio{i}'), v.malla(f'ventanas{i}'), z
 def estadio():
     """Estadio pequeño: graderío escalonado, corona de costillas y cancha."""
-    porc = mat('porcelana', (.77, .755, .73), .42, coat=.15); por2 = mat('porcelana_b', (.60, .59, .58), .5); luz = mat('ventana_luz', (1, .66, .36), .5, em=2.2); b, v = Bloque(), Bloque(); e = .82
+    porc = mat('porcelana', (.77, .755, .73), .42, coat=.15); por2 = mat('porcelana_b', (.60, .59, .58), .5); luz = mat('ventana_luz', (1, .58, .26), .5, em=1.7); b, v = Bloque(), Bloque(); e = .82
     for k in range(6): b.aro(7.2 + k * .95, 14.2 if k == 0 else 7.2 + k * .95 + 1.0, .2 if k == 0 else .9 + (k - 1) * .75, .9 + k * .75, por2 if k % 2 else porc, 56, e)
     b.prisma([(7.4 * math.cos(t / 40 * math.tau), 7.4 * e * math.sin(t / 40 * math.tau)) for t in range(40)], .2, .5, mat('pasto', (.13, .18, .08), .9)); b.aro(12.9, 14.9, 6.2, 6.6, porc, 56, e); b.aro(10.2, 14.9, 6.6, 6.78, porc, 56, e)
     for j in range(44):

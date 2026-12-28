@@ -151,7 +151,7 @@ def dibuja(W, Hh, vi, P, foco, ap, HS, EA, EB, K, orb, col, luz, S, semilla, T0,
                 dx, dy, dz = vi[0, 0] * qx + vi[0, 1] * qy + vi[0, 2] * qz, vi[1, 0] * qx + vi[1, 1] * qy + vi[1, 2] * qz, vi[2, 0] * qx + vi[2, 1] * qy + vi[2, 2] * qz
                 H = HS[s]; zm = zms[s]; t, J, I = traza(H, zm, ox, oy, oz, dx, dy, dz, T0[(y + G // 2) // G, (x + G // 2) // G], 1e3, False)
                 if t > 0:
-                    px, py, pz = ox + t * dx, oy + t * dy, oz + t * dz; cx, cy = (I + I0 + .5 * ((J + J0) & 1)) * PASO, (J + J0) * FY; h = H[J, I]; zc = h - RADIO; N0, N1, N2 = (px - cx) / RADIO, (py - cy) / RADIO, max(0., (pz - zc) / RADIO); alb = .66 + .05 * AZAR[J, I]; _brillo(h, pz, EA[s, J, I], EB[s, J, I], AZAR[J, I], col, g); piso = False
+                    px, py, pz = ox + t * dx, oy + t * dy, oz + t * dz; cx, cy = (I + I0 + .5 * ((J + J0) & 1)) * PASO, (J + J0) * FY; h = H[J, I]; zc = h - RADIO; N0, N1, N2 = (px - cx) / RADIO, (py - cy) / RADIO, max(0., (pz - zc) / RADIO); alb = .72 + .05 * AZAR[J, I]; _brillo(h, pz, EA[s, J, I], EB[s, J, I], AZAR[J, I], col, g); piso = False
                 elif dz < 0 and oy - oz / dz * dy < 1.35:
                     t = -oz / dz; px, py, pz = ox + t * dx, oy + t * dy, 0.; N0, N1, N2 = 0., 0., 1.; alb = .20; g[:] = 0; piso = True
                     if (px - A_[0]) ** 2 + (py - A_[1]) ** 2 < (RA - .006) ** 2 or (px - B_[0]) ** 2 + (py - B_[1]) ** 2 < (RB - .006) ** 2: continue
@@ -163,7 +163,7 @@ def dibuja(W, Hh, vi, P, foco, ap, HS, EA, EB, K, orb, col, luz, S, semilla, T0,
                     d2 = qx * qx + qy * qy + qz * qz; d = np.sqrt(d2); qx /= d; qy /= d; qz /= d; nl = N0 * qx + N1 * qy + N2 * qz
                     if nl <= 0: continue
                     if traza(H, zm, X, Y, Z, qx, qy, qz, 1e-5, d, True)[0] > 0 or _capsulas(K, X, Y, Z, qx, qy, qz) >= 0: continue
-                    hx, hy, hz = qx - dx, qy - dy, qz - dz; hn = np.sqrt(hx * hx + hy * hy + hz * hz); nh = max(0., (N0 * hx + N1 * hy + N2 * hz) / hn); a2_ = .30 ** 4; D = a2_ / (3.14159 * (nh * nh * (a2_ - 1) + 1) ** 2); vh = max(0., -(dx * hx + dy * hy + dz * hz) / hn); F = .04 + .96 * (1 - vh) ** 5
+                    hx, hy, hz = qx - dx, qy - dy, qz - dz; hn = np.sqrt(hx * hx + hy * hy + hz * hz); nh = max(0., (N0 * hx + N1 * hy + N2 * hz) / hn); a2_ = .24 ** 4; D = a2_ / (3.14159 * (nh * nh * (a2_ - 1) + 1) ** 2); vh = max(0., -(dx * hx + dy * hy + dz * hz) / hn); F = .055 + .945 * (1 - vh) ** 5
                     w = nl * k / d2 * (alb / 3.14159 + (0. if piso else min(2.5, D * F * .25 / max(.15, nl))))
                     r0 += w * luz[l, 3, 0]; r1 += w * luz[l, 3, 1]; r2 += w * luz[l, 3, 2]
                 # un rebote: cielo suave, varillas vecinas encendidas o la esfera

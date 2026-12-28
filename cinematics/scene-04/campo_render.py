@@ -9,11 +9,11 @@ def figuras():
     g = np.radians(24); q = lambda x, y, z: (A_[0] + x * np.cos(g) - y * np.sin(g), A_[1] + x * np.sin(g) + y * np.cos(g), z); an, zc = .079, .150; K = [(*q(s * an - .008, 0, zc), *q(s * an + .008, 0, zc), .034) for s in (-1, 1)]
     a = np.linspace(-.16, np.pi + .16, 9); p = [q(an * np.cos(t), 0, zc + .028 + .098 * np.sin(t)) for t in a]; K += [(*u, *v, .009) for u, v in zip(p, p[1:])]; K += [(*q(0, 0, 0), *q(0, 0, zc + .08), .006), (*q(-an - .01, -.04, zc - .02), *q(-an + .066, -.104, zc - .069), .005)]
     K += [(B_[0], B_[1], .084, B_[0], B_[1], .084, .060)]; return np.array(K, np.float64)
-COL = np.array([np.array(estilo.lin('#FF9A2E')) * 2.7, np.array(estilo.AZUL) * 2.6 + np.array(estilo.CIAN) * .10])
+COL = np.array([np.array(estilo.lin('#FF9A2E')) * 3.5, np.array(estilo.AZUL) * 3.4 + np.array(estilo.CIAN) * .10])
 def _luz(c, a, tam, w, col):
     c, a = np.array(c, float), np.array(a, float); f = a - c; f /= np.linalg.norm(f); u = np.cross(f, (0, 0, 1.)); u /= np.linalg.norm(u); v = np.cross(u, f); return np.stack([c, u * tam[0], v * tam[1], np.array(col) * w])
-_clave = lambda q, I: _luz((-1.62 + .42 * q, .66 + .52 * q, 1.30 + .10 * q), (0, .1, 0), (.8, .62), 7.8 * I, (1, .945, .88))
-LUZ = np.stack([_clave(0, 1), _luz((1.3, 1.9, 1.0), (.1, .1, 0), (1.6, .4), 6.5, (1, .78, .55))])
+_clave = lambda q, I: _luz((-1.62 + .42 * q, .66 + .52 * q, 1.30 + .10 * q), (0, .1, 0), (.8, .62), 10.5 * I, (1, .90, .78))
+LUZ = np.stack([_clave(0, 1), _luz((1.3, 1.9, 1.0), (.1, .1, 0), (1.6, .4), 8., (1, .76, .52))])
 def fondo_z(W, H):
     import cv2; from placa import leer_exr; r = next((r for r in (f'{D}/placa.exr', f'{D}/placa-p.exr') if os.path.exists(r)), None)
     if not r: return np.full((H, W), 1e6, np.float32)

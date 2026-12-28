@@ -41,7 +41,7 @@ def cuadro(i):
     luz = float(suave((t - 3.4) / 1.1) * (1 - suave((t - 6.0) / .7))); x, e = nube(t); en = float(e.mean()); cerca = float(np.exp(-(np.linalg.norm(x - (0, 0, .15), axis=1) / .22) ** 2).mean())
     res = lambda k, f0=0: np.sin(2 * np.pi * (k * fase(i) + f0)); w = {'noche': .95 * CIUDAD(i), 'lampara': 1 + .05 * res(3, .1), 'luna': 1.45 + .22 * res(1), 'canto': 1 + .10 * res(1, .3), 'colgante': 1.7 + .10 * res(2, .6), 'nube': (np.array((1, .95, .9)) * (1 - en) + np.array((.35, .62, 1.5)) * en) * (.10 + 1.3 * cerca) * (1 - .75 * mg)}
     fondo = a.mezcla(w)
-    o = fondo * (1 - m) + b.mezcla({**w, 'nucleo': .10 * mg + luz * (.92 + .08 * np.sin(2 * np.pi * t / 2)), **{f'prisma_{k}': .12 * mg + 1.0 * luz * (.78 + .34 * np.sin(2 * np.pi * (t / 2 - k / 6))) for k in range(6)}}) * m
+    o = fondo * (1 - m) + b.mezcla({**w, 'nucleo': .15 * mg + 1.5 * luz * (.92 + .08 * np.sin(2 * np.pi * t / 2)), **{f'centro_{k}': (.10 * mg + 1.35 * luz * (.86 + .22 * np.sin(2 * np.pi * (t / 2 - k * .13)))) for k in range(3)}}) * m
     # la cámara orbita muy poco: paralaje real entre la pieza, las sillas y la ciudad
     f = 2 * np.pi * fase(i); mv = dict(dx=REC * np.sin(f), dy=REC * .30 * np.sin(f + 1.2), dz=REC * .8 * (1 - np.cos(f)) / 2, foco_z=1.46); v1 = float(suave((mg - .25) / .5))
     if v1 < 1: o0, c = camara_viva(o, a, **mv)

@@ -34,10 +34,11 @@ def auricular(p, giro):
     b = np.linspace(1.0, math.pi - 1.0, 40); P(tubo(np.stack([an * .87 * np.cos(b), 0 * b, zc + .028 + .0818 * np.sin(b)], 1), .0095, alu, 24, aplasta=.36, nombre='soporte')); return g
 
 def esfera(p):
-    """Esfera de vidrio esmerilado con luz propia, apoyada en un aro de aluminio: quien responde."""
+    """Esfera de vidrio macizo con luz propia, apoyada en un aro de aluminio: quien responde."""
     vid = mat('vidrio', (.97, .985, 1), 0, trans=1, ior=1.47, var=0); alu = bpy.data.materials['aluminio']; z = .084; r = .060
-    pon(torno([(r * math.sin(a), -r * math.cos(a)) for a in np.linspace(0, math.pi, 90)], vid, 160, nombre='esfera', angulo=80), (*p, z)); pon(torno(redondear([(.030, .004), (.050, .004), (.044, .012), (.044, .030), (.049, .036), (.045, .040), (.030, .040)], .0018), alu, 160, True, 'aro_esfera'), (*p, 0))
-    nu = mat('nucleo', (1, 1, 1), 1, emis=5, var=0, brillo=0); n = pon(torno([(.024 * math.sin(a), -.024 * math.cos(a)) for a in np.linspace(0, math.pi, 40)], nu, 64, nombre='nucleo'), (*p, z - .006)); n.lightgroup = 'nucleo'
+    bola = pon(torno([(r * math.sin(a), -r * math.cos(a)) for a in np.linspace(0, math.pi, 90)], vid, 160, nombre='esfera', angulo=80), (*p, z)); pon(torno(redondear([(.030, .004), (.050, .004), (.044, .012), (.044, .030), (.049, .036), (.045, .040), (.030, .040)], .0018), alu, 160, True, 'aro_esfera'), (*p, 0))
+    # la luz nace en todo el volumen: más densa donde el vidrio es más grueso, sin bola interior
+    T = vid.node_tree; e = T.nodes.new('ShaderNodeEmission'); e.inputs[0].default_value = (1, 1, 1, 1); e.inputs[1].default_value = 7; T.links.new(e.outputs[0], next(n for n in T.nodes if n.type == 'OUTPUT_MATERIAL').inputs['Volume']); bola.lightgroup = 'nucleo'
 
 def escena():
     sc = nueva(); mundo(sc, (.95, .93, .90), .30, 'cielo')
@@ -45,7 +46,7 @@ def escena():
     varillas(por).visible_camera = False
     for c, r in ((campo.A_, campo.RA), (campo.B_, campo.RB)): pon(torno(redondear([(0, 0), (r - .006, 0), (r - .006, .005), (0, .005)], .0018), base, 200, nombre='claro'), (*c, 0))
     auricular(campo.A_, 24); esfera(campo.B_)
-    area('clave_a', (-1.62, .66, 1.30), (0, .1, 0), (.8, .62), 34, (1, .945, .88), 'clave_a'); area('clave_b', (-1.20, 1.18, 1.40), (0, .1, 0), (.8, .62), 34, (1, .945, .88), 'clave_b'); area('contra', (1.3, 1.9, 1.0), (.1, .1, 0), (1.6, .4), 34, (1, .80, .58), 'contra'); area('frente', (.5, -1.7, 1.0), (-.1, 0, .1), (1.4, .8), 11, (.95, .97, 1), 'contra')
+    area('clave_a', (-1.62, .66, 1.30), (0, .1, 0), (.8, .62), 40, (1, .90, .78), 'clave_a'); area('clave_b', (-1.20, 1.18, 1.40), (0, .1, 0), (.8, .62), 40, (1, .90, .78), 'clave_b'); area('contra', (1.3, 1.9, 1.0), (.1, .1, 0), (1.6, .4), 34, (1, .80, .58), 'contra'); area('frente', (.5, -1.7, 1.0), (-.1, 0, .1), (1.4, .8), 11, (.95, .97, 1), 'contra')
     # aros de luz alrededor de cada claro: lo que la onda encendida le manda a los objetos
     for n, c, r, q in (('ambar_a', campo.A_, campo.RA, estilo.lin('#FF9A2E')), ('azul_a', campo.A_, campo.RA, estilo.AZUL), ('ambar_b', campo.B_, campo.RB, estilo.lin('#FF9A2E'))):
         a = np.linspace(0, math.tau, 96, endpoint=False); m = mat(n, q, 1, emis=3, var=0, brillo=0); m.node_tree.nodes['Principled BSDF'].inputs['Base Color'].default_value = (0, 0, 0, 1)

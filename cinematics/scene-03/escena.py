@@ -119,7 +119,7 @@ def escena(vuelo=None):
     # luces: ventana grande a la izquierda, contra tenue atrás; la lámina azul por tramos
     # sol cálido de ventana lateral, en dos posiciones cercanas: al fundirse, las sombras de los parteluces se mueven
     for n, d in (('clave_a', (-1.0, .52, .60)), ('clave_b', (-.92, .66, .66))):
-        l = bpy.data.lights.new(n, 'SUN'); l.energy = 6.6; l.angle = .045; l.color = (1, .86, .69); o = bpy.data.objects.new(n, l); bpy.context.scene.collection.objects.link(o); o.rotation_euler = (-V(d)).to_track_quat('-Z', 'Y').to_euler(); o.lightgroup = n
+        l = bpy.data.lights.new(n, 'SUN'); l.energy = 8.2; l.angle = .045; l.color = (1, .86, .69); o = bpy.data.objects.new(n, l); bpy.context.scene.collection.objects.link(o); o.rotation_euler = (-V(d)).to_track_quat('-Z', 'Y').to_euler(); o.lightgroup = n
     neg = mat('parteluz', (.6, .6, .6), .8, var=0)
     for k in range(5): o = pon(caja(.055, .02, 3.2, neg, 0), (-1.75, -.62 + .62 * k + .35, -.6)); o.visible_camera = o.visible_glossy = o.visible_diffuse = o.visible_transmission = False
     for z in (.55, 1.22): o = pon(caja(.02, 4.2, .035, neg, 0), (-1.75, .9, z)); o.visible_camera = o.visible_glossy = o.visible_diffuse = o.visible_transmission = False

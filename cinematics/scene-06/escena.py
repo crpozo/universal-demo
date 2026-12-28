@@ -77,20 +77,21 @@ if modo != 'gris':
     from bpy_extras.object_utils import world_to_camera_view as vista
     sc.render.resolution_x, sc.render.resolution_y = estilo.PLACA; bpy.context.view_layer.update(); dg = bpy.context.evaluated_depsgraph_get(); ojo = cam.matrix_world.translation; MASTIL = 4.6
     def seve(t): q = V((*t[:2], t[2] + MASTIL)); d = q - ojo; return not sc.ray_cast(dg, ojo, d.normalized(), distance=d.length - .5)[0]
-    cand = [(t, vista(sc, cam, V((*t[:2], t[2] + MASTIL)))) for t in techos]; cand = [(t, q.x, 1 - q.y) for t, q in cand if -.0 < q.x - .04 < .92 and .10 < 1 - q.y < .60 and q.z > 0]; cand = [c for c in cand if seve(c[0])]
-    ide = [(.09, .40), (.17, .24), (.29, .30), (.33, .15), (.62, .14), (.72, .26), (.85, .20), (.90, .36), (.48, .13), (.78, .40)]; nodos = []; pan = []
+    cand = [(t, vista(sc, cam, V((*t[:2], t[2] + MASTIL)))) for t in techos]; cand = [(t, q.x, 1 - q.y) for t, q in cand if -.0 < q.x - .04 < .92 and .125 < 1 - q.y < .60 and q.z > 0]; cand = [c for c in cand if seve(c[0])]
+    ide = [(.27, .30), (.67, .36), (.10, .20), (.90, .22), (.36, .18), (.76, .19), (.20, .15), (.62, .17), (.48, .18)]; nodos = []; pan = []
     for mx, my in ide:
-        libres = [c for c in cand if all(math.hypot(c[1] - x, (c[2] - y) * .56) > .085 for x, y in pan)]
+        libres = [c for c in cand if all(math.hypot(c[1] - x, (c[2] - y) * .56) > .070 for x, y in pan)]
         if libres: e = min(libres, key=lambda c: math.hypot(c[1] - mx, (c[2] - my) * .56)); nodos.append(e[0]); pan.append(e[1:])
     print('nodos', len(cand), [(round(x, 2), round(y, 2)) for x, y in pan])
     zt = red.cota(red.LOSAS - 1); B0 = red.borde(red.LOSAS - 1, .02, 8); llega = [(*B0[i], zt - .1) for i in range(8)]; punta = [(*t[:2], t[2] + MASTIL) for t in nodos]; dentro = {}; arcos = []; falta = set(range(len(nodos))); usados = []
     while falta:                                              # Prim: primero lo más corto; el pabellón cuenta como raíz
-        k, h = min(((i, j) for i in falta for j in [-1] + list(dentro)), key=lambda e: math.dist(punta[e[0]], (cx, cy, zt) if e[1] < 0 else punta[e[1]]) * (.80 if e[1] < 0 else 1.0)); falta.discard(k)
+        k, h = min(((i, j) for i in falta for j in [-1] + list(dentro)), key=lambda e: math.dist(punta[e[0]], (cx, cy, zt) if e[1] < 0 else punta[e[1]]) * (.43 if e[1] < 0 else 1.0)); falta.discard(k)
         if h < 0: q = min((p for p in llega), key=lambda p: math.dist(p, punta[k]) + 40 * usados.count(p)); usados.append(q); fa = len(usados) * .37 % 1
         else: q = punta[h]; fa = dentro[h]
-        dentro[k] = fa; r = math.dist(punta[k], q); A = curva(red.arco(punta[k], q, 2.5 + r * .13, (-1) ** k * r * .09), 260); arcos.append(dict(p=A.round(3).tolist(), fase=fa, grosor=.050 + math.dist(punta[k], ojo) * .00022, llega=h < 0))
+        dentro[k] = fa; r = math.dist(punta[k], q); A = curva(red.arco(punta[k], q, 2.2 + r * .10, (-1) ** k * r * .09), 260); arcos.append(dict(p=A.round(3).tolist(), fase=fa, grosor=.062 + math.dist(punta[k], ojo) * .00022, llega=h < 0))
     for k, t in enumerate(nodos): b = Bloque(); b.caja(-.10, .10, -.10, .10, 0, MASTIL + .4, porc); b.caja(-.7, .7, -.7, .7, 0, .35, porc); poner(b.malla('mastil'), (*t[:2], t[2] - .4 - .1))
     json.dump({'nodos': punta, 'fases': [dentro[k] for k in range(len(nodos))], 'llegadas': usados, 'arcos': arcos}, open(f'{D}/nodos.json', 'w'))
+if modo == 'nodos': sys.exit()
 # ---------- luz ----------
 for g, da in (('sol_a', 0), ('sol_b', 1.8)):                 # dos soles casi iguales: la composición los funde y las sombras se mueven
     e, a = math.radians(float(arg('elev', 14)) + da * .4), math.radians(float(arg('azim', -12)) + da); sol(hacia=-V((math.cos(e) * math.cos(a), math.cos(e) * math.sin(a), math.sin(e))), fuerza=9.0, angulo=.02, color=(1, .66, .40), grupo=g)
@@ -102,6 +103,8 @@ for o in bpy.data.objects:
 CRISTAL = [o for o in ofi['objetos']['vidrios'].objects if o.data.name.startswith(('of_cristales', 'of_ventanas'))]      # los perfiles sí cuentan en la profundidad
 estilo.preparar(sc, m, esc); sc.cycles.transparent_max_bounces = 32
 if modo == 'gris': gris()
+if arg('borde'):                                          # recorte para mirar de cerca: --borde x0,x1,y0,y1 (0..1, y hacia arriba)
+    r = sc.render; r.use_border = r.use_crop_to_border = True; r.border_min_x, r.border_max_x, r.border_min_y, r.border_max_y = map(float, arg('borde').split(',')); bpy.data.objects['sol'].data.energy = 13; bpy.data.objects['sol.001'].data.energy = 0
 if modo in ('gris', 'luz'): sacar(f"{D}/{modo}_{arg('cam', 'g')}.png")
 else:
     sc.render.use_persistent_data = False

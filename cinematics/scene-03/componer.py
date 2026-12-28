@@ -3,7 +3,7 @@ contornos de cada cosa y las líneas de los documentos marcadas. Los datos por p
 a través de la lente, así que el dibujo de luz también se refracta en el vidrio."""
 import os, sys, json; AQUI = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, os.path.join(AQUI, '..', 'shared'))
 from comp import *; from comp import _J, _f; from placa import leer_exr
-EXPOSICION = .22; POSTER = 76; D = os.path.join(RENDERS, 'scene-03'); SESGO = .16              # la lámina entra un poco girada
+EXPOSICION = .55; POSTER = 76; D = os.path.join(RENDERS, 'scene-03'); SESGO = .16              # la lámina entra un poco girada
 _r = os.path.join(D, 'placa.exr'); _r = _r if os.path.exists(_r) and not os.environ.get('PRUEBA') else os.path.join(D, 'placa-p.exr')
 p = Placa(_r); H, W = p.alto, p.ancho; ids = json.load(open(f'{D}/datos-ids.json')); TR = sorted(n for n in p.nombres if n.startswith('azul_'))
 
@@ -60,12 +60,12 @@ def _lamina(o, s, luz, hue, m, X, sig, RS, RZ, Z, OS, OZ, alb, marco, col, nuc, 
 
 suave = lambda x: np.clip(x, 0, 1) ** 2 * (3 - 2 * np.clip(x, 0, 1))
 def posicion(t):
-    """Lugar de la lámina: va en 4,3 s, espera un momento a la derecha y vuelve en 2,6 s."""
-    if t < .54: return -.80 + 1.68 * suave(t / .54) ** .92
-    if t < .64: return .88
-    return .88 - 1.68 * suave((t - .64) / .36)
+    """Lugar de la lámina: va en 4 s, espera un instante a la derecha y vuelve en 3,5 s."""
+    if t < .50: return -.80 + 1.68 * suave(t / .50) ** .92
+    if t < .56: return .88
+    return .88 - 1.68 * suave((t - .56) / .44)
 # la hoja que el aire levanta cuando el barrido ya se fue: su recuadro reemplaza a la placa entre dos reposos
-VN = os.path.join(D, 'vuelo' if not _r.endswith('-p.exr') else 'vuelo-p'); NV = len([f for f in os.listdir(VN) if f.endswith('.exr')]) if os.path.isdir(VN) else 0; V0 = 174; CADA = 2 if NV > 8 else 12
+VN = os.path.join(D, 'vuelo' if not _r.endswith('-p.exr') else 'vuelo-p'); NV = len([f for f in os.listdir(VN) if f.endswith('.exr')]) if os.path.isdir(VN) else 0; V0 = 176; CADA = 2 if NV > 8 else 12
 Y0, Y1, X0_, X1_ = round(H * .44), round(H * .90), 0, round(W * .285); _by, _bx = np.arange(Y1 - Y0), np.arange(X1_ - X0_); BV = _f(np.clip(np.minimum(_by, _by[::-1]) / (W * .012), 0, 1)[:, None] * np.clip((X1_ - X0_ - 1 - _bx) / (W * .012), 0, 1)[None])[..., None]; _cv = {}
 def _hoja(j, w, base):
     """Recuadro con la hoja en el paso j (0 y NV + 1: en reposo), mezclado con los mismos pesos de luz."""
@@ -89,6 +89,8 @@ ORDEN = [('papel_a', 'papel_b'), ('sobre', 'papel_c'), ('producto', 'producto2')
 _m = np.random.default_rng(8); M0 = np.stack([_m.uniform(-.72, .72, 1500), _m.uniform(-.45, .75, 1500), _m.uniform(.01, .46, 1500)], 1); MF = _m.uniform(0, 1, (1500, 3)); MK = _m.integers(1, 3, (1500, 3)); MB = .3 + 1.2 * _m.random(1500) ** 3
 def motas(i): return M0 + np.array((.022, .018, .014)) * np.sin(2 * np.pi * (MK * (i % N) / N + MF))
 
+_lm = cv2.resize(LENTE_M, (W * Q['m'], H * Q['m']), interpolation=cv2.INTER_LINEAR); LUZ_L = _f(Q['luz'] * (1 - .55 * _lm)); del _lm      # la lente ensancha la línea al ampliarla: reparte la misma luz
+
 def cuadro(i):
     t = fase(i); X = posicion(t); L = 1.24 / len(TR); w = {}
     for n in TR: d = (X - (-.62 + L * (int(n[-2:]) + .5))) / (L * 1.25); w[n] = tuple(np.array((.9, 1, 1)) * .20 * np.exp(-d * d))
@@ -101,12 +103,12 @@ def cuadro(i):
     # lo entendido: puntos, contornos y tinta. Primero tapa un poco el fondo para que el azul no se lave sobre el papel.
     lat = np.zeros((H, W), np.float32)
     for j, g in enumerate(ORDEN):                      # al final del recorrido cada cosa se reconoce, una tras otra
-        q = np.exp(-(((t - .50 - .030 * j) / .032) ** 2))
+        q = np.exp(-(((t - .44 - .030 * j) / .032) ** 2))
         if q > .01: lat += q * np.isin(Q['k'], [n if isinstance(n, int) else ids[n] for n in g] + [v for a_, v in ids.items() if '.' in a_ and a_.split('.')[0] in g])
     pt = Q['pt'] * ve * calma * (.75 + 1.5 * nuevo + .55 * lat); fi = Q['fino'] * ve * (.70 + 1.1 * nuevo + 1.1 * cv2.dilate(lat, np.ones((3, 3), np.uint8))); ti = Q['tinta'] * ve * (.75 + 1.3 * nuevo + .35 * lat)
     tapa = np.clip(Q['pt'] * ve * calma * .8 + Q['fino'] * ve * .7 + Q['tinta'] * ve * .55, 0, .85)[..., None]; o *= 1 - tapa
     A, C = np.array(AZUL, np.float32), np.array(CIAN, np.float32); o += (pt * ALB)[..., None] * (A * 1.15 + C * .10) + (fi * (.35 + .65 * ALB))[..., None] * (A * 1.1 + C * .16) + ti[..., None] * (A * .95 + C * .06)
-    _lamina(o, Q['s'], Q['luz'], Q['hue'], Q['m'], X, .0017, RS, RZ, p.z, OS, OZ, ALB, Q['marco'], _f(A), _f(C), 5.0, .075)
+    _lamina(o, Q['s'], LUZ_L, Q['hue'], Q['m'], X, .0017, RS, RZ, p.z, OS, OZ, ALB, Q['marco'], _f(A), _f(C), 5.0, .075)
     f = 2 * np.pi * t; o, c = camara_viva(o, p, dx=REC * np.sin(f), dy=REC * .35 * np.sin(f + .9), dz=REC * .6 * (1 - np.cos(f)) / 2, foco_z=1.12)
     # polvo suspendido: casi invisible en la luz de la ventana, se enciende al cruzar la lámina
     g = motas(i); s = g[:, 0] + SESGO * g[:, 1]; en = np.exp(-((s - X) / .011) ** 2)[:, None]; fz = (.10 * MB + 5.5 * en[:, 0] * MB); cl = (np.array((1, .94, .86)) * .10 + (A * 1.1 + C * .35) * 5.5 * en) / (.10 + 5.5 * en); puntos(o, c, g, cl, .00042, fz, foco=(1.12, .0086), antes=motas(i - 1), despues=motas(i + 1)); destello(o, 1.4, .05); return encuadre(o)

@@ -398,7 +398,7 @@ def ver(img, r, exposicion=0):
 
 # ---------------------------------------------------------------- Cámara con paralaje
 @nb.njit(parallel=True, **_J)
-def _franja(iz, zmax, F, K, src, pes, Z2):
+def _franja(iz, zmax, F, K, src, pes, Z2, dist):
     """Para cada pixel cercano a un salto de profundidad busca el fondo que tiene al lado: es lo que asomará al mover la cámara.
     Guarda hasta 6 orígenes con su peso; con uno solo quedaban pixeles sueltos."""
     H, W = iz.shape; D = 16
@@ -431,7 +431,7 @@ def _franja(iz, zmax, F, K, src, pes, Z2):
                 rs[q] = 0
             if n == 0: continue
             for q in range(6): pes[yy, x, q] = pes[yy, x, q] / t if q < n else 0.
-            Z2[yy, x] = 1 / max(bi, 1e-7)
+            Z2[yy, x] = 1 / max(bi, 1e-7); dist[yy, x] = min(mejor, 250)
 
 @nb.njit(parallel=True, **_J)
 def _rellena(A, B, i2, s2, w2):
@@ -445,13 +445,13 @@ def _rellena(A, B, i2, s2, w2):
             B[y, x, c] = t
 
 @nb.njit(parallel=True, **_J)
-def _reproyecta(Z1, Z2, q, M, Zo, Id):
-    """Lleva cada pixel de las dos capas a la vista nueva y guarda la profundidad más cercana."""
+def _reproyecta(Z1, Z2, q, M, Zo, Id, Zb, F):
+    """Lleva cada pixel de las dos capas a la vista nueva y guarda las dos superficies más cercanas (Zo y, detrás, Zb)."""
     H, W = Z1.shape; a, b, e, g, dx, dy, dz, k = q; B = max(1, min(32, H // 32))
     for t in nb.prange(B):
         y0, y1 = np.int64(t) * H // B, (np.int64(t) + 1) * H // B
         for y in range(y0, y1):
-            for x in range(W): Zo[y, x] = 1e9; Id[y, x] = 0
+            for x in range(W): Zo[y, x] = 1e9; Zb[y, x] = 1e9; Id[y, x] = 0
         for y in range(max(0, y0 - M), min(H, y1 + M)):
             ny = 1 - (y + .5) / H * 2 + g
             for x in range(W):
@@ -466,7 +466,12 @@ def _reproyecta(Z1, Z2, q, M, Zo, Id):
                     for jj in range(j if fv < .9 else j + 1, j + (2 if fv > .1 else 1)):
                         if jj < y0 or jj >= y1: continue
                         for ii in range(i if fu < .9 else i + 1, i + (2 if fu > .1 else 1)):
-                            if ii >= 0 and ii < W and zz < Zo[jj, ii]: Zo[jj, ii] = zz; Id[jj, ii] = c
+                            if ii < 0 or ii >= W: continue
+                            zo = Zo[jj, ii]
+                            if zz < zo:
+                                if (1 / zz - 1 / zo) * F > .7: Zb[jj, ii] = zo
+                                Zo[jj, ii] = zz; Id[jj, ii] = c
+                            elif zz < Zb[jj, ii] and (1 / zo - 1 / zz) * F > .7: Zb[jj, ii] = zz
 
 @nb.njit(parallel=True, **_J)
 def _huecos(Zo, Id, S):
@@ -547,12 +552,122 @@ def _muestra(A, B, iz, Z2, liso, F, Zo, dz, Id, U, V, o):
                 if C > 1: o[yy, x, 1] = s1 / w; o[yy, x, 2] = s2 / w
                 if C > 3: o[yy, x, 3] = s3 / w
 
+@nb.njit(parallel=True, **_J)
+def _mate(L, iz, dist, src, pes, F, peso, a):
+    """Cobertura del frente en los pixeles de borde (a 1 o 2 del salto). El color de la placa ahí es frente * a + fondo * (1 - a):
+    se conocen el frente puro (hacia adentro) y el fondo puro (hacia afuera), y se despeja a con todos los grupos de luz a la vez."""
+    K, H, W, _ = L.shape
+    for y in nb.prange(H):
+        yy = np.int64(y)
+        for x in range(W):
+            d = dist[yy, x]; a[yy, x] = 1.
+            if d == 0 or d > 2: continue
+            num, den, esc = 0., 0., 0.; hay = False; geo = .15 if d == 1 else .8
+            for minimo in (3, 2):
+                t = 0.; qs = np.zeros(3, np.int64)
+                for k in range(K):
+                    f0, f1, f2, t = 0., 0., 0., 0.
+                    for j in range(-3, 4):
+                        for i in range(-3, 4):
+                            jj, ii = yy + j, x + i
+                            if ii < 0 or jj < 0 or ii >= W or jj >= H or abs(iz[jj, ii] - iz[yy, x]) * F > .7: continue
+                            e = dist[jj, ii]
+                            if e != 0 and e < minimo or e != 0 and e <= d: continue
+                            w = 1. / (i * i + j * j); f0 += w * L[k, jj, ii, 0]; f1 += w * L[k, jj, ii, 1]; f2 += w * L[k, jj, ii, 2]; t += w
+                    if t == 0: break
+                    f0 /= t; f1 /= t; f2 /= t; b0, b1, b2 = 0., 0., 0.
+                    for n in range(6):
+                        w = pes[yy, x, n]
+                        if w > 0: m = src[yy, x, n]; j, i = m // W, m % W; b0 += w * L[k, j, i, 0]; b1 += w * L[k, j, i, 1]; b2 += w * L[k, j, i, 2]
+                    c0, c1, c2 = L[k, yy, x, 0], L[k, yy, x, 1], L[k, yy, x, 2]; g = peso[k]
+                    num += g * ((c0 - b0) * (f0 - b0) + (c1 - b1) * (f1 - b1) + (c2 - b2) * (f2 - b2)); den += g * ((f0 - b0) ** 2 + (f1 - b1) ** 2 + (f2 - b2) ** 2); esc += g * (f0 * f0 + f1 * f1 + f2 * f2 + b0 * b0 + b1 * b1 + b2 * b2)
+                if t > 0: hay = True; break
+            if not hay: a[yy, x] = 1. if d == 2 else .35; continue                           # hojas y cables de 1 o 2 pixeles
+            v = num / den if den > 0 else geo; v = min(max(v, 0.), 1.); q = den / (den + .004 * esc + 1e-12); v = v * q + geo * (1 - q)
+            a[yy, x] = 0. if v < .04 else (1. if v > .97 else v)
+
+@nb.njit(parallel=True, **_J)
+def _frente(A, B, a, iz, dist, F, i2, o):
+    """Quita del borde la parte de fondo que traía pegada: queda el frente premultiplicado por su cobertura. El color despejado se
+    acota al del frente puro de alrededor; sin esa cota, un error pequeño en la cobertura da pixeles negros o de color."""
+    H, W, C = A.shape
+    for n in nb.prange(len(i2)):
+        y, x = i2[n] // W, i2[n] % W; t = a[y, x]
+        if t >= 1: continue
+        if t <= 0:
+            for c in range(C): o[y, x, c] = 0.
+            continue
+        for c in range(C):
+            lo, hi = 1e9, -1.
+            for j in range(max(0, y - 3), min(H, y + 4)):
+                for i in range(max(0, x - 3), min(W, x + 4)):
+                    if (dist[j, i] == 0 or dist[j, i] >= 3) and abs(iz[j, i] - iz[y, x]) * F <= .7: v = A[j, i, c]; lo = min(lo, v); hi = max(hi, v)
+            v = (A[y, x, c] - (1 - t) * B[y, x, c]) / t
+            if hi < 0: v = A[y, x, c]
+            else: v = min(max(v, lo * .85), hi * 1.15)
+            o[y, x, c] = t * v
+
+@nb.njit(**_J)
+def _toma(A, B, iz, Z2, F, yo, u, v, C, out):
+    """Color de una superficie a la profundidad 1/yo: cada una de las 4 muestras sale de la capa (visible u oculta) que está ahí."""
+    H, W = iz.shape; u, v = min(max(u, 0.), W - 1.001), min(max(v, 0.), H - 1.001); i, j = int(u), int(v); fu, fv = u - i, v - j; w = 0.; n0 = 0; d0 = 1e9; capa0 = 1
+    for c in range(C): out[c] = 0.
+    for n in range(4):
+        ii, jj = i + (n & 1), j + (n >> 1); t = (fu if n & 1 else 1 - fu) * (fv if n >> 1 else 1 - fv) + 1e-5; e1 = abs(iz[jj, ii] - yo) * F; e2 = abs(1 / Z2[jj, ii] - yo) * F if Z2[jj, ii] > 0 else 1e9; e = min(e1, e2)
+        if e < d0: d0 = e; n0 = n; capa0 = 0 if e1 <= e2 else 1
+        if e > .7: continue
+        w += t
+        for c in range(C): out[c] += t * (A[jj, ii, c] if e1 <= e2 else B[jj, ii, c])
+    if w > 0:
+        for c in range(C): out[c] /= w
+    else:
+        ii, jj = i + (n0 & 1), j + (n0 >> 1)
+        for c in range(C): out[c] = A[jj, ii, c] if capa0 == 0 else B[jj, ii, c]
+
+@nb.njit(parallel=True, **_J)
+def _compon(A, B, P, a, iz, Z2, liso, F, S, Zb, q, Id, U, V, o, cob):
+    """Imagen en la vista nueva. En los bordes: frente premultiplicado + (1 - cobertura) * fondo de la vista nueva."""
+    H, W, C = A.shape; ka, kb, e, g, dx, dy, dz, k = q
+    for y in nb.prange(H):
+        yy = np.int64(y); ny = 1 - (yy + .5) / H * 2 + g; f = np.empty(3, np.float32)
+        for x in range(W):
+            cob[yy, x] = 1.; u, v = min(max(U[yy, x], 0.), W - 1.001), min(max(V[yy, x], 0.), H - 1.001); i, j = int(u), int(v); fu, fv = u - i, v - j; yo = 1 / (S[yy, x] + dz)
+            if Id[yy, x] == 0 and liso[j, i] and i > 0 and j > 0 and i < W - 2 and j < H - 2:
+                p0, p1, p2, p3 = _pesos(fu); q0, q1, q2, q3 = _pesos(fv)
+                for c in range(3):
+                    h0 = A[j - 1, i - 1, c] * p0 + A[j - 1, i, c] * p1 + A[j - 1, i + 1, c] * p2 + A[j - 1, i + 2, c] * p3; h1 = A[j, i - 1, c] * p0 + A[j, i, c] * p1 + A[j, i + 1, c] * p2 + A[j, i + 2, c] * p3
+                    h2 = A[j + 1, i - 1, c] * p0 + A[j + 1, i, c] * p1 + A[j + 1, i + 1, c] * p2 + A[j + 1, i + 2, c] * p3; h3 = A[j + 2, i - 1, c] * p0 + A[j + 2, i, c] * p1 + A[j + 2, i + 1, c] * p2 + A[j + 2, i + 2, c] * p3
+                    s = h0 * q0 + h1 * q1 + h2 * q2 + h3 * q3; m = min(A[j, i, c], A[j, i + 1, c], A[j + 1, i, c], A[j + 1, i + 1, c]) * .75; h = max(A[j, i, c], A[j, i + 1, c], A[j + 1, i, c], A[j + 1, i + 1, c]) * 1.25; o[yy, x, c] = m if s < m else (h if s > h else s)
+                continue
+            if Id[yy, x] != 0:
+                _toma(A, B, iz, Z2, F, yo, u, v, 3, f)
+                for c in range(3): o[yy, x, c] = f[c]
+                continue
+            w, t0, t1, t2, al = 0., 0., 0., 0., 0.
+            for n in range(4):
+                ii, jj = i + (n & 1), j + (n >> 1); t = (fu if n & 1 else 1 - fu) * (fv if n >> 1 else 1 - fv) + 1e-5; r = (iz[jj, ii] - yo) * F
+                if abs(r) <= .7: w += t; al += t * a[jj, ii]; t0 += t * P[jj, ii, 0]; t1 += t * P[jj, ii, 1]; t2 += t * P[jj, ii, 2]
+                elif r > .7:                                                    # algo lo tapa en la placa: usa el fondo prolongado
+                    if Z2[jj, ii] > 0 and abs(1 / Z2[jj, ii] - yo) * F <= .7: w += t; al += t; t0 += t * B[jj, ii, 0]; t1 += t * B[jj, ii, 1]; t2 += t * B[jj, ii, 2]
+                else: w += t                                                    # más allá del borde: cobertura cero
+            if w <= 0:
+                _toma(A, B, iz, Z2, F, yo, u, v, 3, f)
+                for c in range(3): o[yy, x, c] = f[c]
+                continue
+            t0 /= w; t1 /= w; t2 /= w; al /= w; zb = Zb[yy, x]
+            if al < .995 and zb < 1e8 and (1 / S[yy, x] - 1 / zb) * F > .35:
+                r = zb / (zb + dz); h = k - 1 / zb; ub = ((((x + .5) / W * 2 - 1 + e - ka * dx * h) * r - e) * .5 + .5) * W - .5; vb = (.5 - ((ny - kb * dy * h) * r - g) * .5) * H - .5
+                _toma(A, B, iz, Z2, F, 1 / (zb + dz), ub, vb, 3, f); cob[yy, x] = al; o[yy, x, 0] = t0 + (1 - al) * f[0]; o[yy, x, 1] = t1 + (1 - al) * f[1]; o[yy, x, 2] = t2 + (1 - al) * f[2]
+            else:
+                _toma(A, B, iz, Z2, F, yo, u, v, 3, f)
+                for c in range(3): o[yy, x, c] = f[c]
+
 def _capas_z(p):
     """Se calcula una vez por placa: profundidad con los bordes engrosados 1 px, franja de fondo oculto y zonas lisas."""
     if not hasattr(p, '_pz'):
         z = np.minimum(p.z, 1e5); z1 = _f(cv2.erode(z, np.ones((3, 3), np.uint8))); iz = _f(1 / z1); a, b = np.percentile(iz[::4, ::4], (95, 5)); F = np.float32(p.ancho * .02 / max(a - b, 1e-6)); K = round(p.ancho * .024)
-        src = np.zeros(z.shape + (6,), np.int64); pes = np.zeros(z.shape + (6,), np.float32); z2 = np.zeros_like(z1); _franja(iz, _f(cv2.dilate(z1, np.ones((2 * K + 1, 2 * K + 1), np.uint8))), F, K, src, pes, z2)
-        k = np.ones((5, 5), np.uint8); liso = ((cv2.dilate(iz, k) - cv2.erode(iz, k)) * F < .7).astype(np.uint8); i = np.flatnonzero(z2 > 0); p._pz = z1, iz, F, z2, i, (src.reshape(-1, 6)[i], pes.reshape(-1, 6)[i]), liso
+        src = np.zeros(z.shape + (6,), np.int64); pes = np.zeros(z.shape + (6,), np.float32); z2 = np.zeros_like(z1); dist = np.zeros(z.shape, np.uint8); _franja(iz, _f(cv2.dilate(z1, np.ones((2 * K + 1, 2 * K + 1), np.uint8))), F, K, src, pes, z2, dist)
+        k = np.ones((5, 5), np.uint8); liso = ((cv2.dilate(iz, k) - cv2.erode(iz, k)) * F < .7).astype(np.uint8); i = np.flatnonzero(z2 > 0); mate = np.ones_like(z1); med = p._L[:, ::8, ::8].mean((1, 2, 3)); _mate(p._L, iz, dist, src, pes, F, _f(1 / (med + .02 * med.max() + 1e-9) ** 2), mate); p._pz = z1, iz, F, z2, i, (src.reshape(-1, 6)[i], pes.reshape(-1, 6)[i]), liso, mate, dist
     return p._pz
 
 def camara_viva(lin, p, dx=0., dy=0., dz=0., foco_z=None):
@@ -562,21 +677,29 @@ def camara_viva(lin, p, dx=0., dy=0., dz=0., foco_z=None):
     Dibuja después con `c` en lugar de `p`: puntos(lin, c, ...), trazo(lin, c, ...), poner(lin, capa, z, c). c.vista, c.proy y c.z son
     los de la cámara movida; c.mover(mapa) lleva a la vista nueva cualquier imagen o profundidad hecha sobre la placa."""
     import copy
-    z1, iz, F, z2, i2, s2, liso = _capas_z(p); foco_z = foco_z or p.centro; P = p.proy; k = 1 / (foco_z - dz)
+    z1, iz, F, z2, i2, s2, liso, mate, dist = _capas_z(p); foco_z = foco_z or p.centro; P = p.proy; k = 1 / (foco_z - dz)
     q = np.array([P[0, 0], P[1, 1], P[0, 2], P[1, 2], dx, dy, dz, k], np.float32); c = copy.copy(p); c.__dict__.pop('_pz', None); c.__dict__.pop('_ch', None); c._m = None
     c.vista = p.vista.copy(); c.vista[:3, 3] -= (dx, dy, -dz); c.proy = P.copy(); c.proy[0, 2] -= P[0, 0] * dx * k; c.proy[1, 2] -= P[1, 1] * dy * k; c.ojo = np.linalg.inv(c.vista)[:3, 3]; c.albedo = c.normal = None
     n = float(min(z1.min(), z2.ravel()[i2].min() if len(i2) else 1e9)); M = int(np.ceil(abs(P[1, 1] * dy) * max(abs(k - 1 / (n - dz)), k) * p.alto / 2 + abs(dz) / max(n - dz, 1e-3) * p.alto / 2)) + 3
-    Zo, S, Id = np.empty_like(z1), np.empty_like(z1), np.empty(z1.shape, np.uint8); _reproyecta(z1, z2, q, M, Zo, Id); _huecos(Zo, Id, S); _grietas(S, Id, F, Zo); S = Zo; U, V = np.empty_like(z1), np.empty_like(z1); _origen(S, q, U, V); c.z = S
+    Zo, S, Zb, cob, Id = np.empty_like(z1), np.empty_like(z1), np.empty_like(z1), np.empty_like(z1), np.empty(z1.shape, np.uint8); _reproyecta(z1, z2, q, M, Zo, Id, Zb, F); _huecos(Zo, Id, S); _grietas(S, Id, F, Zo); S = Zo; U, V = np.empty_like(z1), np.empty_like(z1); _origen(S, q, U, V)
     def mover(A, cerca=False):
         A = _f(A); d = A.ndim
         if cerca: return A[np.clip(np.rint(V), 0, p.alto - 1).astype(np.int32), np.clip(np.rint(U), 0, p.ancho - 1).astype(np.int32)]
         A = A[..., None] if d == 2 else A; B = A.copy(); C = A.shape[2]; _rellena(A, B, i2, *s2); o = np.empty_like(A); _muestra(A, B, iz, z2, liso, F, S, dz, Id, U, V, o); return o[..., 0] if d == 2 else o
-    c.mover = mover; c.hueco = Id; c.base = getattr(p, 'base', p); return mover(lin), c
+    A = _f(lin); B = A.copy(); _rellena(A, B, i2, *s2); Fr = A.copy(); _frente(A, B, mate, iz, dist, F, i2, Fr); o = np.empty_like(A); _compon(A, B, Fr, mate, iz, z2, liso, F, S, Zb, q, Id, U, V, o, cob)
+    c.cobertura = cob; c.z_frente = S; c.z_fondo = np.where(Zb < 1e8, Zb, S); c.z = np.where(cob >= .5, S, c.z_fondo).astype(np.float32); c.mover = mover; c.hueco = Id; c.base = getattr(p, 'base', p); return o, c
 
 def _centro(p):
     if not hasattr(p, '_cz'): h, w = p.z.shape; p._cz = float(np.median(np.minimum(p.z[h // 4:3 * h // 4, w // 5:4 * w // 5], 1e4)))
     return p._cz
 Placa.centro = property(_centro)
+
+def _z_pasada(c, k, n):
+    """Profundidad para la pasada k de n de una capa acumulada: en los bordes, una fracción de las pasadas ve el frente y el resto el fondo,
+    y el promedio sale con el borde suavizado en vez de dentado."""
+    if not hasattr(c, 'cobertura'): return c.z
+    return np.where(c.cobertura > ((k * .618034) % 1 * (n - 1) + .5) / n, c.z_frente, c.z_fondo).astype(np.float32)
+Placa.z_pasada = _z_pasada
 
 def _recorrido(p, porcentaje=1.5, foco_z=None):
     """Metros de deriva lateral que mueven los extremos de profundidad de la escena ese porcentaje del ancho, uno contra otro."""

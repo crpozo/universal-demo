@@ -20,12 +20,17 @@ def ciudad(w=2400, h=1000):
 
 def pieza():
     """Los seis prismas, con aristas biseladas, y debajo un disco azul muy tenue que solo se ve a través del vidrio."""
-    o = []
-    for k in range(6):                                  # cada prisma brilla por dentro con su propio grupo: la luz nace en el vidrio, sin tubos ni líneas
-        vid = mat(f'vidrio_{k}', (.972, .986, 1), .0, trans=1, ior=1.52, var=0); T = vid.node_tree; e = T.nodes.new('ShaderNodeEmission'); e.inputs[0].default_value = (.035, .165, 1, 1); e.inputs[1].default_value = (2.4, 3.6, 2.8, 3.2, 4.0, 4.6)[k]; T.links.new(e.outputs[0], next(n for n in T.nodes if n.type == 'OUTPUT_MATERIAL').inputs['Volume'])
-        d = malla('pieza', forma.prisma(k), forma.CARAS, vid, False); bm = bmesh.new(); bm.from_mesh(d); bmesh.ops.recalc_face_normals(bm, faces=bm.faces); bmesh.ops.bevel(bm, geom=bm.edges[:], offset=.0019, segments=2, affect='EDGES', profile=.5); bm.to_mesh(d); bm.free(); d.shade_smooth(); d.set_sharp_from_angle(angle=math.radians(16)); o.append(pon(d)); o[-1].lightgroup = f'prisma_{k}'
+    o = []; vid = mat('vidrio', (.985, .993, 1), .0, trans=1, ior=1.52, var=0)
+    for k in range(6):
+        d = malla('pieza', forma.prisma(k), forma.CARAS, vid, False); bm = bmesh.new(); bm.from_mesh(d); bmesh.ops.recalc_face_normals(bm, faces=bm.faces); bmesh.ops.bevel(bm, geom=bm.edges[:], offset=.0019, segments=2, affect='EDGES', profile=.5); bm.to_mesh(d); bm.free(); d.shade_smooth(); d.set_sharp_from_angle(angle=math.radians(16)); o.append(pon(d))
     luz = mat('nucleo', (0, 0, 0), 1, emis=1, var=0, brillo=0); T = luz.node_tree; E = T.nodes['Principled BSDF'].inputs; E['Emission Color'].default_value = (.030, .150, 1, 1); g = T.nodes.new('ShaderNodeNewGeometry'); l = T.nodes.new('ShaderNodeVectorMath'); l.operation = 'LENGTH'; m = T.nodes.new('ShaderNodeMapRange'); m.interpolation_type = 'SMOOTHSTEP'; m.inputs[1].default_value, m.inputs[2].default_value, m.inputs[3].default_value, m.inputs[4].default_value = 0, .078, 9, 0
     T.links.new(g.outputs['Position'], l.inputs[0]); T.links.new(l.outputs['Value'], m.inputs[0]); T.links.new(m.outputs[0], E['Emission Strength']); h = pon(torno([(0, .0002), (.080, .0002)], luz, 96, nombre='nucleo')); h.lightgroup = 'nucleo'; o.append(h)
+    # la luz nace en el centro: siete elipsoides de volumen que emiten, uno dentro de otro y sin superficie; sumados dan una campana suave sin borde
+    qs = (.26, .43, .60, .77, .95, 1.13, 1.32); gs = [math.exp(-(q / .62) ** 2) for q in qs] + [0]
+    for k, q in enumerate(qs):
+        e = 8.5 * (gs[k] - gs[k + 1])
+        m = bpy.data.materials.new(f'luz_{k}'); m.use_nodes = True; T = m.node_tree; T.nodes.remove(T.nodes['Principled BSDF']); v = T.nodes.new('ShaderNodeEmission'); v.inputs[0].default_value = (.030, .150, 1, 1); v.inputs[1].default_value = e; T.links.new(v.outputs[0], next(n for n in T.nodes if n.type == 'OUTPUT_MATERIAL').inputs['Volume'])
+        h = pon(torno([(.062 * q * math.sin(t), .165 - .120 * q * math.cos(t)) for t in np.linspace(0, math.pi, 48)], m, 64, nombre='luz', angulo=80)); h.lightgroup = f'centro_{min(2, k // 2)}'; o.append(h)
     # derrame azul sobre la madera: el vidrio no lo bloquea
     p = bpy.data.lights.new('derrame', 'POINT'); p.energy = .55; p.color = (.06, .22, 1); p.shadow_soft_size = .05; q = bpy.data.objects.new('derrame', p); q.location = (0, 0, .055); bpy.context.scene.collection.objects.link(q); q.lightgroup = 'nucleo'; q.visible_glossy = q.visible_transmission = q.visible_camera = False
     c = bpy.data.collections.new('mesa_sola'); c.objects.link(bpy.data.objects['mesa']); q.light_linking.receiver_collection = c; q.light_linking.blocker_collection = c; return o
@@ -59,7 +64,7 @@ def escena(con_pieza=True):
     n = mat('nube', (1, .72, .40), 1, emis=1.2, var=0, brillo=0); n.node_tree.nodes['Principled BSDF'].inputs['Base Color'].default_value = (0, 0, 0, 1); o = pon(torno([(.15 * math.sin(a), -.17 * math.cos(a)) for a in np.linspace(0, math.pi, 30)], n, 48, nombre='nube'), (0, 0, .185)); o.visible_camera = False; o.visible_shadow = False; o.visible_transmission = False; o.visible_glossy = False; o.lightgroup = 'nube'
     p = pieza() if con_pieza else []; # el contraluz recorta la pieza, las sillas y el cuaderno, pero no deja mancha en la mesa
     rec = bpy.data.collections.new('recibe_canto'); [rec.objects.link(o) for o in sc.objects if o.type == 'MESH' and o.name.split('.')[0] in ('pieza', 'silla', 'cuaderno', 'lapiz')]; canto.light_linking.receiver_collection = rec
-    for q, t, e in (((-1.0, -.9, .95), (.7, .9), 5), ((.1, .15, 1.5), (1.3, .8), 7)): area('tarjeta', q, (0, 0, .17), t, e, (.90, .95, 1), 'canto').light_linking.receiver_collection = rec      # tarjetas que solo reflejan las facetas
+    for q, t, e, n in (((-1.0, -.9, .95), (.7, .9), 6, 'tarjetas'), ((.1, .15, 1.5), (1.3, .8), 12, 'tarjetas'), ((-1.3, .25, .30), (.7, 1.1), 1.6, 'lados'), ((1.3, .15, .30), (.7, 1.1), 1.6, 'lados')): area('tarjeta', q, (0, 0, .17), t, e, (.90, .95, 1), n).light_linking.receiver_collection = rec      # tarjetas que solo reflejan las facetas
     camara((.0, -1.46, .385), (0, 0, .158), 48, foco=(0, -.06, .17), f=3.2); return sc, p
 
 if __name__ == '__main__':
