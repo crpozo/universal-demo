@@ -1,9 +1,10 @@
 """Vida secundaria de la obra 06: autos que circulan (cajas dibujadas con el pintor de la 01) y agua que se mueve."""
 import numpy as np, cv2
 TAU = 2 * np.pi
-_IDA = [(-170, -14.2), (-60, -14.2), (-53.5, -10), (-52.2, 0), (-51.5, 13), (-45.8, 26), (-45.2, 43), (-38, 54), (-22, 55.2), (170, 55.2)]
-_VUELTA = [(170, 51.8), (-24, 51.8), (-39, 49.5), (-41.8, 42), (-42.2, 27), (-48.2, 11), (-48.8, -1), (-52, -10.8), (-60, -10.8), (-170, -10.8)]
-CARRILES = [(_IDA, 2, 27.0), (_VUELTA, 2, 31.0), ([(-150, 88.2), (160, 88.2)], 1, 24.0), ([(160, 84.8), (-150, 84.8)], 1, 29.0)]   # (puntos, espacios por bucle, separación en metros)
+# Los carriles esquivan los autos estacionados de la placa (renders/scene-06/choques.py lo comprueba) y empiezan y terminan donde no se ven:
+# detrás de la sede o fuera de cuadro.
+CARRILES = [([(-44, 55.2), (170, 55.2)], 2, 27.0), ([(-39, 49.5), (-41.8, 42), (-42.2, 27), (-48.2, 11), (-48.8, -1), (-52, -10.8), (-60, -10.8), (-88, -10.8)], 2, 31.0),
+            ([(-150, 88.2), (160, 88.2)], 1, 24.0), ([(160, 84.8), (-150, 84.8)], 1, 29.0)]   # (puntos, espacios por bucle, separación en metros)
 
 def _via(P):
     from scipy.interpolate import splprep, splev

@@ -42,7 +42,7 @@ def cuadro(i, detalle=64):
     pantallas(lin, p, ESQ, f, w)
     if PLANTAS is not None: vaiven(lin, PLANTAS, 2.0, f, p)
     lin, c = camara_viva(lin, p, RX * np.sin(TAU * f), .30 * RX * np.sin(TAU * f + 1.1), .35 * RX * np.sin(TAU * f - .6))
-    for t, e in ((pint, 1), (cerca, .92)): t.luz(LUZ[0] * sol * e, LUZ[1] * (.6 + .4 * cie) * e, LUZ[2] * e)
+    for t, e, a in ((pint, 1, 1), (cerca, .92, 2.9)): t.luz(LUZ[0] * sol * e, LUZ[1] * (.6 + .4 * cie) * a, LUZ[2] * a)      # las cercanas llevan más luz de relleno: siempre más claras que el piso
     poner(lin, pint.capa(f, c, c.mover(zg, True), pasadas=detalle, extra=np.array(AMBAR) * .10)); poner(lin, cv2.GaussianBlur(cerca.capa(f, c, np.full_like(zg, 1e9), pasadas=24, extra=np.array(AMBAR) * .06), (0, 0), 5.5 * p.ancho / 2000))
     polvo(lin, c, HAZ, f, n=200, radio=.0042, fuerza=.9 * sol)
     np.power(lin * 5.0, 1.15, out=lin); lin *= .196                # algo más de contraste que el AgX neutro

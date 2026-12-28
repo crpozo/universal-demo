@@ -32,7 +32,8 @@ def clave(t, *k):
 class Obra:
     """componer.py de una obra, con la cámara, el recorte y los pesos de luz en nuestras manos. gan: ganancia (o color, o mapa) por grupo."""
     def __init__(s, n):
-        d = os.path.join(C, f'scene-{n:02d}'); sys.path.insert(0, d); q = importlib.util.spec_from_file_location(f'obra{n}', f'{d}/componer.py'); s.m = m = importlib.util.module_from_spec(q); q.loader.exec_module(m); s.n = n
+        d = f'{REN}/obras/scene-{n:02d}'; d = d if os.path.isdir(d) else os.path.join(C, f'scene-{n:02d}'); sys.path.insert(0, d);              # renders/promo/obras: copia congelada, para que la obra no cambie a mitad del render
+        q = importlib.util.spec_from_file_location(f'obra{n}', f'{d}/componer.py'); s.m = m = importlib.util.module_from_spec(q); q.loader.exec_module(m); s.n = n
         s.exp = 2. ** getattr(m, 'EXPOSICION', 0); s.extra = (0, 0, 0); s.antes = s.despues = None; s.c = None; s.gan = {}; s.dt = 1.
         m.encuadre = lambda lin, *a, **k: lin                                 # nos quedamos con la placa completa y recortamos aquí
         for p in {id(x): x for x in vars(m).values() if isinstance(x, Placa)}.values():
@@ -48,7 +49,7 @@ class Obra:
         s.orig = {k: getattr(m, k) for k in ('pesos', 'pantallas', 'MEZCLA', 'LUZ', 'FILTRO', 'SOL') if hasattr(m, k)}
     def __call__(s, seg, extra=(0, 0, 0), **k):
         """Imagen lineal de la placa entera en el segundo `seg` de su bucle, con la exposición de la obra ya aplicada."""
-        s.extra = extra; i = seg * FPS; i = int(round(i)) % N if s.n in (3, 4) else i % N; return _f(s.m.cuadro(i, **k)) * np.float32(s.exp)
+        s.extra = extra; i = seg * FPS - getattr(s.m, 'INICIO', 0); i = int(round(i)) % N if s.n in (3, 4) else i % N; return _f(s.m.cuadro(i, **k)) * np.float32(s.exp)
 _o = {}
 class Provisional:
     """Mientras el campo de varillas de la obra 04 no esté completo se monta con su previa de 960x540. No vale para la entrega."""
@@ -113,7 +114,7 @@ def charla(t, semilla=0, w=800, h=460, oscura=False):
     av = t * 1.05 + 2.2 + g.random(); n = int(av); tot = 0; alt = [30 + 26 * b[1] for b in bur]; corre = max(0, sum(alt[:n + 1]) + 16 * (n + 1) - (h - 90)) if n < len(alt) else 0; falta = max(0, sum(alt[:n]) + 16 * n - (h - 90)); u = s3((av - n) / .35); corre = falta + (corre - falta) * u; y -= corre
     for i, (yo, nl, an, q) in enumerate(bur[:n + 1]):
         e = 1. if i < n else float(np.clip((av - n) / .85, 0, 1)); al = 30 + 26 * nl; x0 = w - 24 - int(an * w) if yo else 24; x1 = w - 24 if yo else 24 + int(an * w)
-        if y + al > 46: r(x0, max(46, y), x1, y + al, (245, 82, 26) if yo else (238, 230, 226), 16)
+        if y + al > 46: r(x0, max(46, y), x1, y + al, (238, 66, 12) if yo else (238, 230, 226), 16)
         for f in range(nl):
             v = np.clip(e * nl - f, 0, 1); yy = int(y + 17 + 26 * f)
             if v > 0 and yy > 48: r(x0 + 18, yy, x0 + 18 + int((x1 - x0 - 36) * (1 if f < nl - 1 else .35 + .5 * q[f])) * v, yy + 9, (255, 214, 196) if yo else (176, 160, 150), 4)
@@ -145,10 +146,11 @@ def monitores(lin, vis, lista, z_tol=.012):
 GRIS = {'sol': (1.45, 1.42, 1.40), 'hacia': (-.55, .52, .45), 'arriba': (.50, .53, .58), 'abajo': (.16, .17, .19), 'trans': .35}
 T1 = papel.tormenta(30, 4, (-2.0, .25, -.45), ((-2.9, 2.9), (-1.5, 1.6), (.8, 4.4)), (.27, .36)); T2 = papel.tormenta(9, 33, (-.9, .15, -.12), ((-2.6, 2.6), (-1.4, 1.4), (1.1, 3.4)), (.24, .30)); T3 = papel.tormenta(12, 21, (-1.0, .35, -.2), ((-2.6, 2.6), (-1.2, 1.5), (1.3, 4.6)), (.22, .30))
 HEROE = dict(P=lambda t: (.40 - .60 * t, .06 + .06 * np.sin(1.7 * t + .4), 1.02 - .33 * t), giro=(.35, -.35, .22), vel=(-.75, .55, -.35), curva=2.4, tuerce=-1.2, late=.4, doc=1, alto=.30, vive=(-1, 1.9))
+PRIMERA = dict(P=lambda t: (.62 - 2.5 * t, .03 - .10 * t, .34 + .30 * t), giro=(.25, .15, .35), vel=(-1.6, .7, .8), curva=1.8, tuerce=.8, doc=4, alto=.42, cara=1, vive=(-1, .9))            # la hoja que abre: cruza la lente antes del medio segundo
 def cruza(tc, z=.17, sentido=-1, v=2.1, alto=.55, giro=0., doc=0, sube=.0, cara=1):
     """La hoja que tapa la lente justo en el corte `tc`."""
     return dict(P=lambda t: (sentido * v * (t - tc), sube * (t - tc) + .01, z + .5 * abs(t - tc) ** 1.2), giro=(.12, .1, giro), vel=(.8 * sentido, .5, .6), curva=.9, tuerce=.5, doc=doc, alto=alto, cara=cara, vive=(tc - .6, tc + .6))
-C1, C2, C3 = 5.50, 7.75, 10.70; CORTE = [cruza(C1, giro=.4, doc=3), cruza(C3, sentido=-1, giro=.2, doc=0, sube=-.35, v=1.7)]
+C1, C2, C3 = 5.50, 8.25, 10.70; CORTE = [cruza(C1, giro=.4, doc=3), cruza(C3, sentido=-1, giro=.2, doc=0, sube=-.35, v=1.7)]
 P02 = np.load(f'{C}/renders/scene-02/pantallas.npy'); P01 = np.load(f'{C}/renders/scene-01/pantallas.npy'); AGENTE, DER, IZQ = 4, 5, 3
 CEN2 = (.508, .664)                                                        # centro del monitor del agente en la placa 02
 def viste02(o, gris, t=0., prende=(1, 1, 1)):
@@ -159,8 +161,8 @@ def viste02(o, gris, t=0., prende=(1, 1, 1)):
 def toma_1a(t):
     """Del chat de Ana al de Luis y a casi toda la oficina, en un solo movimiento hacia atrás."""
     o = obra(2); R = o.m.RX; on = lambda a: float(paso(a, a + .10, t) * (1 - .35 * np.exp(-((t - a - .16) / .05) ** 2))); a_, b_, c_ = 1., on(3.05), on(4.15); viste02(o, True, t, (b_, a_, c_)); lin = o(1.2 + t * .9, (R * clave(t, (0, -1.6), (5.6, 1.4)), 0, R * clave(t, (0, 1.6), (5.6, 0))))
-    v = clave(t, (0, CEN2[0] - .012, CEN2[1], 2.95), (1.7, CEN2[0], CEN2[1] - .005, 2.60), (3.2, .57, .63, 1.95), (4.6, .52, .56, 1.22), (5.7, .505, .525, 1.06)); ln = recorta(color(lin, .42, (.93, .98, 1.08)), v); ln = nitida(ln, v[2], .45); ln = borrosa(ln, clave(t, (0, 7), (1.6, 4.5), (3.4, 1.2), (4.2, 0), (6, 0))) * 1.45; vis = Vista(o.c, v)
-    monitores(ln, vis, [(P02[AGENTE], charla(t, 1), 1.2), (P02[DER], charla(t - 3, 2) if b_ > 0 else apagada(), max(1.18 * b_, .25)), (P02[IZQ], charla(t - 4, 3) if c_ > 0 else apagada(), max(1.18 * c_, .25)), (P02[2], apagada(), .25)]); ln = tenue(ln, .5); papel.pintar(ln, T1 + [HEROE, CORTE[0]], t, .9, foco=1.02, apertura=.020, luz=GRIS); return destello(ln, 1.25, .05)
+    v = clave(t, (0, CEN2[0] - .012, CEN2[1], 2.95), (1.7, CEN2[0], CEN2[1] - .005, 2.60), (3.2, .57, .63, 1.95), (4.6, .52, .56, 1.22), (5.7, .505, .525, 1.06)); ln = recorta(color(lin, .42, (.93, .98, 1.08)), v); ln = nitida(ln, v[2], .45); ln = borrosa(ln, clave(t, (0, 7), (1.6, 4.5), (3.4, 1.2), (4.2, 0), (6, 0))) * np.float32(clave(t, (0, 1.45), (2.6, 1.45), (4.5, 1.5))); ln = ln * np.exp2(.40 * np.clip(np.log2(np.maximum(ln @ np.float32((.21, .72, .07)), 1e-4) / .16), -2.2, 1.0))[..., None].astype(np.float32); vis = Vista(o.c, v)
+    monitores(ln, vis, [(P02[AGENTE], charla(t, 1), 1.55), (P02[DER], charla(t - 3, 2) if b_ > 0 else apagada(), max(1.45 * b_, .25)), (P02[IZQ], charla(t - 4, 3) if c_ > 0 else apagada(), max(1.45 * c_, .25)), (P02[2], apagada(), .25)]); ln = tenue(ln, .5); papel.pintar(ln, T1 + [HEROE, PRIMERA, CORTE[0]], t, .9, foco=1.02, apertura=.020, luz=GRIS); return destello(ln, 1.35, .06)
 def viste01(o, t, gris=1., pant=1.):
     m = o.m
     if not hasattr(o, 'luz0'): o.luz0 = m.LUZ; o.m0 = dict(m.MEZCLA); m.pesos = lambda f: {f'trazo_{g:02d}': 0 for g in range(m.G if isinstance(m.G, int) else 10)}; m.pantallas = lambda *a, **k: a[0]
@@ -170,8 +172,8 @@ ENCIENDE = np.array([1, 1, 0, 1, 1, 1, 1, 0, 1, 1, 1, 1, 0, 1, 1, 0, 1, 1, 1, 1,
 def chats01(ln, vis, t, brillo=1.): return monitores(ln, vis, [(q, charla(t + k * .37, k % 9, 400, 230) if ENCIENDE[k] else apagada(), (brillo * (.95 + .1 * np.sin(k * 7)) if np.ndim(brillo) == 0 else brillo[k]) if ENCIENDE[k] else .25) for k, q in enumerate(P01)], .12)
 def base01(t, seg, v, ex, pant=1., satura=.26, detalle=None, brillo=1.3):
     o = obra(1); viste01(o, t, pant=pant); lin = o(seg, ex, detalle=detalle or 20); ln = nitida(recorta(color(lin * np.float32(1.18), satura, (.95, .99, 1.07)), v), v[2], .55); return o, chats01(ln, Vista(o.c, v), t, brillo)
-def toma_1c(t): o = obra(1); R = o.m.RX; v = clave(t, (5.5, .5, .55, 1.30), (6.4, .5, .515, 1.10), (7.9, .5, .505, 1.05)); _, ln = base01(t, 2.3 + (t - 5.5), v, (R * .8 * (t - 6.4), R * .4 * (6 - t), 0), 3.6); papel.pintar(ln, T2 + CORTE[:1], t, .9, foco=5., apertura=.03, luz=GRIS); return destello(tenue(ln, .30), 1.0, .10)
-def toma_1d(t): o = obra(1); R = o.m.RX; v = clave(t, (7.75, .30, .47, 1.95), (10.7, .235, .455, 1.70)); _, ln = base01(t, 5.2 + (t - 7.75), v, (-R * 1.2 * (t - 9.2), 0, 0), 2.8); papel.pintar(ln, T3 + CORTE[1:], t, .9, foco=2.6, apertura=.022, luz=GRIS); return tenue(ln, .42)
+def toma_1c(t): o = obra(1); R = o.m.RX; v = clave(t, (5.5, .5, .55, 1.30), (6.4, .5, .515, 1.10), (8.3, .5, .505, 1.04)); _, ln = base01(t, 2.3 + (t - 5.5), v, (R * .8 * (t - 6.4), R * .4 * (6 - t), 0), 3.6); papel.pintar(ln, T2 + CORTE[:1], t, .9, foco=5., apertura=.03, luz=GRIS); return destello(tenue(ln, .30), 1.0, .10)
+def toma_1d(t): o = obra(1); R = o.m.RX; v = clave(t, (8.25, .29, .47, 1.95), (10.7, .235, .455, 1.70)); _, ln = base01(t, 5.2 + (t - 8.25), v, (-R * 1.2 * (t - 9.2), 0, 0), 2.8); papel.pintar(ln, T3 + CORTE[1:], t, .9, foco=2.6, apertura=.022, luz=GRIS); return tenue(ln, .42)
 
 # ================================================================ 2. El núcleo
 T_LUZ, T_ARMA, T_OLA = 13.25, 14.55, 15.5; CENTRO = np.array((0., -.35)); BASE_N = [.36]
@@ -248,9 +250,9 @@ def toma_2(t):
             lin = color(lin * np.float32(1.18), .26, (.95, .99, 1.07)); g['c'] = c
             if r < 15: lin = lin + camara_viva(luz_nucleo(p2, t, True), p2, *o.mov, modo='corte')[0] * np.float32(.9)            # antes de la onda, la luz de las corrientes ya cae sobre la oficina revuelta
             if t < T_ARMA + .3: return lin
-            q, c2 = camara_viva(luz_nucleo(p2, t), p2, *o.mov, modo='corte'); d = c2.mover(p2.dist, True); m = np.clip((r - d) / .55 + .5, 0, 1) if r > 0 else np.zeros_like(d); n = np.clip(c2.mover(p2.nuc), 0, 1) * float(paso(T_ARMA + .30, T_ARMA + .80, t)); m = np.maximum(m, n); k = float(1 - paso(T_OLA + 1.9, T_OLA + 2.9, t)) * (r > 0); g['c'] = c2; q = np.power(np.maximum(q * 5, 0), 1.12) * .200; lin = lin * (1 - m[..., None]) + q * m[..., None]
+            q, c2 = camara_viva(luz_nucleo(p2, t), p2, *o.mov, modo='corte'); d = c2.mover(p2.dist, True); m = np.clip((r - d) / .9 + .5, 0, 1) if r > 0 else np.zeros_like(d); n = np.clip(c2.mover(p2.nuc), 0, 1) * float(paso(T_ARMA + .30, T_ARMA + .80, t)); m = np.maximum(m, n); k = float(1 - paso(T_OLA + 1.0, T_OLA + 1.7, t)) * (r > 0); g['c'] = c2; q = np.power(np.maximum(q * 5, 0), 1.12) * .200; lin = lin * (1 - m[..., None]) + q * m[..., None]
             if k <= 0: return lin
-            an = (np.exp(-((d - r) / .30) ** 2) + .30 * np.exp(-np.maximum(r - d, 0) / 1.3) * (d < r)) * c2.mover(p2.alb, True) * k; return lin + (an[..., None] * (AZ * 2.2 + CI * .35)).astype(np.float32)
+            an = (np.exp(-((d - r) / .09) ** 2) + .16 * np.exp(-np.maximum(r - d, 0) / .9) * (d < r)) * c2.mover(p2.alb, True) * k; return lin + (an[..., None] * (AZ * 1.5 + CI * .40)).astype(np.float32)
         o.despues = despues
     try: lin = o(2.0 + (t - 10.7), ex, detalle=18)
     finally:
@@ -296,7 +298,7 @@ def toma_cotiza(t):
 # ================================================================ 4. Ve y habla
 def toma_04(t, respuesta=False):
     o = obra(4)
-    if not respuesta: s = clave(t, (29.8, -.1), (30.3, .25), (31.3, 1.55), (31.75, 3.35), (33.0, 4.9)) % 8; v = clave(t, (29.8, .33, .50, 1.55), (31.2, .42, .51, 1.22), (32.0, .56, .52, 1.22), (33.0, .62, .52, 1.45))
+    if not respuesta: s = clave(t, (29.8, -.1), (30.3, .25), (31.3, 1.55), (31.75, 3.35), (33.0, 4.9)) % 8; v = clave(t, (29.9, .485, .50, 1.18), (31.3, .495, .505, 1.10), (32.9, .52, .51, 1.17))
     else: s = clave(t, (37.4, 1.4), (38.6, 3.1), (38.9, 3.5), (40.6, 5.6)) % 8; v = clave(t, (37.4, .70, .52, 1.75), (40.6, .60, .52, 1.12))
     return nitida(recorta(o(s), v), v[2], .35)
 def barrido(ln, X, x, suave_, fuerza):
@@ -330,7 +332,7 @@ def viste05(o, t):
     m = o.m; k = float(paso(46.9, 48.9, t)); o.gan = {'noche': 1 - .75 * k, 'luna': np.array((1, 1, 1)) * (1 - k) + np.array((9.0, 5.2, 2.7)) * k, 'canto': np.array((1, 1, 1)) * (1 - k) + np.array((3.0, 2.3, 1.7)) * k, 'colgante': 1 - .5 * k, 'lampara': 1 - .6 * k, 'cielo': 1 + 5 * k}; o.antes = None
     if k > 0:
         if not hasattr(o, 'cielo'):
-            y = np.linspace(0, 1, m.a.alto, dtype=np.float32)[:, None]; ve = _f(m.VENT) if hasattr(m, 'VENT') else _f(m.a.z > 5); ve = cv2.GaussianBlur(cv2.erode(ve, np.ones((max(1, round(5 * ESCALA)),) * 2)), (0, 0), 7.5 * ESCALA); ve = ve * (1 - np.clip(m.M, 0, 1));          # lo de adelante está fuera de foco: el borde también
+            y = np.linspace(0, 1, m.a.alto, dtype=np.float32)[:, None]; ve = _f(m.VENT) if hasattr(m, 'VENT') else _f(m.a.z > 5); n_ = 2 * max(1, round(9 * ESCALA)) + 1; ve = cv2.medianBlur((ve > .5).astype(np.uint8), n_).astype(np.float32); ve = cv2.GaussianBlur(cv2.erode(ve, np.ones((max(1, round(9 * ESCALA)),) * 2)), (0, 0), 8 * ESCALA); ve = ve * (1 - np.clip(m.M, 0, 1));          # lo de adelante está fuera de foco: el borde también
             q = np.clip((y - .02) / .52, 0, 1); g = np.stack([mz(.17, .95, q ** 1.3), mz(.22, .52, q ** 1.2), mz(.36, .30, q)], -1); sol = np.exp(-(((np.linspace(0, 1, m.a.ancho, dtype=np.float32)[None] - .23) / .16) ** 2 + ((y - .47) / .22) ** 2))[..., None] * np.float32((2.6, 1.25, .42)); o.cielo = _f((g * .85 + sol) * ve[..., None])
         o.antes = lambda lin, p: lin + o.cielo * np.float32(k * .62)
 def toma_05(t):

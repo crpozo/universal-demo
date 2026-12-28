@@ -44,7 +44,8 @@ def cuadro(i):
     luz = float(suave((t - 3.4) / 1.1) * (1 - suave((t - 6.0) / .7))); x, e = nube(t); en = float(e.mean()); cerca = float(np.exp(-(np.linalg.norm(x - (0, 0, .15), axis=1) / .22) ** 2).mean())
     res = lambda k, f0=0: np.sin(2 * np.pi * (k * fase(i) + f0)); w = {'noche': .95 * CIUDAD(i), 'lampara': 1 + .05 * res(3, .1), 'luna': 1.45 + .22 * res(1), 'canto': 1 + .10 * res(1, .3), 'colgante': 1.7 + .10 * res(2, .6), 'nube': (np.array((1, .95, .9)) * (1 - en) + np.array((.35, .62, 1.5)) * en) * (.10 + 1.3 * cerca) * (1 - .75 * mg)}
     fondo = a.mezcla(w)
-    o = fondo * (1 - m) + b.mezcla({**w, **{k: v for k, v in (('lados', .28), ('tarjetas', .85)) if k in b.luces}, 'nucleo': .15 * mg + 1.5 * luz * (.92 + .08 * np.sin(2 * np.pi * t / 2)), **{f'centro_{k}': (.10 * mg + 1.35 * luz * (.86 + .22 * np.sin(2 * np.pi * (t / 2 - k * .13)))) for k in range(3)}}) * m
+    vi = b.mezcla({**w, **{k: v for k, v in (('lados', .28), ('tarjetas', .85)) if k in b.luces}, 'nucleo': .15 * mg + 1.5 * luz * (.92 + .08 * np.sin(2 * np.pi * t / 2)), **{f'centro_{k}': (.10 * mg + 1.35 * luz * (.86 + .22 * np.sin(2 * np.pi * (t / 2 - k * .13)))) for k in range(3)}}); lu = np.maximum(vi.max(-1), 1e-4); vi *= np.where((M > .3) & (lu > .45), (.45 + (lu - .45) * .30) / lu, 1)[..., None]      # reflejos del vidrio: vivos, no recortes blancos
+    o = fondo * (1 - m) + vi * m
     # la cámara orbita muy poco: paralaje real entre la pieza, las sillas y la ciudad
     f = 2 * np.pi * fase(i); mv = dict(dx=REC * np.sin(f), dy=REC * .30 * np.sin(f + 1.2), dz=REC * .8 * (1 - np.cos(f)) / 2, foco_z=1.46); v1 = float(suave((mg - .25) / .5))
     if v1 < 1: o0, c = camara_viva(o, a, **mv)
@@ -53,6 +54,9 @@ def cuadro(i):
     esp = copy.copy(c); esp.z = np.where(c.mover(MESA.astype(np.float32), True) > .5, LEJOS, 0).astype(np.float32); vista = c if v1 < 1 else SIN(c, mv)
     ref = np.zeros_like(o); ee = e[:, None]; BL = np.array((.90, .93, 1.)) * .9; col = np.where(ee < .55, C0 + (BL - C0) * suave(ee / .55), BL + (C1 - BL) * suave((ee - .55) / .4))        # ámbar, blanco, azul: sin pasar por rosa
     f0 = FZ * np.where(siempre, 1, suave((e - .50) / .35)) * (1 - .55 * e ** 3) * (1 - .45 * np.sin(np.pi * np.clip(e, 0, 1)) ** 2) * (1 - np.where(azar < .012, .62, .998) * aparece(t, u)) * (1 + .5 * np.sin(2 * np.pi * DK[:, 0] * t / 2 + DF[:, 1]))
-    x, x0_, x1_ = x, nube((t - 1 / 24) % 8)[0], nube((t + 1 / 24) % 8)[0]; Z = np.array((1, 1, -1)); puntos(o, vista, x, col, RAD, f0, foco=(1.42, .0156), antes=x0_, despues=x1_, obturador=.36); puntos(ref, esp, x * Z, col, RAD * 1.5, f0, foco=(1.42, .0156), antes=x0_ * Z, despues=x1_ * Z, obturador=.36)
+    x, x0_, x1_ = x, nube((t - 1 / 24) % 8)[0], nube((t + 1 / 24) % 8)[0]; Z = np.array((1, 1, -1)); 
+    # tres pasadas con obturador distinto: la estela queda fina, con centro vivo y puntas que se desvanecen
+    for ob_, fz in ((.10, .30), (.21, .36), (.34, .34)):
+        puntos(o, vista, x, col, RAD * .78, f0 * fz * 1.45, foco=(1.42, .0125), antes=x0_, despues=x1_, obturador=ob_); puntos(ref, esp, x * Z, col, RAD * 1.4, f0 * fz, foco=(1.42, .0156), antes=x0_ * Z, despues=x1_ * Z, obturador=ob_)
     s = W / 2000; o += cv2.GaussianBlur(ref, (0, 0), 2.2 * s, sigmaY=7 * s) * FRES
     destello(o, 1.2, .07); return encuadre(o)

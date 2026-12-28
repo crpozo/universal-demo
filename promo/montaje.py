@@ -7,11 +7,11 @@
   montaje.py --ver 6.5 17 58.8   cuadros sueltos con sus letreros, en renders/promo/ver.jpg (--mudo: con subtítulos)
 
 Los letreros, la frase final y los subtítulos salen de linea.json; la letra es Outfit (licencia OFL, promo/tipografia)."""
-import argparse, json, os, subprocess, sys
+import argparse, json, os, subprocess, sys, time
 import numpy as np, cv2
 from PIL import Image, ImageDraw, ImageFont
 A = os.path.dirname(os.path.abspath(__file__)); REN = os.path.join(os.path.dirname(A), 'cinematics/renders/promo'); L = json.load(open(f'{A}/linea.json')); FPS, N = L['fps'], round(L['fps'] * L['duracion']); ENT = f'{A}/entrega'
-a = argparse.ArgumentParser(); a.add_argument('--previa', action='store_true'); a.add_argument('--solo-audio', action='store_true'); a.add_argument('--ver', type=float, nargs='*'); a.add_argument('--mudo', action='store_true'); a.add_argument('--cuadros'); O = a.parse_args()
+a = argparse.ArgumentParser(); a.add_argument('--previa', action='store_true'); a.add_argument('--solo-audio', action='store_true'); a.add_argument('--ver', type=float, nargs='*'); a.add_argument('--mudo', action='store_true'); a.add_argument('--cuadros', help='otra carpeta de cuadros'); a.add_argument('--salida', help='otra carpeta de entrega, para ensayos'); O = a.parse_args(); ENT = O.salida or ENT
 AZUL, GRAF = (41, 98, 255), (24, 28, 36)
 s3 = lambda x: float(np.clip(x, 0, 1) ** 2 * (3 - 2 * np.clip(x, 0, 1)))
 _f = {}
@@ -34,15 +34,14 @@ def pegar(x, im, px, py, op=1., sombra=0.):
     a0, b0, a1, b1 = max(0, y0), max(0, x0), min(1080, y0 + h), min(1920, x0 + w)
     if a1 <= a0 or b1 <= b0 or op <= 0: return x
     q = im[a0 - y0:a1 - y0, b0 - x0:b1 - x0].astype(np.float32); al = q[..., 3:] / 255 * op; z = x[a0:a1, b0:b1].astype(np.float32); x[a0:a1, b0:b1] = np.clip(z * (1 - al) + q[..., :3] * al + .5, 0, 255).astype(np.uint8); return x
-_yy, _xx = np.mgrid[0:1080, 0:1920].astype(np.float32); ESQ = np.exp(-((_xx / 1150) ** 2 + (_yy / 430) ** 2) ** 1.1)[..., None]; PIE = np.clip((_yy - 760) / 320, 0, 1)[..., None] ** 1.4
+_yy, _xx = np.mgrid[0:1080, 0:1920].astype(np.float32); FRANJA = (np.clip(1 - _yy / 330, 0, 1) ** 1.3 * np.clip(1.15 - _xx / 2400, 0, 1))[..., None]; PIE = np.clip((_yy - 760) / 320, 0, 1)[..., None] ** 1.4
 def oscurece(x, m, k): return x if k <= 0 else (x * (1 - m * k)).astype(np.uint8)
 def entra(t, a, b, sube=.42, baja=.35): return s3((t - a) / sube) * (1 - s3((t - b + baja) / baja))
 def letreros(x, t):
     for q in L['letreros']:
-        if not q['desde'] - .05 < t < q['hasta']: continue
-        x = oscurece(x, ESQ, .52 * entra(t, q['desde'] - .05, q['hasta'], .5))
-        for i, r in enumerate(q['lineas']):
-            im, an = cache(('l', r), lambda: renglon(r, 500, 74, (255, 255, 255))); e = entra(t, q['desde'] + .10 * i, q['hasta']); pegar(x, im, 108, 92 + i * 86 + 20 * (1 - s3((t - q['desde'] - .10 * i) / .5)), e)
+        a_, b_ = q['desde'], q['hasta']
+        if not a_ - .05 < t < b_: continue
+        im, an = cache(('l', q['texto']), lambda: renglon(q['texto'], 500, 72, (255, 255, 255))); x = oscurece(x, FRANJA, .62 * entra(t, a_ - .05, b_, .5)); pegar(x, im, 92, 52 + 16 * (1 - s3((t - a_) / .5)), entra(t, a_, b_))
     F = L['final']
     if t >= F['frase'][0]:
         for k, (t0, r), y, peso, tam in (('a', F['frase'], 338, 400, 60), ('b', F['pregunta'], 424, 600, 150)):
@@ -85,12 +84,12 @@ if __name__ == '__main__':
     if O.previa: maestro(d, f'{REN}/_v.mp4', w=960, crf=23); ff('-i', f'{REN}/_v.mp4', '-i', MEZ, '-c:v', 'copy', *AAC, '-b:a', '160k', '-shortest', *META, f'{REN}/provisional.mp4'); print(f'{REN}/provisional.mp4'); sys.exit()
     P, W_, M_ = (f'{ENT}/MindfulTech_Promo_{n}.mp4' for n in ('1080p', 'WhatsApp', 'Silent')); nulo = ['-f', 'lavfi', '-t', L['duracion'], '-i', 'anullsrc=r=48000:cl=stereo']
     if not O.solo_audio:
-        falta = [k for k in range(N) if not os.path.exists(f'{d}/{k:04d}.png')]
+        falta = [k for k in range(N) if not any(os.path.exists(f'{d}/{k:04d}.{e}') for e in (('png', 'jpg') if O.cuadros else ('png',)))]
         if falta: sys.exit(f'faltan {len(falta)} cuadros, desde el {falta[0]}')
-        srt(); m, u = f'{REN}/maestro.mkv', f'{REN}/maestro-mudo.mkv'; maestro(d, m); maestro(d, u, True); base = ['-vf', VF, '-r', FPS, '-c:v', 'libx264', '-profile:v', 'high', '-pix_fmt', 'yuv420p', '-g', 48, '-bf', 3, *COL]
-        ff('-i', m, *base, '-preset', 'slow', '-crf', 16, '-maxrate', '11M', '-bufsize', '16M', '-x264-params', X264, f'{REN}/_p.mp4')
+        t0 = time.time(); mide = lambda q: print(f'{q}: {time.time() - t0:.0f} s', flush=True); srt(); m, u = f'{REN}/maestro.mkv', f'{REN}/maestro-mudo.mkv'; maestro(d, m); maestro(d, u, True); mide('dos maestros'); base = ['-vf', VF, '-r', FPS, '-c:v', 'libx264', '-profile:v', 'high', '-pix_fmt', 'yuv420p', '-g', 48, '-bf', 3, *COL]
+        ff('-i', m, *base, '-preset', 'slow', '-crf', 16, '-maxrate', '11M', '-bufsize', '16M', '-x264-params', X264, f'{REN}/_p.mp4'); mide('1080p')
         for q, (o, n, kb) in enumerate(((m, '_w', 1830), (u, '_s', 5200))):
-            for paso in (1, 2): ff('-i', o, *base, '-preset', 'veryslow' if n == '_w' else 'slow', '-b:v', f'{kb}k', '-maxrate', f'{round(kb * 2.2)}k', '-bufsize', f'{kb * 3}k', '-pass', paso, '-passlogfile', f'{REN}/{n}', '-x264-params', X264, *(['-an', '-f', 'null', '-'] if paso == 1 else [f'{REN}/{n}.mp4']))
+            for paso in (1, 2): ff('-i', o, *base, '-preset', 'veryslow' if n == '_w' else 'slow', '-b:v', f'{kb}k', '-maxrate', f'{round(kb * 2.2)}k', '-bufsize', f'{kb * 3}k', '-pass', paso, '-passlogfile', f'{REN}/{n}', '-x264-params', X264, *(['-an', '-f', 'null', '-'] if paso == 1 else [f'{REN}/{n}.mp4'])); mide(f'{n} paso {paso}')
     ff('-i', f'{REN}/_p.mp4', '-i', MEZ, '-map', '0:v', '-map', '1:a', '-c:v', 'copy', *AAC, '-b:a', '256k', '-t', L['duracion'], *META, P); ff('-i', f'{REN}/_w.mp4', '-i', MEZ, '-map', '0:v', '-map', '1:a', '-c:v', 'copy', *AAC, '-b:a', '128k', '-t', L['duracion'], *META, W_)
     ff('-i', f'{REN}/_s.mp4', *nulo, '-map', '0:v', '-map', '1:a', '-c:v', 'copy', *AAC, '-b:a', '32k', '-t', L['duracion'], *META, M_)
     for r in (P, W_, M_): print(os.path.basename(r), f'{os.path.getsize(r) / 1e6:.1f} MB', subprocess.run(['ffprobe', '-v', 'error', '-show_entries', 'format=duration:stream=codec_name,width,height,r_frame_rate,nb_frames', '-of', 'csv=p=0', r], capture_output=True, text=True).stdout.split())

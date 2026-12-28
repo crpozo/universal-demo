@@ -11,6 +11,15 @@ SOL_A, SOL_B = p.luces['sol_a'], p.luces['sol_b']; q = np.load(f'{R}/sol{S}.npz'
 pint = papeles.Pintor(autos, {'vista': p.vista, 'proyeccion': p.proy, 'ancho': p.ancho, 'alto': p.alto}, p.z, None, q); agua = vida.Agua(p, p.mascara('agua')); ARBOLES = p.mascara('arboles')
 escalon = lambda a, b, x: (lambda t: t * t * (3 - 2 * t))(np.clip((x - a) / (b - a), 0, 1))
 RED = json.load(open(f'{R}/nodos.json')); NODOS = np.array(RED['nodos'], float); FN = np.array(RED['fases']); LLEGA = np.array(RED['llegadas'], float); ARCOS = [(np.array(a['p']), a['fase'], a['grosor'], a['llega']) for a in RED['arcos']]
+def fila(P): return (p.proyectar(P)[0][:, 1] * 2000 / p.ancho - 22.5)                       # fila en el cuadro de 1080
+def baja(P):
+    """El museo recorta a 2,2:1 (filas 104 a 976): aplana el arco hasta que su cresta quede en la fila 150 o, si nace más arriba, apenas sobre su nodo."""
+    u = np.hypot(*(P[:, :2] - P[0, :2]).T); u = np.clip(u / u[-1], 0, 1); recta = P[0, 2] + (P[-1, 2] - P[0, 2]) * u; tope = min(150., fila(P[[0, -1]]).min() - 5); Q = P.copy()
+    for k in np.linspace(1, .12, 45):
+        Q[:, 2] = recta + (P[:, 2] - recta) * k
+        if fila(Q).min() >= tope: break
+    return Q
+ARCOS = [(baja(P), *r) for P, *r in ARCOS]
 
 # Ventanas de la ciudad: cada mancha encendida de la placa es una ventana y tiene su propio azar; unas siguen encendidas y otras se prenden o se apagan.
 M = p.mundo; _n, _v = cv2.connectedComponents((p.luces['ciudad'].max(-1) > .45).astype(np.uint8), connectivity=4); _v = np.where(_v > 0, _v, cv2.dilate(_v.astype(np.float32), np.ones((5, 5), np.uint8)).astype(np.int32)); _g = np.random.default_rng(6); _a, _t = _g.random(_n).astype(np.float32), _g.random(_n).astype(np.float32); _a[0] = -1

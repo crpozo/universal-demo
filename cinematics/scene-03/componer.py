@@ -17,6 +17,11 @@ def _costuras():
         for L in [p.albedo, *p._L]:
             v = sum(cv2.remap(L, (x + s * d[0]).astype(np.float32)[None], (y + s * d[1]).astype(np.float32)[None], cv2.INTER_LINEAR)[0] for s in lados) / len(lados); L[y, x] = v
 _costuras()
+# dos caras superiores del muro lateral de la maqueta que siguen negras: toman el color de la viga, un poco más arriba (pixeles de la placa a 2000)
+for x0, x1, y0, y1 in ((1838, 1860, 352, 374), (1812, 1844, 396, 440)):
+    k = W / 2000; y0, y1, x0, x1 = (round(v * k) for v in (y0, y1, x0, x1)); m = np.zeros((H, W), np.uint8); tot = sum(L[y0:y1, x0:x1].mean(-1) for L in p._L); m[y0:y1, x0:x1] = tot < .16 * np.percentile(tot, 90); m = cv2.dilate(m, np.ones((3, 3), np.uint8)); y, x = np.nonzero(m); sy, sx = y.copy(), x.copy()
+    for _ in range(12): q = m[sy, sx] > 0; sy[q] -= max(1, round(5 * k)); sx[q] += round(2 * k)
+    for L in [p.albedo, *p._L]: L[y, x] = L[sy, sx]
 
 def _datos():
     q = lambda m: next(v for v in leer_exr(f'{D}/datos-{m}.exr').values() if v.ndim == 3)[..., :3]

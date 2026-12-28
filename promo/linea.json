@@ -16,11 +16,11 @@
     {"id": "07", "seccion": "La pregunta", "desde": 49.1, "hasta": 60, "entra": 57.75, "corte": [55.9, 56.56], "texto": "¿Y la tuya?", "subtitulos": [[57.75, 59.6, "¿Y la tuya?"]]}
   ],
   "letreros": [
-    {"desde": 5.75, "hasta": 9.3, "lineas": ["Casi todos usan IA.", "Cada quien por su lado."]},
-    {"desde": 16.3, "hasta": 19.8, "lineas": ["Un cerebro", "para toda la empresa"]},
-    {"desde": 21.0, "hasta": 24.3, "lineas": ["Trabaja en tus sistemas"]},
-    {"desde": 30.7, "hasta": 33.9, "lineas": ["Ve, escucha y habla"]},
-    {"desde": 42.3, "hasta": 46.4, "lineas": ["Encuentra lo que", "nadie había visto"]}
+    {"desde": 5.75, "hasta": 8.15, "texto": "Casi todos usan IA. Cada quien por su lado."},
+    {"desde": 18.05, "hasta": 19.9, "texto": "Un cerebro para toda la empresa"},
+    {"desde": 20.75, "hasta": 23.25, "texto": "Trabaja en tus sistemas"},
+    {"desde": 32.95, "hasta": 34.9, "texto": "Ve, escucha y habla"},
+    {"desde": 42.3, "hasta": 46.2, "texto": "Encuentra lo que nadie había visto"}
   ],
   "final": {"frase": [56.7, "Hay empresas que ya empezaron."], "pregunta": [57.7, "¿Y la tuya?"], "marca": [58.35, "MindfulTech"]},
   "sonidos": [
@@ -33,7 +33,7 @@
     {"t": 4.45, "tipo": "activa", "fuerza": -20, "lado": 0.1, "n": 81},
     {"t": 5.05, "tipo": "hoja", "fuerza": -7, "lado": -1},
     {"t": 5.6, "tipo": "papeles", "fuerza": -18, "dura": 3.0},
-    {"t": 7.75, "tipo": "activa", "fuerza": -24, "n": 60},
+    {"t": 8.25, "tipo": "activa", "fuerza": -24, "n": 60},
     {"t": 8.2, "tipo": "papeles", "fuerza": -14, "dura": 2.8, "lado": 1},
     {"t": 10.25, "tipo": "hoja", "fuerza": -8, "lado": -1},
     {"t": 12.95, "tipo": "chispa", "fuerza": -20, "dura": 0.8},

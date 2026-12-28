@@ -5,7 +5,7 @@ m = lambda t: f'{int(t // 60)}:{t % 60:05.2f}'.replace('.', ',')
 o = [f'# Guion y línea de tiempo\n\n{L["duracion"]} segundos, {L["fps"]} cuadros por segundo, 1920×1080. Este archivo lo escribe `guion.py` a partir de `linea.json`: los cambios se hacen allá.\n\n## Voz\n\nArchivo: `{L["voz"]["archivo"]}`, una sola toma cortada en partes.\n\n| Entra | Termina | Sección | Texto |\n|---|---|---|---|']
 for f in L['frases']: o.append(f'| {m(f["entra"])} | {m(f["entra"] + f["corte"][1] - f["corte"][0])} | {f["seccion"]} | {f["texto"]} |')
 o.append('\n## Frase por frase\n\nEstos son también los subtítulos.\n\n| Desde | Hasta | Texto |\n|---|---|---|'); o += [f'| {m(a)} | {m(b)} | {t} |' for f in L['frases'] for a, b, t in f['subtitulos']]
-o.append('\n## Texto en pantalla\n\n| Desde | Hasta | Texto |\n|---|---|---|'); o += [f'| {m(q["desde"])} | {m(q["hasta"])} | {" ".join(q["lineas"])} |' for q in L['letreros']]; F = L['final']; o += [f'| {m(F[k][0])} | {m(L["duracion"])} | {F[k][1]} |' for k in ('frase', 'pregunta', 'marca')]
+o.append('\n## Texto en pantalla\n\n| Desde | Hasta | Texto |\n|---|---|---|'); o += [f'| {m(q["desde"])} | {m(q["hasta"])} | {q["texto"]} |' for q in L['letreros']]; F = L['final']; o += [f'| {m(F[k][0])} | {m(L["duracion"])} | {F[k][1]} |' for k in ('frase', 'pregunta', 'marca')]
 o.append('\n## Planos\n\n' + re.search(r'\| # \|.*?\n\n', P, re.S).group(0).strip())
 o.append('''
 ## Cómo se rehace
