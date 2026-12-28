@@ -46,7 +46,7 @@ function rotula() {
   $('cuenta').textContent = `${dos(k + 1)} / 06`;
   $('titulo').textContent = o.corto;
   $('explorar').setAttribute('aria-label', `Explorar la obra ${k + 1}: ${o.corto}`);
-  $('final').hidden = k !== 5;
+  $('final').style.visibility = k === 5 ? '' : 'hidden'; // el hueco se reserva en las seis: el título no salta
   document.querySelectorAll('.anillo button').forEach((b, i) => b.setAttribute('aria-current', i === k));
   lienzo.setAttribute('aria-label', `Sala circular con seis cuadros. Al frente: ${o.alt}`);
 }
@@ -201,7 +201,12 @@ function controles() {
     const p = new URLSearchParams(location.search), k = numero(p.get('obra'));
     empujada = false;
     if (p.has('ver')) { if (!vista.open) abre(k, false); }
-    else { if (cierre.open) cierre.close(); oculta(); elige(k); }
+    else {
+      if (cierre.open) cierre.close();
+      // al salir de la ficha se queda en la obra que se estaba viendo, aunque se haya entrado por otra
+      const enFicha = vista.open || apertura !== null; oculta();
+      if (enFicha) history.replaceState(null, '', url(indice(), false)); else elige(k);
+    }
   });
   document.addEventListener('visibilitychange', () => { pideVideos(); sucio = true; });
 }
@@ -273,7 +278,7 @@ async function inicia() {
     medios = new Medios(cuelga);
     await Promise.all([
       sala.cargar(p => { pSala = Math.max(pSala, Math.min(1, +p || 0)); avanza(); }),
-      medios.posters(p => { pPost = p; avanza(); }),
+      medios.posters(p => { pPost = p; avanza(); }, meta),
     ]);
     for (let k = 0; k < 6; k++) cuelga(k);
     controles(); rotula(); botonPausa(); mide();

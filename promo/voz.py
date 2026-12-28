@@ -4,7 +4,7 @@
   voz.py revisar           cada frase con un reconocedor local (Whisper small, sherpa-onnx): qué oye y cuántas palabras difieren;
                            también anota en promo/voces/palabras.json los silencios de cada frase, que afinan los subtítulos
 
-Para cambiar de voz: poner el archivo en promo/voces/, correr `cortar`, escuchar, y luego mezcla.py y exportar.py --solo-audio."""
+Para cambiar de voz: poner el archivo en promo/voces/, correr `cortar`, escuchar, y luego mezcla.py y montaje.py --solo-audio."""
 import json, os, re, subprocess, sys
 import numpy as np
 A = os.path.dirname(os.path.abspath(__file__)); J = f'{A}/linea.json'; ASR = os.environ.get('ASR', '/tmp/claude-0/s/268014442079/scratchpad/voz/asr'); SR = 48000

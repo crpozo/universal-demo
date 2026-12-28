@@ -2,8 +2,9 @@
 import numpy as np, cv2
 TAU = 2 * np.pi
 # Los carriles esquivan los autos estacionados de la placa (renders/scene-06/choques.py lo comprueba) y empiezan y terminan donde no se ven:
-# detrás de la sede o fuera de cuadro.
-CARRILES = [([(-44, 55.2), (170, 55.2)], 2, 27.0), ([(-39, 49.5), (-41.8, 42), (-42.2, 27), (-48.2, 11), (-48.8, -1), (-52, -10.8), (-60, -10.8), (-88, -10.8)], 2, 31.0),
+# detrás de la sede o fuera de cuadro. Ojo: al cerrar el bucle desaparecen los autos de los últimos `espacios * separación` metros y nacen otros
+# tantos al inicio, así que esos dos extremos tienen que quedar ocultos.
+CARRILES = [([(-44, 55.2), (170, 55.2)], 2, 27.0), ([(-39, 49.5), (-41.8, 42), (-42.2, 27), (-48.2, 11), (-48.8, -1), (-52, -10.8), (-60, -10.8), (-88, -10.8)], 1, 31.0),
             ([(-150, 88.2), (160, 88.2)], 1, 24.0), ([(160, 84.8), (-150, 84.8)], 1, 29.0)]   # (puntos, espacios por bucle, separación en metros)
 
 def _via(P):

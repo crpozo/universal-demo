@@ -52,43 +52,43 @@ Estos son también los subtítulos.
 
 | Desde | Hasta | Texto |
 |---|---|---|
-| 0:05,75 | 0:09,30 | Casi todos usan IA. Cada quien por su lado. |
-| 0:16,30 | 0:19,80 | Un cerebro para toda la empresa |
-| 0:21,00 | 0:24,30 | Trabaja en tus sistemas |
-| 0:30,70 | 0:33,90 | Ve, escucha y habla |
-| 0:42,30 | 0:46,40 | Encuentra lo que nadie había visto |
-| 0:56,35 | 1:00,00 | Hay empresas que ya empezaron. |
+| 0:05,75 | 0:08,15 | Casi todos usan IA. Cada quien por su lado. |
+| 0:18,05 | 0:19,90 | Un cerebro para toda la empresa |
+| 0:20,75 | 0:23,25 | Trabaja en tus sistemas |
+| 0:32,95 | 0:34,90 | Ve, escucha y habla |
+| 0:42,30 | 0:46,20 | Encuentra lo que nadie había visto |
+| 0:56,70 | 1:00,00 | Hay empresas que ya empezaron. |
 | 0:57,70 | 1:00,00 | ¿Y la tuya? |
 | 0:58,35 | 1:00,00 | MindfulTech |
 
 ## Planos
 
-| # | Segundos | Imagen | Sale de | Si no llega |
+| # | Segundos | Imagen | Sale de | Alternativa |
 |---|---|---|---|---|
-| 1a | 0,0–2,6 | Muy cerca: un monitor con burbujas de chat brilla en una oficina gris; hojas grandes cruzan la lente | placa 01 + hojas (`papel.py`) + chat dibujado | |
-| 1b | 2,6–4,9 | Se abre: otra pantalla, y otra. Cada una ilumina solo su mesa | placa 01 | |
-| 1c | 4,9–7,5 | Toda la oficina: islas de luz que no se tocan. Texto: "Casi todos usan IA. Cada quien por su lado." | placa 01 | |
-| 1d | 7,5–10,6 | Medio plano de pantallas apagadas, gente que copia a mano, papeles que siguen cayendo | placa 01 | |
-| 2a | 10,6–12,9 | Un chat solo: su luz llega al borde de la mesa y ahí muere | placa 01 | |
-| 2b | 12,9–17,3 | La luz de todas las pantallas baja al piso y corre al centro. Se arma el núcleo, se enciende y la luz vuelve: lo que toca queda en orden. Texto: "Un cerebro para toda la empresa" | placa 01 → **CENTRO** | la luz converge y corta a la pieza de la 05 |
-| 2c | 17,3–20,2 | El núcleo de cerca, vivo, con la oficina detrás | **CERCA** | obra 05, pieza encendida |
-| 3a | 20,2–24,0 | Monitor del agente: Contífico, banco y correo, al paso de la voz. Texto: "Trabaja en tus sistemas" | placa 02 + pantallas HTML | |
-| 3b | 24,0–27,8 | La factura incompleta y el correo que se escribe solo | placa 02 + pantallas HTML | |
+| 1a | 0,0–3,0 | Muy cerca: un monitor con burbujas de chat brilla en una oficina gris; la primera hoja cruza la lente a los 0,2 s | placa 02 en gris, sin corrientes, + hojas (`papel.py`) + chat dibujado | |
+| 1b | 3,0–5,5 | En el mismo movimiento se abre: otra pantalla, y otra | placa 02 en gris | |
+| 1c | 5,5–8,25 | Toda la oficina: islas de luz que no se tocan. Texto: "Casi todos usan IA. Cada quien por su lado." | placa 01 en gris | |
+| 1d | 8,25–10,7 | Medio plano: pantallas apagadas, gente que copia a mano, papeles que siguen cayendo | placa 01 en gris | |
+| 2a | 10,7–13,2 | Una sola isla encendida: su luz llega al borde de la mesa y ahí muere | placa 01 en gris | |
+| 2b | 13,2–17,95 | La luz de las pantallas corre al centro. Se arma el núcleo, se enciende (15,5) y su onda deja la oficina en orden; detrás entra el sol | placa 01 → `nucleo` | la luz converge y corta a la pieza de la 05 |
+| 2c | 17,95–20,2 | El núcleo de cerca. Texto: "Un cerebro para toda la empresa" | `cerca` | obra 05, pieza encendida |
+| 3a | 20,2–23,4 | Monitor del agente: facturas, banco y correo, al paso de la voz. Texto: "Trabaja en tus sistemas" | placa 02 + pantallas propias (`ui/`) | |
+| 3b | 23,4–27,8 | La factura incompleta y el correo que se escribe solo | placa 02 + pantallas propias | |
 | 3c | 27,8–30,0 | Se abre: la persona trabaja en otra cosa, corrientes en calma | placa 02 | |
-| 4a | 30,0–32,2 | La voz: ámbar que llega, azul que contesta. Texto: "Ve, escucha y habla" | obra 04 | |
-| 4b | 32,2–34,6 | Seis llamadas a la vez y la cotización que se llena sola | placa 02 + pantalla HTML | |
-| 4c | 34,6–37,4 | Una luz recorre las perchas y se detiene en el hueco | **PERCHAS** | estantes de la placa 01, de cerca |
-| 4d | 37,4–40,0 | Alguien le habla al núcleo; contesta con una onda de luz por el piso | **CERCA** | obra 04, respuesta azul |
-| 5a | 40,0–46,6 | Noche, nadie. Seis enjambres de luz se juntan y forman la pieza. Texto: "Encuentra lo que nadie había visto" | obra 05 | |
-| 5b | 46,6–49,1 | Amanece detrás de la ventana; la pieza sigue ahí | obra 05, otros pesos de luz | |
-| 6a | 49,1–51,7 | La oficina nueva entre niebla | **CENTRO** con niebla por profundidad | placa 02 con niebla |
-| 6b | 51,7–55,6 | "Seguro con robots": brazos que arman la pieza junto a las personas; siluetas detrás | **FUTURO** + capa de brazos | sigue 6a, sin robots |
-| 6c | 55,6–60,0 | La niebla cubre todo. "Hay empresas que ya empezaron. ¿Y la tuya?" y MindfulTech | niebla (composición) | |
+| 4a | 30,0–32,6 | La voz: ámbar que llega, azul que contesta | obra 04 | |
+| 4b | 32,6–35,2 | Seis llamadas a la vez y la cotización que se llena. Texto: "Ve, escucha y habla" | placa 02 + pantallas propias | |
+| 4c | 35,2–37,6 | Una luz recorre las perchas y marca la caja que falta | `perchas` | estantes de la placa 01, de cerca |
+| 4d | 37,6–40,4 | Alguien le habla al núcleo; contesta con aros de luz por el piso. Anochece | `cerca` | obra 04, respuesta azul |
+| 5a | 40,4–46,9 | Noche, nadie. Seis enjambres se juntan y forman la pieza. Texto: "Encuentra lo que nadie había visto" | obra 05 | |
+| 5b | 46,9–49,1 | Amanece detrás de la ventana; la pieza sigue ahí | obra 05, otros pesos de luz | |
+| 6a | 49,1–51,7 | La oficina nueva entre niebla | `nucleo` con niebla por profundidad | placa 02 con niebla |
+| 6b | 51,7–55,8 | "Seguro con robots": brazos que asientan el último prisma junto a las personas; siluetas detrás | `futuro` + capa `brazos` | sigue 6a, sin robots |
+| 6c | 55,8–60,0 | La niebla cubre todo. "Hay empresas que ya empezaron. ¿Y la tuya?" y MindfulTech | niebla (composición) | |
 
 ## Cómo se rehace
 
-1. `node ui/sacar.cjs`: dibuja las pantallas de los monitores.
-2. `python pelicula.py 0 1440`: compone los cuadros. Necesita las placas de las obras 01, 02, 04 y 05 y las cuatro propias (`placas/`). Va en la cola, turno `pesado`.
+1. `node ui/sacar.cjs`: dibuja las pantallas de los monitores (sin marcas, con datos ficticios).
+2. `python pelicula.py 0 1440`: compone los cuadros. Necesita las placas de las obras 01, 02, 04 y 05 y las cuatro propias (sus escenas están en `placas/`). Si existe `renders/promo/obras/`, usa esa copia de los scripts de las obras. Va en la cola, turno `pesado`.
 3. `python musica.py`, `python efectos.py` y `python mezcla.py`: música, efectos y mezcla.
 4. `python montaje.py`: letreros, subtítulos y las entregas.
 

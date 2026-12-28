@@ -1,6 +1,6 @@
 # Rendimiento de la tubería
 
-**Actualizado 18:15 UTC.** Cada cifra dice si está medida.
+**Actualizado 19:14 UTC.** Cada cifra dice si está medida.
 
 Los segundos son **de máquina libre**: tiempo de CPU dividido entre los 4 núcleos, salvo donde diga reloj.
 
@@ -16,20 +16,30 @@ Cuánta máquina recibió `pesado`, medido cada 10 s:
 
 Las dos de la 01 bajaron en parte por pruebas mías de varios segundos lanzadas fuera de la cola.
 
-## Proyección de cierre (18:39 UTC): cerca de las 19:25
+## Estado de los videos (19:14 UTC)
 
-Todas las placas están hechas salvo la de la 04. Medido: placa 06, 10,4 min; exportación 06, 3,7 min; las dos placas de la 05, 11,5 min.
+Las seis obras tienen video desde las 18:59, antes del límite de las 19:40. Los doce mp4 tienen el tamaño del contrato, 24 fps, 192 cuadros, 8,000 s, H.264 High yuv420p, bt709 y faststart, sin audio. Para repetir la revisión: `renders/banco/verifica.py 1 2 3 4 5 6`, por la cola.
 
-| Trabajo, en orden de cola | Minutos | Termina |
-|---|---|---|
-| Exportación 05 (en curso) | 3 | 18:42 |
-| Exportación 03 | 5 | 18:47 |
-| 04: placa (80 muestras), campo y exportación | 23 | 19:10 |
-| Repetir 02 | 4 | 19:14 |
-| Repetir 06 | 4 | 19:18 |
-| Repetir 01 | 6 | 19:24 |
+| Obra | Exportada | 1080p | 720p | Cierre / mediana entre cuadros |
+|---|---|---|---|---|
+| 01 | 17:55 | 9,6 Mbps | 4,2 Mbps | 5,04 / 4,36 |
+| 02 | 19:02 | 6,5 Mbps | 1,5 Mbps | 0,42 / 0,47 |
+| 03 | 19:06 | 5,0 Mbps | 1,8 Mbps | 0,21 / 0,73 |
+| 04 | 18:59 | 9,6 Mbps | 4,3 Mbps | 1,85 / 9,10 |
+| 05 | 18:46 | 7,8 Mbps | 3,3 Mbps | 3,20 / 3,19 |
+| 06 | 19:11 | 9,5 Mbps | 3,8 Mbps | 0,77 / 0,55 |
 
-Los minutos de esta tabla son estimados. Queda margen para repetir una placa (unos 13 minutos).
+Pendiente en la cola, detrás de cinco placas de otros trabajos: `05-export2` (-p 9) y `o1-export2` (-p 9.1). La 01 actual usa la `camara_viva` anterior, con algunas motas entre hojas finas; la repetición las reduce.
+
+Tiempo real en `pesado`, reloj:
+
+| Trabajo | Minutos |
+|---|---|
+| Placas 01, 02 y 06 | 11,9 · 13,1 · 10,4 |
+| Segundo sol de la 01 | 9,9 |
+| 05: dos placas y un primer intento de exportación | 14,5 |
+| 04: placa, campo y exportación | 12,7 |
+| Exportaciones 01, 02, 03, 05 y 06 | 6,0 · 3,3 · 4,0 · 2,8 · 4,8 |
 
 ## Qué usar en las placas finales (fijado por dirección)
 

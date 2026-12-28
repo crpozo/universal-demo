@@ -6,6 +6,7 @@ from scipy.ndimage import maximum_filter1d, gaussian_filter1d
 from pedalboard import Pedalboard, HighpassFilter, Compressor, PeakFilter, HighShelfFilter, Reverb
 import voz
 A = os.path.dirname(os.path.abspath(__file__)); AU = os.path.join(os.path.dirname(A), 'cinematics/renders/promo/audio'); L = json.load(open(f'{A}/linea.json')); SR = 48000; N = int(SR * L['duracion'])
+CEDE = 8.5                                                                                                   # dB que baja la música bajo la voz
 lee = lambda n: sf.read(f'{AU}/{n}.wav', dtype='float32')[0].T[:, :N]
 def medir(x):
     f = f'{AU}/_m.wav'; sf.write(f, x.T, SR, subtype='FLOAT'); t = subprocess.run(['ffmpeg', '-nostats', '-hide_banner', '-i', f, '-af', 'ebur128=peak=true', '-f', 'null', '-'], capture_output=True, text=True).stderr; os.remove(f); t = t[t.rindex('Summary'):]; g = lambda p: float(re.search(p + r'\s*(-?[\d.]+|-inf)', t).group(1)); return g('I:'), g('Peak:'), g('LRA:')
@@ -22,9 +23,9 @@ def cede(v, cuanto, ataque=.09, suelta=.45):
     for i, x in enumerate(np.r_[on[90:], np.zeros(90)]): y += (x - y) * (a if x > y else b); o[i] = y
     return 10 ** (-cuanto * np.interp(np.arange(N), np.arange(len(o)) * 48, o) / 20)
 if __name__ == '__main__':
-    v, m, e = narracion(), lee('musica'), lee('efectos'); lv = medir(v)[0]; v *= 10 ** ((-15.5 - lv) / 20); m *= 10 ** ((-17.0 - medir(m)[0]) / 20); e = e * 10 ** (.5 / 20); d1, d2 = cede(v, 8.5), cede(v, 3.)
+    v, m, e = narracion(), lee('musica'), lee('efectos'); lv = medir(v)[0]; v *= 10 ** ((-15.5 - lv) / 20); m *= 10 ** ((-17.0 - medir(m)[0]) / 20); e = e * 10 ** (.5 / 20); d1, d2 = cede(v, CEDE), cede(v, 3.)
     # con la voz encima, la música también abre un hueco en la zona de las consonantes
-    hueco = Pedalboard([PeakFilter(2400, -5., .7)])(m, SR); m = (m * (d1 >= .98) + 0) * 0 + m * d1 * (1 - (1 - d1) / (1 - 10 ** (-8.5 / 20))) + hueco * d1 * (1 - d1) / (1 - 10 ** (-8.5 / 20)); e = e * d2
+    hueco = Pedalboard([PeakFilter(2400, -5., .7)])(m, SR); u = (1 - d1) / (1 - 10 ** (-CEDE / 20)); m = (m * (1 - u) + hueco * u) * d1; e = e * d2
     for n, x in (('musica_y_efectos', m / d1 + e / d2), ('mezcla', v + m + e)):
         x = x.astype(np.float32)
         for _ in range(4): i, p, r = medir(techo(x)); x *= 10 ** ((-14 - i) / 20) if abs(i + 14) > .05 else 1

@@ -38,13 +38,17 @@ export class Medios {
     const reintenta = () => { if (this.bloqueado) { this.bloqueado = false; this.aplica(); } };
     for (const e of ['pointerdown', 'touchend', 'keydown']) addEventListener(e, reintenta, { capture: true, passive: true });
   }
-  async posters(progreso) {
+  // Primero el póster de la obra por la que se entra; en cuanto está, su video empieza a bajar mientras se arma la sala.
+  async posters(progreso, primera = 0) {
     let n = 0;
-    await Promise.all(this.obras.map(async (o, k) => {
-      const i = o.poster && await imagen(o.poster);
+    const uno = async k => {
+      const o = this.obras[k], i = o.poster && await imagen(o.poster);
       o.imagen = i || sustituto(k); if (!i) o.poster = o.imagen.toDataURL('image/jpeg', .85);
       progreso(++n / 6); this.alCambiar(k);
-    }));
+    };
+    await uno(primera);
+    if (!matchMedia('(prefers-reduced-motion:reduce)').matches) this.video(primera);
+    await Promise.all([0, 1, 2, 3, 4, 5].filter(k => k !== primera).map(uno));
   }
   video(k) {
     const o = this.obras[k];

@@ -10,8 +10,8 @@ o.append('\n## Planos\n\n' + re.search(r'\| # \|.*?\n\n', P, re.S).group(0).stri
 o.append('''
 ## Cómo se rehace
 
-1. `node ui/sacar.cjs`: dibuja las pantallas de los monitores.
-2. `python pelicula.py 0 1440`: compone los cuadros. Necesita las placas de las obras 01, 02, 04 y 05 y las cuatro propias (`placas/`). Va en la cola, turno `pesado`.
+1. `node ui/sacar.cjs`: dibuja las pantallas de los monitores (sin marcas, con datos ficticios).
+2. `python pelicula.py 0 1440`: compone los cuadros. Necesita las placas de las obras 01, 02, 04 y 05 y las cuatro propias (sus escenas están en `placas/`). Si existe `renders/promo/obras/`, usa esa copia de los scripts de las obras. Va en la cola, turno `pesado`.
 3. `python musica.py`, `python efectos.py` y `python mezcla.py`: música, efectos y mezcla.
 4. `python montaje.py`: letreros, subtítulos y las entregas.
 
