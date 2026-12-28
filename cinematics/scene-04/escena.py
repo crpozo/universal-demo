@@ -6,7 +6,7 @@ SAL = os.path.join(RAIZ, 'renders', 'scene-04'); os.makedirs(SAL, exist_ok=True)
 
 def varillas(m, n=10):
     """Varillas en reposo: no se ven a cámara, solo rebotan luz sobre los objetos (las que se mueven las dibuja campo.py)."""
-    k = campo.HAY & (np.minimum(campo.DA, campo.DB) < .42); c = np.stack([campo.CX[k], campo.CY[k]], 1); a = np.linspace(0, 2 * np.pi, n, endpoint=False); R, h = campo.RADIO, campo.ALTO0 + .008
+    k = campo.HAY & (np.minimum(campo.DA, campo.DB) < .75); c = np.stack([campo.CX[k], campo.CY[k]], 1); a = np.linspace(0, 2 * np.pi, n, endpoint=False); R, h = campo.RADIO, campo.ALTO0 + .008
     v = np.concatenate([np.stack([R * q * np.cos(a), R * q * np.sin(a), np.full(n, z)], 1) for q, z in ((1, 0), (1, h - R), (.7, h - .3 * R))] + [np.array([[0, 0, h]])]); K = len(v); N = len(c)
     f = [(q * n + j, q * n + (j + 1) % n, (q + 1) * n + (j + 1) % n, (q + 1) * n + j) for q in range(2) for j in range(n)] + [(2 * n + j, 2 * n + (j + 1) % n, K - 1) for j in range(n)]
     o = pon(malla('varillas', (v[None] + np.concatenate([c, np.zeros((N, 1))], 1)[:, None]).reshape(-1, 3), [tuple(i + K * q for i in p) for q in range(N) for p in f], m)); return o
@@ -43,15 +43,15 @@ def esfera(p):
 def escena():
     sc = nueva(); mundo(sc, (.95, .93, .90), .30, 'cielo')
     por = mat('porcelana', (.70, .695, .68), .34, var=0, brillo=.45); base = mat('base', (.34, .34, .335), .42, var=.07, esc=25, grano=.05)
-    varillas(por).visible_camera = False
+    varillas(por).visible_camera = False; s = pon(caja(6, 6, .02, base, 0), (0, 1, -.021)); s.visible_camera = False      # suelo que solo se ve refractado en la esfera
     for c, r in ((campo.A_, campo.RA), (campo.B_, campo.RB)): pon(torno(redondear([(0, 0), (r - .006, 0), (r - .006, .005), (0, .005)], .0018), base, 200, nombre='claro'), (*c, 0))
     auricular(campo.A_, 24); esfera(campo.B_)
-    area('clave_a', (-1.62, .66, 1.30), (0, .1, 0), (.8, .62), 40, (1, .90, .78), 'clave_a'); area('clave_b', (-1.20, 1.18, 1.40), (0, .1, 0), (.8, .62), 40, (1, .90, .78), 'clave_b'); area('contra', (1.3, 1.9, 1.0), (.1, .1, 0), (1.6, .4), 34, (1, .80, .58), 'contra'); area('frente', (.5, -1.7, 1.0), (-.1, 0, .1), (1.4, .8), 11, (.95, .97, 1), 'contra')
+    area('clave_a', (-1.62, .50, .80), (0, .1, 0), (.8, .62), 44, (1, .86, .69), 'clave_a'); area('clave_b', (-1.32, 1.05, .88), (0, .1, 0), (.8, .62), 44, (1, .86, .69), 'clave_b'); area('contra', (1.3, 1.9, 1.0), (.1, .1, 0), (1.6, .4), 34, (1, .80, .58), 'contra'); area('frente', (.5, -1.7, 1.0), (-.1, 0, .1), (1.4, .8), 11, (.95, .97, 1), 'contra')
     # aros de luz alrededor de cada claro: lo que la onda encendida le manda a los objetos
     for n, c, r, q in (('ambar_a', campo.A_, campo.RA, estilo.lin('#FF9A2E')), ('azul_a', campo.A_, campo.RA, estilo.AZUL), ('ambar_b', campo.B_, campo.RB, estilo.lin('#FF9A2E'))):
         a = np.linspace(0, math.tau, 96, endpoint=False); m = mat(n, q, 1, emis=3, var=0, brillo=0); m.node_tree.nodes['Principled BSDF'].inputs['Base Color'].default_value = (0, 0, 0, 1)
         o = pon(malla(n, [(math.cos(t) * k, math.sin(t) * k, z) for k, z in ((r + .004, .040), (r + .030, .075)) for t in a], [(i, (i + 1) % 96, 96 + (i + 1) % 96, 96 + i) for i in range(96)], m, False), (*c, 0)); o.visible_camera = False; o.visible_shadow = False; o.lightgroup = n
-    camara((.01, -1.16, .37), (.012, .06, .104), 48, foco=(-.15, -.03, .12), f=5); return sc
+    camara((.01, -1.16, .37), (.012, .06, .104), 48, foco=(-.05, .0, .12), f=3.4); return sc
 
 if __name__ == '__main__':
     a = sys.argv[1:] or ['prueba']; sc = escena()

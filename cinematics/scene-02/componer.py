@@ -4,7 +4,7 @@ A = os.path.dirname(os.path.abspath(__file__)); sys.path[:0] = [A, os.path.join(
 from comp import *
 import flujos
 R = os.path.join(estilo.RENDERS, 'scene-02'); S = os.environ.get('PLACA', '' if os.path.exists(f'{R}/placa.exr') else '_p')
-p = Placa(f'{R}/placa{S}.exr', f'{R}/camara{S}.json'); EXPOSICION = .15; POSTER = 40; TAU = 2 * np.pi; G = flujos.GRUPOS; RX = p.recorrido(1.0)
+p = Placa(f'{R}/placa{S}.exr', f'{R}/camara{S}.json'); EXPOSICION = .15; POSTER = 40; TAU = 2 * np.pi; G = flujos.GRUPOS; RX = p.recorrido(.7)
 MEZCLA = {'cielo': .8, 'artificial': .42, 'ventanal': .62, 'relleno': .55, 'sol_a': 0, 'sol_b': 0}; SOL = np.array([1.9, 1.65, 1.35])
 HAZ = f'{R}/sol{S}.npz'; ESQ = f'{R}/pantallas.npy'; PLANTAS = p.mascara('plantas')
 
@@ -30,7 +30,7 @@ def cuadro(i):
                     'pantallas_a': .85 + .10 * np.sin(TAU * 2 * f + .5), 'pantallas_b': .85 + .12 * np.tanh(4 * np.sin(TAU * f + 2)), 'pantallas_c': .85 + .10 * np.sin(TAU * 3 * f)}
     fl = {k: v for k, v in w.items() if k.startswith('flujo')}; no = {n: 0 for n in p.nombres if not n.startswith('flujo')}
     lin = p.mezcla({**w, **{k: 0 for k in fl}}); pantallas(lin, p, ESQ, f, w); lin *= FILTRO; lin += p.mezcla({**no, **fl}); vaiven(lin, PLANTAS, 2.0, f, p)
-    lin, c = camara_viva(lin, p, RX * np.sin(TAU * f), .30 * RX * np.sin(TAU * f + 1.1), .6 * RX * np.sin(TAU * f - .8))
+    lin, c = camara_viva(lin, p, RX * np.sin(TAU * f), .30 * RX * np.sin(TAU * f + 1.1), .6 * RX * np.sin(TAU * f - .8), maximo=RX, borde=12)
     vapor(lin, c, (.262, -4.11, .845), f)
     polvo(lin, c, HAZ, f, n=420, fuerza=.7 * luz, foco=(2.65, .010), color=(1, .90, .76))
     np.power(lin * 5.0, 1.17, out=lin); lin *= .195

@@ -47,7 +47,7 @@ def llega(t):
     d = (np.hypot(*(A_ - B_)) - RA - RB) / VEL; return float(sum(voz_ambar(t + k - T_A)[1] for k in (-8, 0, 8))), float(sum(voz_azul(t + k - T_B - d)[1] for k in (-8, 0, 8)))
 def estado(t):
     """Alturas y energía de cada voz por varilla en el segundo t (bucle de 8 s)."""
-    h = np.zeros_like(CX); ea = np.zeros_like(CX); eb = np.zeros_like(CX); a, b = np.maximum(DA - RA, 0), np.maximum(DB - RB, 0); ga, gb = np.exp(-a / .70), .08 + .92 * np.exp(-b / .55); la, lb = np.exp(-(a / .31) ** 2), np.exp(-(b / .33) ** 2)     # la onda llega lejos; la luz solo cerca de quien habla
+    h = np.zeros_like(CX); ea = np.zeros_like(CX); eb = np.zeros_like(CX); a, b = np.maximum(DA - RA, 0), np.maximum(DB - RB, 0); ga, gb = np.exp(-a / .70), .08 + .92 * np.exp(-b / .55); la, lb = .80 * np.exp(-a / .11) + .42 * np.exp(-(a / .30) ** 2), .80 * np.exp(-b / .12) + .42 * np.exp(-(b / .34) ** 2)     # la onda llega lejos; la luz solo cerca de quien habla
     for k in (-8, 0, 8):
         e, w = voz_ambar(t + k - T_A - a / VEL); h += .062 * w * ga; ea += (.12 * e + .95 * w ** 1.5) * la
         e, w = voz_azul(t + k - T_B - b / VEL); h += .056 * w * gb; eb += (.12 * e + .95 * w ** 1.5) * lb
@@ -107,7 +107,7 @@ def _capsulas(K, ox, oy, oz, dx, dy, dz):
 def _brillo(h, z, ea, eb, az, col, o):
     """Luz que sube desde la base, entre las varillas: baña el tallo y se pierde antes de la punta. La porcelana no cambia de color:
     solo se ve teñida donde la onda levanta varillas y deja el tallo a la vista."""
-    f = np.exp(-max(0., z - .034) / .021) * (.35 + .65 * min(1., max(0., (h - z) / .012)))
+    f = np.exp(-max(0., z - .032) / .0175) * (.35 + .65 * min(1., max(0., (h - z) / .012)))
     for c in range(3): o[c] = f * (ea * col[0, c] + eb * col[1, c])
 
 @nb.njit(parallel=True, **_J)
@@ -177,9 +177,9 @@ def dibuja(W, Hh, vi, P, foco, ap, HS, EA, EB, K, orb, col, luz, S, semilla, T0,
                     if t2 > 0:
                         h2 = H[J2, I2]; z2 = Z + t2 * qz; _brillo(h2, z2, EA[s, J2, I2], EB[s, J2, I2], AZAR[J2, I2], col, col_); am = .060 * np.exp(-max(0., h2 - z2) / .018); q0, q1, q2 = col_[0] * 1.25 + am, col_[1] * 1.25 + am * .98, col_[2] * 1.25 + am * .96
                     elif qz <= 0: q0 = q1 = q2 = .012
-                    else: k_ = .10 + .17 * qz; q0, q1, q2 = k_ * 1.02, k_ * .99, k_ * .95
+                    else: k_ = .05 + .12 * qz; q0, q1, q2 = k_ * 1.02, k_ * .99, k_ * .95
                 r0 += alb * q0; r1 += alb * q1; r2 += alb * q2
-                fo = py - .25; fo = 1. if fo < 0 else max(0., 1 - fo / .95) ** 2; r0 = r0 * fo + .040 * (1 - fo); r1 = r1 * fo + .0365 * (1 - fo); r2 = r2 * fo + .034 * (1 - fo)
+                fo = py - .25; fo = 1. if fo < 0 else max(0., 1 - fo / .95) ** 2; r0 = r0 * fo + .046 * (1 - fo); r1 = r1 * fo + .0385 * (1 - fo); r2 = r2 * fo + .031 * (1 - fo)
                 R[y, x, 0] += min(r0, 12.); R[y, x, 1] += min(r1, 12.); R[y, x, 2] += min(r2, 12.); AL[y, x, :] += alb; NO[y, x, 0] += N0; NO[y, x, 1] += N1; NO[y, x, 2] += N2; CO[y, x] += 1; FR[y, x] += 1. if t * zv < ZO[y, x] - .004 else 0.
             for c in range(3): R[y, x, c] /= S; AL[y, x, c] /= S; NO[y, x, c] /= S
             CO[y, x] /= S; FR[y, x] /= S

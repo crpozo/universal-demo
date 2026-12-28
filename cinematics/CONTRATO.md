@@ -81,7 +81,7 @@ y con `--hoja`, `renders/scene-0N/hoja.jpg`, un cuadro por segundo. `--previa` h
 
 Cada video debe sentirse como una escena filmada, nunca como una foto con efectos encima. Mínimo por obra, todo en bucle de 8 s y con ciclos enteros:
 
-1. **Cámara**: recorrido muy suave con paralaje real por profundidad (1 a 2 % del cuadro). Nada de zoom plano.
+1. **Cámara**: recorrido muy suave con paralaje real por profundidad (0,7 a 1,5 % del cuadro; menos si se doblan líneas rectas). Nada de zoom plano.
 2. **Luz que respira**: sol y cielo varían como si pasara una nube, y las sombras se mueven un poco. Para eso la placa lleva dos soles con ángulos cercanos en grupos distintos (`sol_a`, `sol_b`) que se funden.
 3. **Vida secundaria**: hojas de plantas, polvo en los haces de sol, papeles sobre las mesas, reflejos que cambian con las luces.
 4. **Monitores**: contenido abstracto que cambia; su luz sobre la mesa cambia con él (pantallas en dos o tres grupos).

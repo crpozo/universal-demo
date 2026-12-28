@@ -5,8 +5,8 @@ from comp import *
 import red, vida, papeles
 R = os.path.join(estilo.RENDERS, 'scene-06'); S = os.environ.get('PLACA', '' if os.path.exists(f'{R}/placa.exr') else '_p')
 p = Placa(f'{R}/placa{S}.exr', f'{R}/camara{S}.json'); EXPOSICION = -.15; POSTER = 118; TAU = 2 * np.pi; G = red.GRUPOS
-SOL = np.array([1.95, 1.84, 1.78]); CIELO = np.array([.60, .60, .66]); APARTE = {'sol_a': 0, 'sol_b': 0}
-NIEBLA = 1 - np.exp(-np.clip(np.minimum(p.z, 1500) - 140, 0, None) / 460); NIEBLA = np.clip(NIEBLA, 0, .68)[..., None].astype(np.float32); BRUMA = np.array([.66, .55, .49], np.float32)
+SOL = np.array([1.86, 1.76, 1.42]); CIELO = np.array([.37, .43, .56]); APARTE = {'sol_a': 0, 'sol_b': 0}
+NIEBLA = 1 - np.exp(-np.clip(np.minimum(p.z, 1500) - 138, 0, None) / 330); NIEBLA = np.clip(NIEBLA, 0, .80)[..., None].astype(np.float32); BRUMA = np.array([.56, .50, .47], np.float32)
 SOL_A, SOL_B = p.luces['sol_a'], p.luces['sol_b']; q = np.load(f'{R}/sol{S}.npz'); RX = p.recorrido(1.5); autos = papeles.Junto(vida.Autos(0), vida.Autos(1)); autos.trans = 0.
 pint = papeles.Pintor(autos, {'vista': p.vista, 'proyeccion': p.proy, 'ancho': p.ancho, 'alto': p.alto}, p.z, None, q); agua = vida.Agua(p, p.mascara('agua')); ARBOLES = p.mascara('arboles')
 escalon = lambda a, b, x: (lambda t: t * t * (3 - 2 * t))(np.clip((x - a) / (b - a), 0, 1))
@@ -23,8 +23,8 @@ def fuerza_arco(n, f, q): s = np.linspace(0, 1, n); return 2.2 + 7.5 * pulso(2 *
 def despierta(f, a): return escalon(a, a + .20, f) * (1 - escalon(.86, .985, f))
 
 def pesos(f):
-    w = {f'flujo_{j:02d}': np.array([.9, .95, 1.]) * (.40 + 1.25 * max(0, np.cos(TAU * (2 * f - j / G))) ** 1.6) for j in range(G)}
-    w['pabellon'] = np.array([1.18, .92, .50]) * (.30 + .75 * despierta(f, .12) + .05 * np.sin(TAU * 3 * f)); w['filo_a'] = .10 + .24 * despierta(f, .10); w['filo_b'] = .10 + .24 * despierta(f, .20)
+    w = {f'flujo_{j:02d}': np.array([.9, .95, 1.]) * (.20 + .62 * max(0, np.cos(TAU * (2 * f - j / G))) ** 1.6) for j in range(G)}
+    w['pabellon'] = np.array([1.75, 1.32, .66]) * (.42 + .85 * despierta(f, .12) + .05 * np.sin(TAU * 3 * f)); w['filo_a'] = .10 + .24 * despierta(f, .10); w['filo_b'] = .10 + .24 * despierta(f, .20)
     w['pisos'] = np.where(SEDE, 1.05 + .28 * np.exp(-(((2 * f - .30 - np.floor(PISO) * .14 + .5) % 1 - .5) / .13) ** 2), 1.05).astype(np.float32); w['pantallas'] = 1.1 + .25 * np.sin(TAU * 3 * f) * np.sin(TAU * 2 * f + 1); w['ciudad'] = ventanas(f); return w
 LUZ = pint.calibrar(SOL_A * SOL, p.mezcla({**APARTE, **{k: v for k, v in pesos(.5).items() if not k.startswith('flujo')}, 'cielo': CIELO}), p.albedo)
 
@@ -38,7 +38,7 @@ def cuadro(i):
     for P, q, r, _ in ARCOS: trazo(lin, c, P, AZUL, r, fuerza_arco(len(P), f, q), nucleo=(.13, .46, 1), halo=.09, halo_r=7, cubre=.8, antes=(P, fuerza_arco(len(P), f - d, q)), despues=(P, fuerza_arco(len(P), f + d, q)))
     puntos(lin, c, NODOS, AZUL, .50 + .14 * v, 3.5 + 7 * v, cubre=.8); puntos(lin, c, NODOS, CIAN, .21, 3 + 7 * v)
     puntos(lin, c, LLEGA, AZUL, .22, 4, cubre=.7)
-    np.power(lin * 5.0, 1.14, out=lin); lin *= .2                    # un poco más de contraste que el AgX neutro
+    np.power(lin * 5.0, 1.26, out=lin); lin *= .186; y = lin @ np.array([.2126, .7152, .0722], np.float32); t = (y / (y + .22))[..., None]; lin *= np.array([.93, .99, 1.12], np.float32) * (1 - t) + np.array([1.05, 1.0, .90], np.float32) * t      # contraste, sombras frías y luces doradas
     destello(lin, 1.3, .06); return encuadre(lin)
 
 if __name__ == '__main__':

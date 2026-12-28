@@ -12,7 +12,7 @@ def figuras():
 COL = np.array([np.array(estilo.lin('#FF9A2E')) * 3.5, np.array(estilo.AZUL) * 3.4 + np.array(estilo.CIAN) * .10])
 def _luz(c, a, tam, w, col):
     c, a = np.array(c, float), np.array(a, float); f = a - c; f /= np.linalg.norm(f); u = np.cross(f, (0, 0, 1.)); u /= np.linalg.norm(u); v = np.cross(u, f); return np.stack([c, u * tam[0], v * tam[1], np.array(col) * w])
-_clave = lambda q, I: _luz((-1.62 + .42 * q, .66 + .52 * q, 1.30 + .10 * q), (0, .1, 0), (.8, .62), 10.5 * I, (1, .90, .78))
+_clave = lambda q, I: _luz((-1.62 + .30 * q, .50 + .55 * q, .80 + .08 * q), (0, .1, 0), (.8, .62), 12.5 * I, (1, .86, .69))
 LUZ = np.stack([_clave(0, 1), _luz((1.3, 1.9, 1.0), (.1, .1, 0), (1.6, .4), 8., (1, .76, .52))])
 def fondo_z(W, H):
     import cv2; from placa import leer_exr; r = next((r for r in (f'{D}/placa.exr', f'{D}/placa-p.exr') if os.path.exists(r)), None)

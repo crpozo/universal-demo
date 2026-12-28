@@ -670,17 +670,65 @@ def _capas_z(p):
         k = np.ones((5, 5), np.uint8); liso = ((cv2.dilate(iz, k) - cv2.erode(iz, k)) * F < .7).astype(np.uint8); i = np.flatnonzero(z2 > 0); mate = np.ones_like(z1); med = p._L[:, ::8, ::8].mean((1, 2, 3)); _mate(p._L, iz, dist, src, pes, F, _f(1 / (med + .02 * med.max() + 1e-9) ** 2), mate); p._pz = z1, iz, F, z2, i, (src.reshape(-1, 6)[i], pes.reshape(-1, 6)[i]), liso, mate, dist
     return p._pz
 
-def camara_viva(lin, p, dx=0., dy=0., dz=0., foco_z=None):
+@nb.njit(parallel=True, **_J)
+def _suave_uv(iz, q, U, V):
+    """Origen de cada pixel de la vista nueva cuando la profundidad es una superficie continua: punto fijo, sin huecos posibles."""
+    H, W = iz.shape; a, b, e, g, dx, dy, dz, k = q
+    for y in nb.prange(H):
+        yy = np.int64(y); u, v = 0., 0.
+        for x in range(W):
+            tx, ty = (x + .5) / W * 2 - 1 + e, 1 - (yy + .5) / H * 2 + g; u, v = float(x), float(yy)
+            for _ in range(7):
+                uu, vv = min(max(u, 0.), W - 1.001), min(max(v, 0.), H - 1.001); i, j = int(uu), int(vv); fu, fv = uu - i, vv - j
+                w = (iz[j, i] * (1 - fu) + iz[j, i + 1] * fu) * (1 - fv) + (iz[j + 1, i] * (1 - fu) + iz[j + 1, i + 1] * fu) * fv; z = 1 / w; zz = max(z - dz, z * .2); r = zz / z; h = k - 1 / zz
+                u = (((tx - a * dx * h) * r - e) * .5 + .5) * W - .5; v = (.5 - ((ty - b * dy * h) * r - g) * .5) * H - .5
+            U[yy, x] = u; V[yy, x] = v
+
+@nb.njit(parallel=True, **_J)
+def _cubico(A, U, V, o):
+    H, W, C = A.shape
+    for y in nb.prange(H):
+        yy = np.int64(y)
+        for x in range(W):
+            u, v = min(max(U[yy, x], 1.), W - 2.001), min(max(V[yy, x], 1.), H - 2.001); i, j = min(int(u), W - 3), min(int(v), H - 3); p0, p1, p2, p3 = _pesos(u - i); q0, q1, q2, q3 = _pesos(v - j)
+            for c in range(C):
+                s = (A[j - 1, i - 1, c] * p0 + A[j - 1, i, c] * p1 + A[j - 1, i + 1, c] * p2 + A[j - 1, i + 2, c] * p3) * q0 + (A[j, i - 1, c] * p0 + A[j, i, c] * p1 + A[j, i + 1, c] * p2 + A[j, i + 2, c] * p3) * q1
+                s += (A[j + 1, i - 1, c] * p0 + A[j + 1, i, c] * p1 + A[j + 1, i + 1, c] * p2 + A[j + 1, i + 2, c] * p3) * q2 + (A[j + 2, i - 1, c] * p0 + A[j + 2, i, c] * p1 + A[j + 2, i + 1, c] * p2 + A[j + 2, i + 2, c] * p3) * q3
+                m = min(A[j, i, c], A[j, i + 1, c], A[j + 1, i, c], A[j + 1, i + 1, c]) * .75; h = max(A[j, i, c], A[j, i + 1, c], A[j + 1, i, c], A[j + 1, i + 1, c]) * 1.25; o[yy, x, c] = m if s < m else (h if s > h else s)
+
+def _viva_suave(lin, p, c, q, salto, borde):
+    """El frente, con un margen de `borde` pixeles, se mueve rígido; el fondo se estira junto a él en una zona ancha. salto: el mayor
+    desplazamiento relativo previsto en pixeles, que fija el ancho para que nada se pliegue."""
+    k = round(salto), borde; guarda = p.__dict__.setdefault('_ps', {})
+    if k not in guarda:
+        e = p.ancho / 2000; sg = max(3., .62 * salto); r = int(borde * e + 2.3 * sg); iz = _f(1 / np.minimum(p.z, 1e5)); g = 4; h, w = iz.shape; H, W = -(-h // g), -(-w // g)
+        b = np.pad(iz, ((0, H * g - h), (0, W * g - w)), 'edge').reshape(H, g, W, g).max((1, 3)); n = -(-r // g); b = cv2.dilate(b, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (2 * n + 1, 2 * n + 1))); b = cv2.GaussianBlur(b, (0, 0), sg / g)
+        guarda[k] = _f(cv2.resize(b, (W * g, H * g), interpolation=cv2.INTER_LINEAR)[:h, :w])
+    U, V = np.empty_like(p.z), np.empty_like(p.z); _suave_uv(guarda[k], q, U, V)
+    def mover(A, cerca=False):
+        A = _f(A); d = A.ndim
+        if cerca: return A[np.clip(np.rint(V), 0, p.alto - 1).astype(np.int32), np.clip(np.rint(U), 0, p.ancho - 1).astype(np.int32)]
+        A = A[..., None] if d == 2 else A; o = np.empty_like(A); _cubico(A, U, V, o); return o[..., 0] if d == 2 else o
+    c.mover = mover; c.z = _f(np.maximum(mover(p.z, True) - q[6], 1e-3)); c.base = getattr(p, 'base', p)
+    c._zj = lambda jx, jy: _f(np.maximum(p.z[np.clip(np.rint(V + jy), 0, p.alto - 1).astype(np.int32), np.clip(np.rint(U + jx), 0, p.ancho - 1).astype(np.int32)] - q[6], 1e-3)); return mover(lin), c
+
+def camara_viva(lin, p, dx=0., dy=0., dz=0., foco_z=None, modo='suave', maximo=None, borde=6):
     """Mueve la cámara de verdad, con paralaje por profundidad. Devuelve (lin, c): la imagen y la vista desplazada.
     dx derecha, dy arriba, dz hacia adelante, en metros. Lo que está a foco_z metros queda quieto; lo cercano y lo lejano se
     mueven en sentidos opuestos (por defecto, la mediana de la escena). Usa p.recorrido(porcentaje) para saber cuántos metros son 1 a 2 %.
     Dibuja después con `c` en lugar de `p`: puntos(lin, c, ...), trazo(lin, c, ...), poner(lin, capa, z, c). c.vista, c.proy y c.z son
-    los de la cámara movida; c.mover(mapa) lleva a la vista nueva cualquier imagen o profundidad hecha sobre la placa."""
+    los de la cámara movida; c.mover(mapa) lleva a la vista nueva cualquier imagen o profundidad hecha sobre la placa.
+    modo='suave' (por defecto): sin cortes ni huecos; el fondo se estira un poco junto a los objetos. Obligado si la placa tiene desenfoque de lente.
+      borde: ancho en pixeles del desenfoque del borde, que se mueve con el objeto (6; sube a 12 o 20 si hay primeros planos muy borrosos).
+      maximo: el mayor dx en metros que usará la animación; por defecto, el equivalente a 1,5 % del ancho.
+    modo='corte': recorta cada objeto y rellena lo que asoma. Más fiel, pero solo para placas nítidas de borde a borde, como la 01."""
     import copy
-    z1, iz, F, z2, i2, s2, liso, mate, dist = _capas_z(p); foco_z = foco_z or p.centro; P = p.proy; k = 1 / (foco_z - dz)
-    q = np.array([P[0, 0], P[1, 1], P[0, 2], P[1, 2], dx, dy, dz, k], np.float32); c = copy.copy(p); c.__dict__.pop('_pz', None); c.__dict__.pop('_ch', None); c._m = None
+    foco_z = foco_z or p.centro; P = p.proy; k = 1 / (foco_z - dz)
+    q = np.array([P[0, 0], P[1, 1], P[0, 2], P[1, 2], dx, dy, dz, k], np.float32); c = copy.copy(p); c.__dict__.pop('_pz', None); c.__dict__.pop('_ch', None); c.__dict__.pop('_ps', None); c._m = None
     c.vista = p.vista.copy(); c.vista[:3, 3] -= (dx, dy, -dz); c.proy = P.copy(); c.proy[0, 2] -= P[0, 0] * dx * k; c.proy[1, 2] -= P[1, 1] * dy * k; c.ojo = np.linalg.inv(c.vista)[:3, 3]; c.albedo = c.normal = None
-    n = float(min(z1.min(), z2.ravel()[i2].min() if len(i2) else 1e9)); M = int(np.ceil(abs(P[1, 1] * dy) * max(abs(k - 1 / (n - dz)), k) * p.alto / 2 + abs(dz) / max(n - dz, 1e-3) * p.alto / 2)) + 3
+    if modo == 'suave':
+        a, b = getattr(p, '_pc', None) or np.percentile(1 / np.minimum(p.z[::4, ::4], 1e5), (99.5, 1)); p._pc = a, b; return _viva_suave(lin, p, c, q, p.focal * (maximo or p.recorrido(1.5)) * (a - b), borde)
+    z1, iz, F, z2, i2, s2, liso, mate, dist = _capas_z(p); n = float(min(z1.min(), z2.ravel()[i2].min() if len(i2) else 1e9)); M = int(np.ceil(abs(P[1, 1] * dy) * max(abs(k - 1 / (n - dz)), k) * p.alto / 2 + abs(dz) / max(n - dz, 1e-3) * p.alto / 2)) + 3
     Zo, S, Zb, cob, Id = np.empty_like(z1), np.empty_like(z1), np.empty_like(z1), np.empty_like(z1), np.empty(z1.shape, np.uint8); _reproyecta(z1, z2, q, M, Zo, Id, Zb, F); _huecos(Zo, Id, S); _grietas(S, Id, F, Zo); S = Zo; U, V = np.empty_like(z1), np.empty_like(z1); _origen(S, q, U, V)
     def mover(A, cerca=False):
         A = _f(A); d = A.ndim
@@ -697,6 +745,7 @@ Placa.centro = property(_centro)
 def _z_pasada(c, k, n):
     """Profundidad para la pasada k de n de una capa acumulada: en los bordes, una fracción de las pasadas ve el frente y el resto el fondo,
     y el promedio sale con el borde suavizado en vez de dentado."""
+    if hasattr(c, '_zj'): return c._zj((k * .618034) % 1 - .5, (k * .381966 + .25) % 1 - .5)
     if not hasattr(c, 'cobertura'): return c.z
     return np.where(c.cobertura > ((k * .618034) % 1 * (n - 1) + .5) / n, c.z_frente, c.z_fondo).astype(np.float32)
 Placa.z_pasada = _z_pasada

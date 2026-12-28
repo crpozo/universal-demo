@@ -108,5 +108,8 @@ if arg('borde'):                                          # recorte para mirar d
 if modo in ('gris', 'luz'): sacar(f"{D}/{modo}_{arg('cam', 'g')}.png")
 else:
     sc.render.use_persistent_data = False
-    mapa_sol(sc, f'{D}/sol{suf}.npz', nuevas + CRISTAL, lado=200, pix=2400, centro=(0, 25, 0))
-    print('memoria antes de renderizar', open('/proc/self/status').read().split('VmRSS:')[1].split('kB')[0].strip(), 'KB; objetos', len(bpy.data.objects)); placa.sacar(sc, cam, f'{D}/placa{suf}.exr', transparentes=CRISTAL + cristales, mascaras={'agua': [o for o in bpy.data.objects if o.name.startswith('rio')], 'arboles': [o for o in bpy.data.objects if o.name.startswith('arbol')]}, camara=f'{D}/camara{suf}.json')
+    def pico(n):                                             # memoria máxima desde la última vez que se preguntó
+        try: print('memoria pico', n, open('/proc/self/status').read().split('VmHWM:')[1].split('kB')[0].strip(), 'KB', flush=True); open('/proc/self/clear_refs', 'w').write('5')
+        except Exception as e: print('sin medida de memoria', e)
+    mapa_sol(sc, f'{D}/sol{suf}.npz', nuevas + CRISTAL, lado=200, pix=2400, centro=(0, 25, 0)); pico('mapa del sol')
+    print('memoria antes de renderizar', open('/proc/self/status').read().split('VmRSS:')[1].split('kB')[0].strip(), 'KB; objetos', len(bpy.data.objects)); placa.sacar(sc, cam, f'{D}/placa{suf}.exr', transparentes=CRISTAL + cristales, mascaras={'agua': [o for o in bpy.data.objects if o.name.startswith('rio')], 'arboles': [o for o in bpy.data.objects if o.name.startswith('arbol')]}, camara=f'{D}/camara{suf}.json'); pico('placa')
