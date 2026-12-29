@@ -23,7 +23,7 @@
     <p class="cuenta" id="cuenta">01 / 06</p>
     <div class="fila">
       <button class="flecha" id="ant" aria-label="Obra anterior"><svg viewBox="0 0 40 24" aria-hidden="true"><path d="M38 12H3M13 2 3 12l10 10"/></svg></button>
-      <h2 id="titulo">Sin IA</h2>
+      <h2 id="titulo">IA aislada</h2>
       <button class="flecha" id="sig" aria-label="Obra siguiente"><svg viewBox="0 0 40 24" aria-hidden="true"><path d="M2 12h35M27 2l10 10-10 10"/></svg></button>
     </div>
     <div class="botones">
@@ -35,8 +35,19 @@
   <aside class="trabajo" id="trabajo" aria-label="Pantalla del agente" inert>
     <div class="t-bloque" id="t-bloque">
       <div class="t-cab"><p class="t-paso"><span id="t-num"></span><b id="t-texto"></b></p><button class="t-cerrar" id="t-cerrar" aria-label="Ocultar la pantalla"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3.5 3.5l9 9M12.5 3.5l-9 9"/></svg></button></div>
+      <div class="t-resumen" id="t-resumen">
+        <b id="t-fuente"></b><p id="t-detalle"></p>
+      </div>
       <div class="t-ventana" id="t-ventana"></div>
-      <div class="t-pie"><div class="t-pasos" id="t-pasos" role="group" aria-label="Pasos"></div><p class="nota">Simulación con datos de ejemplo</p></div>
+      <div class="t-pie">
+        <button id="t-pausa" aria-label="Pausar simulación"><svg viewBox="0 0 16 16" aria-hidden="true"><path d=""/></svg></button>
+        <div class="t-pasos" id="t-pasos" role="group" aria-label="Elegir o repetir un paso"></div>
+        <button id="t-repetir" aria-label="Repetir paso" title="Repetir paso"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10a8 8 0 1 1 1 7M4 4v6h6"/></svg></button>
+      </div>
+      <div class="t-base">
+        <p class="nota">Simulación con datos de ejemplo</p>
+        <button id="t-modo" aria-controls="t-ventana" aria-expanded="false">Ver pantalla</button>
+      </div>
     </div>
   </aside>
   <button class="musica" aria-label="Silenciar la música"><svg viewBox="0 0 16 16" aria-hidden="true"><path d=""/></svg></button>

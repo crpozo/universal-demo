@@ -2,7 +2,7 @@
 
 Demo de MindfulTech: una oficina en 3D que muestra seis etapas de la IA en una empresa. Abre sola, dura unos 2 minutos y medio y tiene narradora, música y efectos.
 
-**Ver la demo:** https://crpozo.github.io/demo-empresa-que-aprende/
+**Ver la demo** en https://crpozo.github.io/universal-demo/ o [entrar directamente al museo](https://crpozo.github.io/universal-demo/museo/).
 
 ## Empezar
 
@@ -21,6 +21,8 @@ Vive en `docs/museo/` (enlace «Visitar el museo» en la demo). Es una sala circ
 
 - Se recorre con las flechas, el anillo de seis puntos, el teclado (flechas, 1 a 6, Enter, Escape), arrastrando, deslizando con el dedo o tocando un cuadro.
 - «Explorar» abre la obra completa con su relato y un enlace que abre la demo en esa etapa (`../#etapa=1` a `#etapa=6`).
+- En teléfonos se lee cada paso del agente en una tarjeta. «Ver pantalla» y «Leer paso» alternan entre la simulación y el texto. Los controles permiten pausar, repetir o elegir un paso.
+- Solo se reproduce el vídeo de la obra activa. Los cuadros laterales usan sus pósteres y se cargan cuando entran en el encuadre.
 - `museo/?obra=3` abre el museo en esa obra y `?obra=3&ver` en su vista completa. `?plano` muestra la versión sin 3D, la misma que sale si no hay WebGL2.
 
 ### Reemplazar un video
@@ -30,10 +32,11 @@ Vive en `docs/museo/` (enlace «Visitar el museo» en la demo). Es una sala circ
    | Archivo | Qué es |
    | --- | --- |
    | `obra-0N.mp4` | 1920×1080, H.264, sin audio, en bucle |
-   | `obra-0N-m.mp4` | 1280×720, para teléfonos y conexiones lentas |
+   | `obra-0N-m.mp4` | 1280×720, para tabletas, pantallas medianas y conexiones lentas |
    | `obra-0N.webp` | póster 1920×1080, se ve mientras carga el video |
 
-2. Ejecuta `python3 construir.py`. Cada archivo se copia con la huella de su contenido en el nombre, así nadie ve una versión vieja guardada en el navegador.
+2. Regenera la copia de 960×540 para teléfonos y ahorro de datos con `python3 cinematics/ligeros.py N` (requiere FFmpeg con libx264). Omite el número para convertir las seis. Si prefieres prescindir de esta copia, retira el archivo `obra-0N-s.mp4` de esa obra.
+3. Ejecuta `python3 construir.py`. Cada archivo se copia con la huella de su contenido en el nombre, así nadie ve una versión vieja guardada en el navegador.
 
 Si falta un archivo, la página usa el póster o un fondo abstracto. En la sala los cuadros se recortan a 2,2:1: lo importante debe quedar en la franja central. La vista completa muestra el 16:9 entero.
 

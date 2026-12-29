@@ -65,7 +65,7 @@ for f in fuentes: os.makedirs(os.path.dirname(D+cod+'/'+f),exist_ok=True);shutil
 medios=[];faltan=[]
 for k in range(1,7):
     m={}
-    for c,n in(('v',f'obra-{k:02d}.mp4'),('m',f'obra-{k:02d}-m.mp4'),('p',f'obra-{k:02d}.webp')):
+    for c,n in(('v',f'obra-{k:02d}.mp4'),('m',f'obra-{k:02d}-m.mp4'),('s',f'obra-{k:02d}-s.mp4'),('p',f'obra-{k:02d}.webp')):
         if os.path.isfile(E+n) and os.path.getsize(E+n):
             a,e=n.rsplit('.',1);h=a+'-'+huella(lee(E+n))+'.'+e;shutil.copyfile(E+n,D+'media/'+h);m[c]='./media/'+h
         else: faltan.append(n)

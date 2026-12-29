@@ -2,10 +2,10 @@
 // Todas las cifras son de la empresa de ejemplo de la simulación, no resultados de clientes.
 export const OBRAS = [
   {
-    corto: 'Sin IA', titulo: 'Las personas mueven los datos a mano',
+    corto: 'IA aislada', titulo: 'Las personas mueven los datos a mano',
     alt: 'Oficina al atardecer: papeles que vuelan entre los puestos y trazos de luz ámbar que se enredan.',
     problema: 'Cuarenta personas y nueve sistemas sin conectar. Los datos viajan en papeles, copias y mensajes.',
-    cambio: 'Todavía nada. Es el punto de partida, y así trabajan hoy muchas empresas.',
+    cambio: 'Ana ya usa IA, pero su cuenta personal no puede consultar los sistemas de la empresa.',
     ejemplo: 'Ana copia datos de un Excel a su cuenta personal de IA, que no está conectada a la empresa, y reenvía el resumen por correo.',
     resultado: 'Nadie sabe cuál es la última versión. Nadie ve la empresa completa.',
   },

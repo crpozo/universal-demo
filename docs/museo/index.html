@@ -6,7 +6,7 @@
 <title>Museo · La empresa que aprende · MindfulTech</title>
 <meta name="description" content="Recorrido por seis etapas de la inteligencia artificial en una empresa. Un museo digital de MindfulTech con datos de ejemplo.">
 <meta name="theme-color" content="#EDF2FA">
-<link rel="stylesheet" href="./codigo-8f2a0b3d/app/estilo.css">
+<link rel="stylesheet" href="./codigo-6173e118/app/estilo.css">
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
 </head>
 <body>
@@ -23,7 +23,7 @@
     <p class="cuenta" id="cuenta">01 / 06</p>
     <div class="fila">
       <button class="flecha" id="ant" aria-label="Obra anterior"><svg viewBox="0 0 40 24" aria-hidden="true"><path d="M38 12H3M13 2 3 12l10 10"/></svg></button>
-      <h2 id="titulo">Sin IA</h2>
+      <h2 id="titulo">IA aislada</h2>
       <button class="flecha" id="sig" aria-label="Obra siguiente"><svg viewBox="0 0 40 24" aria-hidden="true"><path d="M2 12h35M27 2l10 10-10 10"/></svg></button>
     </div>
     <div class="botones">
@@ -35,8 +35,19 @@
   <aside class="trabajo" id="trabajo" aria-label="Pantalla del agente" inert>
     <div class="t-bloque" id="t-bloque">
       <div class="t-cab"><p class="t-paso"><span id="t-num"></span><b id="t-texto"></b></p><button class="t-cerrar" id="t-cerrar" aria-label="Ocultar la pantalla"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3.5 3.5l9 9M12.5 3.5l-9 9"/></svg></button></div>
+      <div class="t-resumen" id="t-resumen">
+        <b id="t-fuente"></b><p id="t-detalle"></p>
+      </div>
       <div class="t-ventana" id="t-ventana"></div>
-      <div class="t-pie"><div class="t-pasos" id="t-pasos" role="group" aria-label="Pasos"></div><p class="nota">Simulación con datos de ejemplo</p></div>
+      <div class="t-pie">
+        <button id="t-pausa" aria-label="Pausar simulación"><svg viewBox="0 0 16 16" aria-hidden="true"><path d=""/></svg></button>
+        <div class="t-pasos" id="t-pasos" role="group" aria-label="Elegir o repetir un paso"></div>
+        <button id="t-repetir" aria-label="Repetir paso" title="Repetir paso"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10a8 8 0 1 1 1 7M4 4v6h6"/></svg></button>
+      </div>
+      <div class="t-base">
+        <p class="nota">Simulación con datos de ejemplo</p>
+        <button id="t-modo" aria-controls="t-ventana" aria-expanded="false">Ver pantalla</button>
+      </div>
     </div>
   </aside>
   <button class="musica" aria-label="Silenciar la música"><svg viewBox="0 0 16 16" aria-hidden="true"><path d=""/></svg></button>
@@ -94,7 +105,7 @@
 
 <div id="lista" hidden></div>
 <noscript><p class="sin-js">El museo necesita JavaScript. <a href="../">Volver a la oficina</a></p></noscript>
-<script type="application/json" id="medios">[{"v":"./media/obra-01-c15aa684.mp4","m":"./media/obra-01-m-fe7b740c.mp4","p":"./media/obra-01-e5cfb00b.webp"},{"v":"./media/obra-02-1e4159f0.mp4","m":"./media/obra-02-m-392faf67.mp4","p":"./media/obra-02-7a1f4c7e.webp"},{"v":"./media/obra-03-b2de13b6.mp4","m":"./media/obra-03-m-979831f1.mp4","p":"./media/obra-03-f97a717f.webp"},{"v":"./media/obra-04-3f2e1ff0.mp4","m":"./media/obra-04-m-93306f78.mp4","p":"./media/obra-04-5b3182ca.webp"},{"v":"./media/obra-05-1f90bae7.mp4","m":"./media/obra-05-m-540d4a75.mp4","p":"./media/obra-05-80601f03.webp"},{"v":"./media/obra-06-4cd8bea1.mp4","m":"./media/obra-06-m-c2faa264.mp4","p":"./media/obra-06-c9fb3d38.webp"}]</script>
-<script type="module" src="./codigo-8f2a0b3d/app/principal.js"></script>
+<script type="application/json" id="medios">[{"v":"./media/obra-01-c15aa684.mp4","m":"./media/obra-01-m-fe7b740c.mp4","s":"./media/obra-01-s-bbf47897.mp4","p":"./media/obra-01-e5cfb00b.webp"},{"v":"./media/obra-02-1e4159f0.mp4","m":"./media/obra-02-m-392faf67.mp4","s":"./media/obra-02-s-8692b9be.mp4","p":"./media/obra-02-7a1f4c7e.webp"},{"v":"./media/obra-03-b2de13b6.mp4","m":"./media/obra-03-m-979831f1.mp4","s":"./media/obra-03-s-042a78cc.mp4","p":"./media/obra-03-f97a717f.webp"},{"v":"./media/obra-04-3f2e1ff0.mp4","m":"./media/obra-04-m-93306f78.mp4","s":"./media/obra-04-s-0a0e8c5c.mp4","p":"./media/obra-04-5b3182ca.webp"},{"v":"./media/obra-05-1f90bae7.mp4","m":"./media/obra-05-m-540d4a75.mp4","s":"./media/obra-05-s-74b5f23c.mp4","p":"./media/obra-05-80601f03.webp"},{"v":"./media/obra-06-4cd8bea1.mp4","m":"./media/obra-06-m-c2faa264.mp4","s":"./media/obra-06-s-626eed99.mp4","p":"./media/obra-06-c9fb3d38.webp"}]</script>
+<script type="module" src="./codigo-6173e118/app/principal.js"></script>
 </body>
 </html>
