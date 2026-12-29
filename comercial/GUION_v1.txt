@@ -1,0 +1,49 @@
+[Title] Guion de locución
+[Nota] Duración estimada de 2 minutos y 18 segundos. Las indicaciones en cursiva no se leen.
+[Heading1]  00:00 – 00:26 La pregunta
+[Locución] Hoy en día, todos son expertos en inteligencia artificial… o al menos eso creen.
+[Locución] ¿Cuánto dinero ha ganado tu empresa gracias a la inteligencia artificial?
+[Nota] Pausa de dos segundos. Aparecen las cifras de McKinsey.
+[Locución] Una cosa es saber usar ChatGPT. Otra muy distinta es saber ganar dinero con inteligencia artificial.
+[Locución] En MindfulTech te ayudamos a gastar menos, vender más y encontrar nuevas fuentes de ingresos.
+[Heading1]  00:26 – 00:51 El tiempo de tu equipo
+[Locución] Imagina que tres personas de tu equipo dedican dos horas diarias cada una a revisar facturas.
+[Locución] Son ciento veinte horas al mes. A diez dólares la hora, esa sola tarea te cuesta catorce mil cuatrocientos dólares al año.
+[Locución] La IA puede comparar cada factura con su pedido. Si eso reduce el trabajo a la mitad, recuperas sesenta horas al mes.
+[Heading1]  00:51 – 01:07 El inventario
+[Locución] ¿Cuánto dinero tienes invertido en productos que no se venden? ¿Y cuántas ventas has perdido por no tener los que sí se venden?
+[Locución] La IA puede analizar tus ventas y sugerirte qué comprar, cuánto y cuándo.
+[Heading1]  01:07 – 01:32 Las ventas
+[Locución] Anoche, a las diez, un cliente te pidió una cotización por WhatsApp. Tú le respondiste esta mañana. Tu competencia, en diez segundos.
+[Locución] ¿A quién crees que le compró?
+[Locución] Ahora imagina que tu negocio responde primero. Un asistente con IA revisa tu inventario, cotiza y envía un enlace de pago.
+[Locución] Cerraste a las seis. Vendiste a las diez.
+[Heading1]  01:32 – 01:53 Los nuevos ingresos
+[Locución] ¿Y si pudieras seguir ganando dinero por un producto que ya vendiste?
+[Locución] Si vendes maquinaria, puedes ofrecer un servicio que detecte señales de falla y avise a tu cliente antes de que se detenga la producción.
+[Locución] La máquina la vendes una vez. Por el servicio puedes cobrar cada mes.
+[Heading1]  01:53 – 02:18 El cierre
+[Locución] En MindfulTech, lo primero que hacemos es escucharte.
+[Locución] Tú conoces tu negocio mejor que nadie. Nosotros sabemos cómo aprovechar la tecnología para hacerlo más rentable.
+[Locución] Y la próxima vez que te pregunten «¿Cuánto dinero ha ganado tu empresa gracias a la inteligencia artificial?», queremos que tengas una cifra para responder.
+[Locución] MindfulTech. Hablemos de tu negocio.
+[Title] Guía de grabación y edición
+Hablarle a una sola persona. Hacer una pausa después de cada pregunta y dejar que las imágenes muestren los cálculos. Identificar los ejemplos como simulaciones.
+[Heading2]  00:00 – 00:26 La pregunta
+Abrir con un toque de ironía. Tras la primera pregunta, mostrar estos resultados de la encuesta de McKinsey mientras continúa la locución. Mantener la fuente visible.
+80 % de los encuestados dijo que la IA mejoró su productividad personal. 37 % señaló un efecto positivo en las ganancias operativas de su empresa.
+[Nota] McKinsey & Company, The State of AI in 2026: On the Road to ROI.
+[Heading2]  00:26 – 00:51 El tiempo de tu equipo
+Mostrar un pedido de 50 cajas y una factura por 60. La IA señala la diferencia antes de que el equipo autorice el pago.
+Tiempo mensual. 3 personas × 2 horas diarias × 20 días laborables = 120 horas. Costo anual. 120 horas × USD 10 por hora × 12 meses = USD 14.400.
+[Nota] Una reducción del 50 % liberaría 60 horas al mes. El costo anual de la tarea sirve como referencia. El ahorro depende del tiempo liberado y del costo del servicio.
+[Heading2]  00:51 – 01:07 El inventario
+Contrastar un producto que lleva meses en bodega con otro que se agotó ayer. Mostrar cómo cambia el siguiente pedido al revisar el historial de ventas de cada uno.
+[Heading2]  01:07 – 01:32 Las ventas
+Mostrar dos respuestas al mismo mensaje de WhatsApp. Primero, el cliente recibe una cotización a la mañana siguiente, cuando ya compró en otro lugar. Volver a las 22:00 y mostrar la consulta al inventario, la cotización y el pago confirmado esa noche.
+18:00    Cerraste a las seis.         22:00    Vendiste a las diez.
+[Heading2]  01:32 – 01:53 Los nuevos ingresos
+Un sensor registra una vibración inusual. El cliente recibe una alerta y agenda una revisión. Mostrar el pago por la máquina y luego las cuotas mensuales por el servicio de monitoreo.
+[Heading2]  01:53 – 02:18 El cierre
+Bajar el ritmo. Volver a mostrar la pregunta de apertura con el mismo encuadre. Hacer una pausa antes de «queremos que tengas una cifra para responder».
+MindfulTech. Hablemos de tu negocio.  mindfultech.ec
