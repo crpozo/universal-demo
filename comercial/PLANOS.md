@@ -1,5 +1,16 @@
 # Comercial MindfulTech: tabla de planos
 
+## Guion nuevo (2:35)
+
+Estado: maqueta sin voz, 960x540, 3720 cuadros. Falta la voz para el render definitivo. La versión anterior, completa, está en `v1/`.
+Entrada de cada plano con los tiempos del guion: 1a 0:00,0, 1b 0:05,8, 1c 0:10,9, 1d 0:19,3, 1e 0:21,8, 2a 0:26,0, 2b 0:32,1, 2c 0:39,8, 2n 0:46,5, 2d 0:49,5, 3a 0:55,0, 3b 0:59,8, 3c 1:03,9, 4a 1:14,0, 4b 1:18,6, 4c 1:21,2, 4d 1:26,1, 4e 1:37,8, 4f 1:39,9, 5a 1:42,0, 5b 1:48,5, 5c 1:55,0, 5d 1:59,4, 6a 2:05,0, 6b 2:14,7, 6c 2:19,5, 6d 2:30,0.
+
+Cambian: 1c (textos de McKinsey), 1e, 2c (la revisión recorre las hojas), **2n (plano nuevo: el aviso en el teléfono)**, 2d, 3c (tres fuentes y la recomendación con fecha),
+4d (el chat unido a inventario y precios), 5b y 5c (servicio de monitoreo), 6a (el cuaderno) y 6c (la raya de USD se llena antes de «tengas»). Todos los teléfonos llevan más luz.
+Con la voz: voces/voz_1.wav a voz_6.wav y `hacer.sh voz`. Las pausas están en `linea.py`; los textos y cifras, en `datos.json`.
+
+## Versión 1
+
 Versión final con la voz de Marisol: 2:13,2, 24 cuadros por segundo, 3198 cuadros, 1920x1080.
 
 Entrada real de cada plano: 1a 0:00,0, 1b 0:05,9, 1c 0:10,0, 1d 0:19,0, 1e 0:20,8, 2a 0:25,5, 2b 0:31,8, 2c 0:40,3, 2d 0:44,6, 3a 0:49,5, 3b 0:53,8, 3c 0:57,8, 4a 1:03,8, 4b 1:08,8, 4c 1:11,1, 4d 1:16,0, 4e 1:25,5, 4f 1:27,6, 5a 1:29,8, 5b 1:35,2, 5c 1:39,4, 5d 1:41,8, 6a 1:46,9, 6b 1:53,4, 6c 1:58,0, 6d 2:08,2.

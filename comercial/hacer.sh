@@ -10,9 +10,9 @@ for b in 1 2 3 4 5 6; do [ -s $C/voces/${TOMA}_$b.wav ] || { echo "falta voces/$
 dice() { echo "[$(date -u +%H:%M:%S)] $*" | tee -a $L; }; Q() { python3 cinematics/shared/cola.py "$@"; }; muere() { dice "SE DETUVO en: $*"; exit 1; }
 : > $L; dice "toma $TOMA"; $PV $C/voz.py $TOMA >> $L 2>&1 || muere voz; tail -1 $L; python3 $C/linea.py >> $L 2>&1 || muere tiempos
 Q rapido -n com-lectura -- node $C/lectura.cjs 2>&1 | tee -a $L || muere lectura
-rm -rf $C/graficos/capa $C/graficos/movil $C/graficos/pedido $C/graficos/factura; Q pesado -p 7 -n com-graficos -- node $C/sacar.cjs >> $L 2>&1 || muere gráficos; dice gráficos
+rm -rf $C/graficos/capa $C/graficos/movil $C/graficos/nota $C/graficos/pedido $C/graficos/factura; Q pesado -p 7 -n com-graficos -- node $C/sacar.cjs >> $L 2>&1 || muere gráficos; dice gráficos
 Q pesado -p 7 -n com-sonido -- $PV $C/sonido.py >> $L 2>&1 || muere sonido; dice sonido; tail -2 $L | head -1
-if [ $MAQ = 1 ]; then rm -rf $C/cuadros-050; X="--escala .5 --cada 2"; else rm -rf $C/cuadros; X=""; [ -n "$(ls $C/canon 2>/dev/null)" ] || rm -f $C/canon.json; fi
+if [ $MAQ = 1 ]; then rm -rf $C/cuadros-050; X="--escala .5"; else rm -rf $C/cuadros; X=""; [ -n "$(ls $C/canon 2>/dev/null)" ] || rm -f $C/canon.json; fi
 [ $MAQ = 1 ] || { Q pesado -p 7 -n com-hoja -- $PY $C/hoja.py >> $L 2>&1 && dice hoja.jpg; }
 python3 - $C <<'P' > $C/tmp/tramos.txt
 import json, sys

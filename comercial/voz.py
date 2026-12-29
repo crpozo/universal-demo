@@ -3,14 +3,11 @@
 
 Lee voces/<toma>_1.wav a <toma>_6.wav y voces/bloques.json (texto exacto). Escribe voz.json, que es el único sitio con cortes y tiempos, y
 voces/narracion.wav, ya con las pausas. Después: linea.py, sacar.cjs, comercial.py y montar.py. Los planos se mueven solos con las frases.
-Las pausas de PAUSA son decisiones de montaje; están aquí para afinarlas de oído."""
+Las pausas (PAUSA y DENTRO, en linea.py) son decisiones de montaje: se afinan de oído."""
 import json, os, re, subprocess, sys, unicodedata
 import numpy as np
-A = os.path.dirname(os.path.abspath(__file__)); SR = 48000; TOMA = sys.argv[1] if len(sys.argv) > 1 else 'provisional'
-# silencio ANTES de cada frase, en segundos. La guía: aire después de cada pregunta y 2 s cuando entran las cifras de McKinsey
-PAUSA = dict(F1=.5, F2=.40, F3=2.15, F4=.45, F5=.8, F6=.35, F7=.4, F8=1.75, F9=.75, F10=.8, F11=.35, F12=1.15, F13=1.35, F14=1.1, F15=.8, F16=.5, F17=1.0, F18=.4, F19=.5, F20=.7); COLA = 2.3
-# silencio AÑADIDO dentro de una frase, antes de esa palabra (la cifra del medio: qué aparición de la palabra)
-DENTRO = {'F8': ('y', 0, .30), 'F13': ('vendiste', 0, .35), 'F19': ('queremos', 0, .75), 'F10': ('tu', 1, .15), 'F20': ('hablemos', 0, .1)}
+A = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, A); SR = 48000; TOMA = sys.argv[1] if len(sys.argv) > 1 else 'provisional'
+from linea import PAUSA, DENTRO, COLA                                               # las pausas de montaje viven en linea.py, para que sirvan con y sin voz
 llano = lambda s: re.sub(r'[^a-z0-9]', '', ''.join(c for c in unicodedata.normalize('NFD', s.lower()) if not unicodedata.combining(c)))
 def abre(r): return np.frombuffer(subprocess.run(['ffmpeg', '-v', 'error', '-i', r, '-ac', '1', '-ar', str(SR), '-f', 'f32le', '-'], capture_output=True, check=True).stdout, np.float32)
 def silencios(x, minimo=.06, umbral=.022):
@@ -61,7 +58,7 @@ if __name__ == '__main__':
             d = ent - a
             for r, (p, q) in enumerate(tr):
                 u, v = max(0, int((p - (0 if r else .03)) * SR)), min(len(x), int((q + (.10 if r == len(tr) - 1 else 0)) * SR)); y = x[u:v].copy(); g = min(int(.012 * SR), len(y) // 4); y[:g] *= np.linspace(0, 1, g); y[-g:] *= np.linspace(1, 0, g); pista.append((u / SR + d + (mas if r else 0), y))
-            t = z + d + mas; FR[i] = dict(bloque=b, corte=[round(a, 3), round(z, 3)], entra=round(ent, 3), sale=round(t, 3), texto=f, palabras=[[p, round(h + d + (mas if corte is not None and h >= corte else 0), 3)] for p, h in W])
+            t = z + d + mas; FR[i] = dict(bloque=b, corte=[round(float(a), 3), round(float(z), 3)], entra=round(ent, 3), sale=round(t, 3), texto=f, palabras=[[p, round(h + d + (mas if corte is not None and h >= corte else 0), 3)] for p, h in W])
     dur = np.ceil((t + COLA) * 24) / 24; o = np.zeros(int(dur * SR) + 1, np.float32)
     for q, y in pista: k = max(0, int(q * SR)); o[k:k + len(y)] += y[:len(o) - k]
     json.dump(dict(toma=TOMA, duracion=float(dur), **FR), open(f'{A}/voz.json', 'w'), ensure_ascii=False, indent=1); subprocess.run(['ffmpeg', '-y', '-v', 'error', '-f', 'f32le', '-ar', str(SR), '-ac', '1', '-i', '-', f'{A}/voces/narracion.wav'], input=o.tobytes(), check=True)

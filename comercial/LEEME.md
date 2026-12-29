@@ -1,4 +1,6 @@
-# Comercial MindfulTech, 2 min 13 s
+# Comercial MindfulTech
+
+**Estado:** la versión 1 (2 min 13 s, `GUION_v1.txt`) está entregada. La versión 2 (2 min 35 s, `GUION.txt`) tiene listos los gráficos y un borrador sin voz; falta elegir la voz y generar los cuadros finales. Los programas de esta carpeta ya son los de la versión 2; los de la 1 están en el historial de git. Las tomas de `voces/` y el video de `entrega/` son de la versión 1.
 
 Archivos de trabajo. El video se arma dentro de `cinematics/renders/comercial/` (fuera de git), y los programas esperan esa ruta.
 

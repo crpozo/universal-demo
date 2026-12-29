@@ -120,7 +120,7 @@ def t1c(t):
     u = (t - PL['1c']) / (fin('1c') - PL['1c']); o = obra(2); R = o.m.RX; P.viste02(o, True); lin = o(1.2 + u * 5, (R * mz(-1.4, 1.4, u), 0, 0)); v = (mz(.54, .57, u), .57, mz(1.5, 1.66, u)); ln = recorta(color(lin, .22, (.97, 1., 1.03)), v); ln = borrosa(ln, 8) * np.float32(1.5); return destello(borrosa(monitores(ln, Vista(o.c, v), [(P.P02[P.AGENTE], charla(t, 1), 1.4), (P.P02[P.DER], charla(t, 2), 1.3), (P.P02[P.IZQ], charla(t, 3), 1.3)]), 6), 1.2, .08)
 def t1d(t): u = (t - PL['1d']) / (fin('1d') - PL['1d']); return P.toma_2(14.80 + 3.1 * u)
 def t1e(t):
-    k = [PL['1e'], pal('F4', 'vender') - .12, pal('F4', 'encontrar') - .12]
+    k = [PL['1e'], pal('F4', 'vendas') - .12, pal('F4', 'encuentres') - .12]
     if t < k[1]: return papeles(t, (.62, .52, 1.55 + .10 * (t - k[0])), .3 * (t - k[0]))
     if t < k[2]: return telefono(t, 'telefono', 0, (.58, .5, 1.10 + .06 * (t - k[1])), -.4 + .5 * (t - k[1]))
     return maquina(t, (.60, .47, 1.32 + .05 * (t - k[2])), -.6 + .35 * (t - k[2]))
@@ -136,7 +136,7 @@ def pone_horas(vis, t, entra, cambia=None):
     for j, i in enumerate(o[np.argsort(xy[o, 0])]): u = float(np.clip((t - entra - .28 * j) / .25, 0, 1)); v = 0. if cambia is None else float(paso(cambia + .1 * j, cambia + .1 * j + .15, t)); SP.append(('h2', *xy[i], 1.2 * (.7 + .3 * u), u * (1 - v))); SP.append(('h1', *xy[i], 1.2, u * v))
 def t2a(t):
     u = (t - PL['2a']) / 7; o = obra(1); R = o.m.RX; v = isla(u); _, ln = P.base01(t, 3 + (t - PL['2a']) * .8, v, (R * mz(-1.2, 1.2, u), 0, 0), satura=.62, brillo=1.1); pone_horas(Vista(o.c, v), t, pal('F5', 'dos') - .1); return destello(tenue(firme(ln * np.float32(1.75), 1.15, .200), .12), 1.2, .08)
-def impresas(ln, vis, lista):
+def impresas(ln, vis, lista, blanco=(.965, .955, .93)):
     """Imprime en las hojas siguiendo su curva: multiplica la luz que ya reciben, así conservan sombras y dobleces. lista: (rejilla de filas x columnas x 3,
     de abajo hacia arriba; imagen)."""
     for q, im in lista:
@@ -151,22 +151,26 @@ def impresas(ln, vis, lista):
                 if a1 <= a0 or b1 <= b0 or a0 >= x1 - x0 or b0 >= y1 - y0: continue
                 M = cv2.getPerspectiveTransform(p, np.float32([[j, i], [j + 1, i], [j + 1, i + 1], [j, i + 1]])); Xs, Ys = X[b0:b1, a0:a1], Y[b0:b1, a0:a1]; d = M[2, 0] * Xs + M[2, 1] * Ys + M[2, 2]; u = (M[0, 0] * Xs + M[0, 1] * Ys + M[0, 2]) / d; v = (M[1, 0] * Xs + M[1, 1] * Ys + M[1, 2]) / d; e = .02
                 on = (u >= j - e) & (u <= j + 1 + e) & (v >= i - e) & (v <= i + 1 + e); mx[b0:b1, a0:a1][on] = u[on] / (c - 1) * w - .5; my[b0:b1, a0:a1][on] = (1 - v[on] / (f - 1)) * h - .5
-        m = cv2.GaussianBlur((mx > -1).astype(np.float32), (0, 0), .7)[..., None]; t = cv2.remap(im, mx, my, cv2.INTER_LINEAR, borderMode=cv2.BORDER_REPLICATE)[..., ::-1].astype(np.float32) / 255; t = np.where(t <= .04045, t / 12.92, ((t + .055) / 1.055) ** 2.4) / np.float32((.965, .955, .93)); z = ln[y0:y1, x0:x1]; ln[y0:y1, x0:x1] = z * (1 - m) + z * t.astype(np.float32) * m
+        m = cv2.GaussianBlur((mx > -1).astype(np.float32), (0, 0), .7)[..., None]; t = cv2.remap(im, mx, my, cv2.INTER_LINEAR, borderMode=cv2.BORDER_REPLICATE)[..., ::-1].astype(np.float32) / 255; t = np.where(t <= .04045, t / 12.92, ((t + .055) / 1.055) ** 2.4) / np.float32(blanco); z = ln[y0:y1, x0:x1]; ln[y0:y1, x0:x1] = z * (1 - m) + z * t.astype(np.float32) * m
     return ln
-def papeles(t, v, dx, desenfoque=0., marca=0., limpias=False):
+def papeles(t, v, dx, desenfoque=0., marca=0., limpias=False, barre=None):
     if not HAY['papeles']: return falta('papeles')
-    p = placa('papeles'); ln, c = limpia(p, {'clave': np.array((1.05, 1., .93)) * .74, 'ambiente': .80, 'relleno': .8, 'lampara': .30, 'marca': TL * 1.1 * marca}, v, dx); D = DAT.get('papeles', {}).get('metros', {}); vis = Vista(c, v); ln = impresas(np.array(ln), vis, [(np.array(D[n + '_rejilla']), hoja_img(n, -1 if limpias else t)) for n in ('pedido', 'factura') if n in D]); P._o['pv'] = vis; return borrosa(ln, desenfoque)
+    p = placa('papeles'); ln, c = limpia(p, {'clave': np.array((1.05, 1., .93)) * .74, 'ambiente': .80, 'relleno': .8, 'lampara': .30, 'marca': TL * 1.1 * marca if barre is None else _f(np.repeat((marca * .8 + 2.4 * np.exp(-((np.linspace(0, 1, TAM[0], dtype=np.float32) - barre) / .055) ** 2) + .5 * np.exp(-np.clip(barre - np.linspace(0, 1, TAM[0], dtype=np.float32), 0, 9) / .16) * (np.linspace(0, 1, TAM[0], dtype=np.float32) < barre))[None, :, None], TAM[1], 0)) * TL}, v, dx); D = DAT.get('papeles', {}).get('metros', {}); vis = Vista(c, v); ln = impresas(np.array(ln), vis, [(np.array(D[n + '_rejilla']), hoja_img(n, -1 if limpias else t)) for n in ('pedido', 'factura') if n in D]); P._o['pv'] = vis; return borrosa(ln, desenfoque)
 def t2b(t): u = (t - PL['2b']) / (fin('2b') - PL['2b']); return papeles(t, (mz(.52, .56, u), mz(.52, .50, u), mz(1.04, 1.14, u)), mz(-1.2, 1.2, u), 5., limpias=True)
 def t2c(t):
-    a_ = PL['2c']; u = (t - a_) / (fin('2c') - a_); k = pal('F7', 'pedido') - .1; ln = papeles(t, (mz(.505, .515, u), mz(.50, .485, u), mz(1.06, 1.12, u)), mz(-1, 1, u), float(clave(t, (a_, 5), (a_ + .5, 0))), float(paso(k - .6, k, t)))
-    D = DAT.get('papeles', {}).get('metros', {})
+    """La revisión recorre las dos hojas; luego aparecen las cantidades y el trazo que las compara."""
+    a_ = PL['2c']; u = (t - a_) / (fin('2c') - a_); k = pal('F7', 'sesenta') + .15; b_ = pal('F7', 'automatizamos') - .1; x = float(clave(t, (b_, .30), (pal('F7', 'si') - .1, 1.12))) if b_ < t < pal('F7', 'si') + .1 else -1.
+    ln = papeles(t, (mz(.505, .515, u), mz(.50, .485, u), mz(1.06, 1.12, u)), mz(-1, 1, u), float(clave(t, (a_, 5), (a_ + .5, 0))), float(paso(k - .4, k, t)), barre=x); D = DAT.get('papeles', {}).get('metros', {})
     if t > k and 'pedido' in D:                                                    # el trazo que une las dos cantidades
         w = lambda n, x, y: (lambda q: q[0] * (1 - x) * (1 - y) + q[1] * x * (1 - y) + q[2] * x * y + q[3] * (1 - x) * y)(np.array(D[n])); p0, p1 = w('pedido', .97, .665) + (0, 0, .004), w('factura', .72, .665) + (0, 0, .004); s = np.linspace(0, float(paso(k, k + .45, t)), 60)[:, None]; R = p0 + (p1 - p0) * s; R[:, 2] += .03 * np.sin(np.pi * s[:, 0]); trazo(ln, P._o['pv'], R, TL, .0021, np.full(60, 3.4), nucleo=CL, halo=.12, halo_r=6, cubre=.9)
     return destello(ln, 1.2, .05)
+def t2n(t):
+    """El aviso que recibe el cliente, antes de pagar: el teléfono al centro, de mañana."""
+    a_ = PL['2n']; u = (t - a_) / (fin('2n') - a_); return telefono(t, 'telefono', 1, clave(u, (0, .676, .485, 1.52), (.28, .680, .475, 1.60), (1, .680, .47, 1.67)), mz(-.8, .8, u), brillo=2.3)
 def noc(t, v, dx, lin=None):
     """La oficina en orden, con el núcleo."""
     p = placa('nucleo'); lin = P.luz_nucleo(p, 30 + t) if lin is None else lin; R = p.recorrido(1.2); lin, c = camara_viva(firme(lin), p, R * dx, 0, 0); return nitida(recorta(lin, v), v[2], .5), Vista(c, v)
-def t2d(t): u = (t - PL['2d']) / (fin('2d') - PL['2d']); ln, vis = noc(t, (.448, .775, mz(2.22, 2.12, u)), mz(-1, 1, u)); pone_horas(vis, t, PL['2d'] - 1, pal('F7', 'mitad') + .4); return destello(ln, 1.2, .08)
+def t2d(t): u = (t - PL['2d']) / (fin('2d') - PL['2d']); ln, vis = noc(t, (.448, .775, mz(2.22, 2.12, u)), mz(-1, 1, u)); pone_horas(vis, t, PL['2d'] - 1, pal('F8', 'mitad')); return destello(ln, 1.2, .08)
 
 # ================================================================ 3. El inventario
 def bodega(t, v, dx, quieto=0., hueco=0., f=0.):
@@ -174,19 +178,20 @@ def bodega(t, v, dx, quieto=0., hueco=0., f=0.):
     ln, c = limpia(placa('bodega'), {'clave': np.array((1.04, 1., .95)), 'ambiente': 1., 'relleno': 1., 'quieto': np.array((.85, .95, 1.1)) * quieto, 'hueco': TL * 3. * hueco}, v, dx); return borrosa(ln, f)
 def t3a(t): u = (t - PL['3a']) / (fin('3a') - PL['3a']); return bodega(t, (mz(.33, .37, u), mz(.66, .63, u), mz(1.60, 1.44, u)), mz(1.2, -1.2, u), .9)
 def t3b(t): u = (t - PL['3b']) / (fin('3b') - PL['3b']); return P.toma_perchas(35.42 + 1.95 * min(1, u * 1.05))
-def t3c(t): u = (t - PL['3c']) / (fin('3c') - PL['3c']); return bodega(t, (.5, .475, mz(1.05, 1.10, u)), mz(-1.2, 1.2, u), .35, float(paso(pal('F9', 'cuanto') - .2, pal('F9', 'cuanto') + .4, t)))
+def t3c(t): u = (t - PL['3c']) / (fin('3c') - PL['3c']); return bodega(t, (.5, .475, mz(1.05, 1.10, u)), mz(-1.2, 1.2, u), .35, float(paso(pal('F10', 'recomendamos') - .2, pal('F10', 'recomendamos') + .5, t)))
 
 # ================================================================ 4. Las ventas
-def telefono(t, n, dia, v, dx, brillo=None, f=0.):
+def telefono(t, n, dia, v, dx, brillo=None, f=0., tinta_=None):
     """dia: 0 de noche, 1 de mañana. La luz de la mesa hace el cambio, no solo el reloj."""
     n = n if HAY[n] else 'telefono'
     if not HAY[n]: return falta('telefono')
-    d = float(dia); p = placa(n); w = {'noche': np.float32((.9, .95, 1.1)) * (1 - d), 'lampara': np.float32((1.05, .93, .78)) * (1 - d) ** 1.5 * .95, 'manana': np.float32((1.12, .98, .82)) * d ** 1.3, 'cielo': .95 * d, 'relleno': .3 + .7 * d, 'pantalla': np.float32((.92, .97, 1.)) * mz(.75, .40, d)}
-    ln, c = limpia(p, w, v, dx, rec=.5, g=1.08); q = np.array(DAT[n]['metros']['pantalla']); a0 = np.array(ln); monitores(ln, Vista(c, v), [(q, movil_img(t), mz(.95, 1.5, d) if brillo is None else brillo)], .004); m = np.clip(mapa(c.mover(p.mascaras['pantalla']), v) * 1.15, 0, 1)[..., None]; ln = a0 * (1 - m) + ln * m; return destello(borrosa(ln, f), 1.2, .06)
+    d = float(dia); brillo = mz(1.7, 2.2, d) if brillo is None else brillo; tinta_ = mz(1.3, 1.35, d) if tinta_ is None else tinta_; p = placa(n); w = {'noche': np.float32((.9, .95, 1.1)) * (1 - d), 'lampara': np.float32((1.05, .93, .78)) * (1 - d) ** 1.5 * .95, 'manana': np.float32((1.12, .98, .82)) * d ** 1.3, 'cielo': .95 * d, 'relleno': .3 + .7 * d, 'pantalla': np.float32((.92, .97, 1.)) * mz(1.7, .55, d)}
+    ln, c = limpia(p, w, v, dx, rec=.5, g=1.08); q = np.array(DAT[n]['metros']['pantalla']); m = np.clip(mapa(c.mover(p.mascaras['pantalla']), v) * 1.15, 0, 1)[..., None]; ln = np.array(destello(borrosa(ln, f), 1.2, .06)); a0 = np.array(ln)
+    monitores(ln, Vista(c, v), [(q, (255 * (movil_img(t) / 255.) ** tinta_).astype(np.uint8), brillo)], .004); return a0 * (1 - m) + ln * m          # la pantalla va después del resplandor: así el texto queda negro y no gris
 def t4a(t): u = (t - PL['4a']) / (fin('4a') - PL['4a']); return telefono(t, 'telefono_b', 0, clave(u, (0, .50, .51, 1.06), (.35, .525, .485, 1.24), (1, .570, .425, 1.72)), mz(-1.2, 1.2, u))
 def t4b(t): a_ = PL['4b']; u = (t - a_) / (fin('4b') - a_); return telefono(t, 'telefono_b', paso(a_ + .0, a_ + .7, t), clave(u, (0, .570, .425, 1.72), (.5, .535, .47, 1.26), (1, .54, .46, 1.32)), mz(1.2, .4, u))
 def t4c(t):
-    a_, c = PL['4c'], FR['F11']['entra'] - .2
+    a_, c = PL['4c'], FR['F12']['entra'] - .2
     if t < c: u = (t - a_) / (c - a_); return telefono(t, 'telefono', 0, (mz(.60, .61, u), mz(.40, .39, u), mz(1.42, 1.55, u)), mz(-1, 1, u))
     u = (t - c) / (fin('4c') - c); return telefono(t, 'telefono_b', 1, (mz(.585, .592, u), mz(.42, .41, u), mz(2.0, 2.2, u)), mz(-.6, .6, u))
 def t4d(t): a_ = PL['4d']; u = (t - a_) / (fin('4d') - a_); return telefono(t, 'telefono', 0, clave(u, (0, .54, .50, 1.05), (.35, .55, .46, 1.12), (1, .565, .47, 1.24)), mz(-1.3, 1.3, u))
@@ -204,27 +209,44 @@ def maquina(t, v, dx, sensor=.5, alerta=0., f=0.):
         m = mapa(cv2.GaussianBlur(c.mover(p.mascaras['vibra']), (0, 0), 1.2), v)[..., None]; q = 1.5 * E * v[2] * alerta; ln = ln * (1 - m) + cv2.warpAffine(ln, np.float32([[1, 0, q * np.sin(t * 143)], [0, 1, q * .8 * np.sin(t * 171 + 1)]]), (W, H), flags=cv2.INTER_LINEAR, borderMode=cv2.BORDER_REPLICATE) * m
     return destello(borrosa(ln, f), 1.1, .08)
 def t5a(t): u = (t - PL['5a']) / (fin('5a') - PL['5a']); return maquina(t, (mz(.5, .53, u), .5, mz(1.03, 1.16, u)), mz(-1.3, 1.3, u), .25)
-def t5b(t): a_ = PL['5b']; u = (t - a_) / (fin('5b') - a_); f = pal('F15', 'detecte') - .3; return maquina(t, (mz(.54, .56, u), mz(.43, .42, u), mz(1.38, 1.52, u)), mz(-1.1, 1.1, u), .45 + .55 * np.sin(np.pi * t * 1.25) ** 8, float(paso(f + .2, f + .55, t)))
+def t5b(t): a_ = PL['5b']; u = (t - a_) / (fin('5b') - a_); f = pal('F16', 'detectamos') - .2; return maquina(t, (mz(.54, .56, u), mz(.43, .42, u), mz(1.38, 1.52, u)), mz(-1.1, 1.1, u), .45 + .55 * np.sin(np.pi * t * 1.25) ** 8, float(paso(f + .2, f + .55, t)))
 def t5c(t): a_ = PL['5c']; u = (t - a_) / (fin('5c') - a_); return telefono(t, 'telefono', 1, (mz(.56, .575, u), mz(.44, .43, u), mz(1.16, 1.30, u)), mz(-1, 1, u))
 def t5d(t): u = (t - PL['5d']) / (fin('5d') - PL['5d']); return maquina(t, (mz(.53, .50, u), .5, mz(1.16, 1.05, u)), mz(1.2, -1.2, u), .4, 0., 2.5)
 
 # ================================================================ 6. El cierre
-CONVERSA = True                                                                     # True cuando llegue la placa rehecha
+def hoja_cuaderno(p):
+    """Rejilla de la página derecha del cuaderno, en metros, con la curva real de la placa (de abajo hacia arriba)."""
+    if 'cuad' not in P._o:
+        X, Y = np.meshgrid(np.linspace(.004, .134, 11), np.linspace(-.330, -.126, 11)); Z = np.full(X.shape, .7294); m = p.mundo
+        for _ in range(3):
+            xy, _z = p.proyectar(np.stack([X, Y, Z], -1).reshape(-1, 3)); q = m[np.clip(xy[:, 1].round().astype(int), 0, p.alto - 1), np.clip(xy[:, 0].round().astype(int), 0, p.ancho - 1), 2].reshape(X.shape); Z = np.where((q > .7255) & (q < .7325), q, .7294)          # lo que tapa la mano no cuenta
+        P._o['cuad'] = np.stack([X, Y, cv2.GaussianBlur(Z.astype(np.float32), (3, 3), 0)], -1)
+    return P._o['cuad']
+def nota_img(t):
+    fs = P._o.setdefault('nota', sorted(glob.glob(f'{G}/nota/*.png'))); k = round(t * FPS); i = max([j for j, f in enumerate(fs) if int(os.path.basename(f)[:4]) <= k] or [0]); q = cv2.imread(fs[i], -1).astype(np.float32); a = q[..., 3:] / 255; return (q[..., :3] * a + 255 * (1 - a)).clip(0, 255).astype(np.uint8)
 def t6a(t):
-    u = (t - PL['6a']) / (fin('6a') - PL['6a'])
-    if not CONVERSA: d = .9 + .1 * np.sin(TAU * t / 2.4); ln, _ = limpia(placa('cerca'), {'sol': np.array((.48, .42, .34)), 'cielo': np.array((.62, .65, .70)), 'artificial': .72, 'pantallas': .9, 'nucleo_int': .8 * d, 'nucleo_halo': .5 * d, 'flujo_a': .3, 'flujo_b': .3}, (mz(.40, .41, u), .52, mz(1.75, 1.9, u)), mz(-1, 1, u), g=1.14); return destello(ln, 1.2, .06)
-    ln, _ = limpia(placa('conversa'), {'clave': np.array((1.08, .98, .85)), 'cielo': 1., 'ambiente': 1., 'relleno': 1., 'acento': TL * 1.2}, (mz(.50, .485, u), mz(.50, .51, u), mz(1.03, 1.14, u)), mz(-1.1, 1.1, u)); return destello(ln, 1.2, .06)
+    """Escuchar: la cámara baja al cuaderno mientras se anota lo que cuenta el cliente."""
+    a_ = PL['6a']; u = (t - a_) / (fin('6a') - a_); q = pal('F18', 'quita') - .5; e = pal('F18', 'crecer') + .6; v = clave(t, (a_, .50, .50, 1.03), (q - 1.2, .492, .52, 1.16), (q + .5, .455, .60, 1.72), (e, .452, .612, 1.90), (fin('6a') + 1, .452, .612, 1.98)); p = placa('conversa')
+    ln, c = limpia(p, {'clave': np.array((1.08, .98, .85)), 'cielo': 1., 'ambiente': 1., 'relleno': 1., 'acento': TL * 1.2}, v, mz(-1.1, 1.1, u), rec=.45)
+    if t > q - .1:
+        vis = Vista(c, v); R = hoja_cuaderno(p); o = impresas(np.array(ln), vis, [(R, nota_img(t))], (1, 1, 1)); xy, z = vis.proyectar(R.reshape(-1, 3)); A_ = np.c_[xy, np.ones(len(xy))]; pl = np.linalg.lstsq(A_, 1 / z, rcond=None)[0]; zq = 1 / np.maximum(pl[0] * (P._x + .5) + pl[1] * (P._y + .5) + pl[2], 1e-6)
+        m = cv2.GaussianBlur(cv2.erode((vis.z > zq - .006).astype(np.float32), np.ones((3, 3), np.uint8)), (0, 0), 1.4 * E)[..., None]; ln = ln * (1 - m) + o * m                                                         # la mano y la manga quedan delante de la tinta
+        es = max(float(paso(x - .62, x - .45, t) * (1 - paso(x + .02, x + .20, t))) for x in (pal('F18', 'quita') - .05, pal('F18', 'tiempo') + .10, pal('F18', 'impidiendo') - .15, pal('F18', 'crecer') + .05))                    # escribe, y la línea queda
+        if es > .01: g_ = cv2.GaussianBlur(mapa(c.mover(p.mascaras['personas']), v), (0, 0), 2.2 * E)[..., None] * np.clip((XX / 1920 - .02) / .2, 0, 1)[..., None]; q_ = 5.5 * E * es; ln = ln * (1 - g_) + cv2.warpAffine(ln, np.float32([[1, 0, q_ * (.7 * np.sin(t * 21) + .5 * np.sin(t * 34 + 1))], [0, 1, q_ * (.8 * np.sin(t * 27 + 2) + .4 * np.sin(t * 39))]]), (W, H), flags=cv2.INTER_LINEAR, borderMode=cv2.BORDER_REPLICATE) * g_      # la mano se mueve apenas mientras se escribe
+    return destello(ln, 1.2, .06)
 def t6b(t): u = (t - PL['6b']) / (fin('6b') - PL['6b']); return P.toma_cerca(18.0 + 2.0 * u)
 def t6c(t): u = t - PL['6c']; ln, _ = noc(t, clave(u, (0, .5, .515, 1.06), (16, .5, .510, 1.13)), mz(-.8, .8, u / 16)); return destello(ln, 1.3, .08)
 
 FUN = {n: globals()['t' + n] for n in NP if 't' + n in globals()}; FUN['6d'] = t6c
-USA = {'1a': (1,), '1b': (1,), '1c': (2,), '1d': (1, 'nucleo'), '1e': ('papeles', 'telefono', 'maquina'), '2a': (1,), '2b': ('papeles',), '2c': ('papeles',), '2d': ('nucleo',), '3a': ('bodega',), '3b': ('perchas',), '3c': ('bodega',), '4a': ('telefono_b',), '4b': ('telefono_b',), '4c': ('telefono', 'telefono_b'), '4d': ('telefono',), '4e': ('bodega', 'perchas'), '4f': ('telefono',), '5a': ('maquina',), '5b': ('maquina',), '5c': ('telefono',), '5d': ('maquina',), '6a': ('conversa',), '6b': ('cerca',), '6c': ('nucleo',), '6d': ('nucleo',)}
+USA = {'2n': ('telefono',), '1a': (1,), '1b': (1,), '1c': (2,), '1d': (1, 'nucleo'), '1e': ('papeles', 'telefono', 'maquina'), '2a': (1,), '2b': ('papeles',), '2c': ('papeles',), '2d': ('nucleo',), '3a': ('bodega',), '3b': ('perchas',), '3c': ('bodega',), '4a': ('telefono_b',), '4b': ('telefono_b',), '4c': ('telefono', 'telefono_b'), '4d': ('telefono',), '4e': ('bodega', 'perchas'), '4f': ('telefono',), '5a': ('maquina',), '5b': ('maquina',), '5c': ('telefono',), '5d': ('maquina',), '6a': ('conversa',), '6b': ('cerca',), '6c': ('nucleo',), '6d': ('nucleo',)}
 # Los planos LIBRES no dependen de ninguna palabra, solo de cuándo empiezan. Se calculan siempre sobre la misma línea de tiempo (canon.json, la de
 # la primera maqueta) y se guardan por plano en canon/. Si cambia la voz, sus cuadros se reutilizan corridos y solo se rehacen los demás.
-LIBRES = ('1c', '1d', '2b', '3a', '3b', '4e', '5a', '5d', '6a', '6b', '6c', '6d')
+LIBRES = ('1c', '1d', '2b', '3a', '3b', '4e', '5a', '5d', '6b', '6c', '6d')
 if not os.path.exists(f'{A}/canon.json'): json.dump(TI, open(f'{A}/canon.json', 'w'), ensure_ascii=False)
-CA = json.load(open(f'{A}/canon.json')); REAL, CANON = (TI, FR, PL), (CA, CA['frases'], dict(CA['planos']))
-def usa(q): global TI, FR, PL; TI, FR, PL = q
+CA = json.load(open(f'{A}/canon.json')); REAL, CANON = (TI, FR, PL, NP), (CA, CA['frases'], dict(CA['planos']), [n for n, _ in CA['planos']])
+def usa(q): global TI, FR, PL, NP; TI, FR, PL, NP = q
+def dura(q, n): m = q[3]; b = '6d' if n == '6c' else n; return (q[2][m[m.index(b) + 1]] if b != m[-1] else q[0]['duracion']) - q[2][n]
+LIBRES = tuple(n for n in LIBRES if n == '6d' and dura(REAL, '6c') <= 1.2 * dura(CANON, '6c') or n != '6d' and n in CANON[2] and dura(REAL, n) <= 1.2 * dura(CANON, n))              # si se alarga más de un 20 %, el movimiento se quedaría corto
 def saca(n, t):
     """El plano n en el segundo t de la película."""
     if n not in LIBRES: return FUN[n](t)

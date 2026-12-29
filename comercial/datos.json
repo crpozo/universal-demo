@@ -2,15 +2,87 @@
   "_": "Cifras y textos que puede cambiar el cliente. Se cambian aquí y solo hay que repetir los gráficos (sacar.cjs) y el montaje.",
   "encuesta": {
     "mostrar": true,
-    "a": {"cifra": 80, "texto": "de los encuestados dijo que la IA mejoró su productividad personal."},
-    "b": {"cifra": 37, "texto": "señaló un efecto positivo en las ganancias operativas de su empresa."},
+    "a": {
+      "cifra": 80,
+      "texto": "de los encuestados reportó mayor productividad personal con el uso de IA."
+    },
+    "b": {
+      "cifra": 37,
+      "texto": "atribuyó a su uso una mejora en las ganancias operativas de su empresa."
+    },
     "fuente": "McKinsey & Company, The State of AI in 2026: On the Road to ROI"
   },
   "simulado": "Ejemplo simulado",
-  "facturas": {"personas": 3, "horas": 2, "dias": 20, "mes": 120, "tarifa": 10, "meses": 12, "anual": "14.400", "recuperadas": 60,
-    "nota": "El ahorro depende del tiempo liberado y del costo del servicio.", "pedido": 50, "factura": 60},
-  "bodega": {"quieto": "8 meses en bodega", "agotado": "Se agotó ayer", "a": {"nombre": "Producto A", "ventas": [9, 7, 6, 4, 3, 2, 1, 1], "antes": 40, "ahora": 0}, "b": {"nombre": "Producto B", "ventas": [4, 5, 7, 8, 10, 12, 15, 17], "antes": 20, "ahora": 80}, "cuando": "Pedir el jueves"},
-  "venta": {"cantidad": 12, "producto": "Silla de trabajo", "total": "USD 1.140", "manana": "08:40"},
-  "servicio": {"cita": "Jueves, 9:00"},
-  "cierre": {"frase": "Hablemos de tu negocio.", "web": "mindfultech.ec"}
+  "facturas": {
+    "personas": 3,
+    "horas": 2,
+    "dias": 20,
+    "mes": 120,
+    "tarifa": 10,
+    "meses": 12,
+    "anual": "14.400",
+    "recuperadas": 60,
+    "nota": "El ahorro depende del tiempo liberado y del costo del servicio.",
+    "pedido": 50,
+    "factura": 60,
+    "numero": "4471"
+  },
+  "bodega": {
+    "quieto": "8 meses en bodega",
+    "agotado": "Se agotó ayer",
+    "a": {
+      "nombre": "Producto A",
+      "ventas": [
+        9,
+        7,
+        6,
+        4,
+        3,
+        2,
+        1,
+        1
+      ],
+      "antes": 40,
+      "ahora": 0
+    },
+    "b": {
+      "nombre": "Producto B",
+      "ventas": [
+        4,
+        5,
+        7,
+        8,
+        10,
+        12,
+        15,
+        17
+      ],
+      "antes": 20,
+      "ahora": 80
+    },
+    "plazo": "5 días",
+    "pide": "Producto B",
+    "cuanto": "80 cajas",
+    "fecha": "Antes del jueves 14"
+  },
+  "venta": {
+    "cantidad": 12,
+    "producto": "Silla de trabajo",
+    "total": "USD 1.140",
+    "manana": "08:40",
+    "precio": "USD 95"
+  },
+  "servicio": {
+    "cita": "Jueves, 9:00"
+  },
+  "cierre": {
+    "frase": "Hablemos de tu negocio.",
+    "web": "mindfultech.ec"
+  },
+  "notas": [
+    "Lo que nos",
+    "quita tiempo",
+    "Lo que nos",
+    "frena"
+  ]
 }
