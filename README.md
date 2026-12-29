@@ -2,7 +2,7 @@
 
 Demo de MindfulTech: una oficina en 3D que muestra seis etapas de la IA en una empresa. Abre sola, dura unos 2 minutos y medio y tiene narradora, música y efectos.
 
-**Ver la demo** en https://crpozo.github.io/universal-demo/ o [entrar directamente al museo](https://crpozo.github.io/universal-demo/museo/).
+**Ver la demo** en https://crpozo.github.io/universal-demo/ o [entrar directamente al showroom](https://crpozo.github.io/universal-demo/museo/).
 
 ## Empezar
 
@@ -15,15 +15,22 @@ python3 -m http.server 8000 --directory docs
 
 Abre http://localhost:8000. Edita los archivos de `src/` y vuelve a ejecutar `construir.py`. No edites `docs/` a mano, porque se genera de nuevo. Al subir los cambios a `main`, GitHub Pages actualiza el sitio.
 
-## El museo
+## El showroom
 
-Vive en `docs/museo/` (enlace «Visitar el museo» en la demo). Es una sala circular con seis cuadros; cada cuadro es un video corto en bucle, ya renderizado. La página no simula las escenas: muestra la sala y reproduce los videos.
+Vive en `docs/museo/` (enlace «Entrar al showroom» en la demo; la dirección sigue siendo `museo/` para no romper enlaces). Es un mundo 3D que se recorre: una isla entre nubes con un pabellón curvo y seis estaciones. La guía va sobre una patineta flotante y la acompaña el agente de MindfulTech, que gana una capacidad en cada estación.
 
-- Se recorre con las flechas, el anillo de seis puntos, el teclado (flechas, 1 a 6, Enter, Escape), arrastrando, deslizando con el dedo o tocando un cuadro.
-- «Explorar» abre la obra completa con su relato y un enlace que abre la demo en esa etapa (`../#etapa=1` a `#etapa=6`).
-- En teléfonos se lee cada paso del agente en una tarjeta. «Ver pantalla» y «Leer paso» alternan entre la simulación y el texto. Los controles permiten pausar, repetir o elegir un paso.
-- Solo se reproduce el vídeo de la obra activa. Los cuadros laterales usan sus pósteres y se cargan cuando entran en el encuadre.
-- `museo/?obra=3` abre el museo en esa obra y `?obra=3&ver` en su vista completa. `?plano` muestra la versión sin 3D, la misma que sale si no hay WebGL2.
+- **Portada**: título, personaje y un portal que se asoma al pasar por el botón y se abre al entrar.
+- **Moverse**: `W A S D` o flechas, `Shift` para el turbo y arrastrar para girar la vista. En teléfonos hay una palanca y un botón de turbo.
+- **Ir directo**: teclas `1` a `6`, los marcadores, el minimapa o el menú de estaciones (`M`). La guía busca el camino sola.
+- **Cada estación** tiene su video, una pieza en 3D y su ficha: «Explorar» (`E`) abre el relato, la pantalla del agente trabajando y el enlace a esa etapa de la demo (`../#etapa=1` a `#etapa=6`).
+- **Día y noche** (`N`), pausa (`P`), mapa y sonido están arriba a la derecha.
+- `museo/?obra=3` entra directamente en esa estación y `?obra=3&ver` abre su ficha. `?noche` empieza de noche. `?plano` muestra la versión sin 3D, la misma que sale si no hay WebGL2.
+- Con «reducir movimiento» activado en el sistema no hay vuelos de cámara: la guía aparece directamente en cada estación y todo empieza en pausa.
+- Si el equipo va lento, baja sola la resolución, después los reflejos y al final las plantas pequeñas. `?calidad=media` fuerza la versión ligera, que es la que usan los teléfonos.
+
+### Cambiar el mundo
+
+La isla, el pabellón, las plantas, los puntos del recorrido y la luz salen de los scripts de `cinematics/showroom/`; el navegador no tiene medidas propias. Los pasos están en `cinematics/showroom/LEEME.md`. Los textos (relato y lo que dice el agente) están en `src/museo/app/relato.js` y usan datos de ejemplo.
 
 ### Reemplazar un video
 
@@ -38,9 +45,9 @@ Vive en `docs/museo/` (enlace «Visitar el museo» en la demo). Es una sala circ
 2. Regenera la copia de 960×540 para teléfonos y ahorro de datos con `python3 cinematics/ligeros.py N` (requiere FFmpeg con libx264). Omite el número para convertir las seis. Si prefieres prescindir de esta copia, retira el archivo `obra-0N-s.mp4` de esa obra.
 3. Ejecuta `python3 construir.py`. Cada archivo se copia con la huella de su contenido en el nombre, así nadie ve una versión vieja guardada en el navegador.
 
-Si falta un archivo, la página usa el póster o un fondo abstracto. En la sala los cuadros se recortan a 2,2:1: lo importante debe quedar en la franja central. La vista completa muestra el 16:9 entero.
+Si falta un archivo, la página usa el póster o un fondo abstracto. Las pantallas del pabellón y la ficha muestran el 16:9 entero.
 
-Los videos se generan con los scripts de `cinematics/` (ver `cinematics/CONTRATO.md`). Los textos del recorrido están en `src/museo/app/relato.js` y usan datos de ejemplo.
+Los videos se generan con los scripts de `cinematics/` (ver `cinematics/CONTRATO.md`).
 
 Para probar con otros videos sin tocar `docs/`: `SALIDA=/tmp/sitio MUSEO_MEDIOS=carpeta python3 construir.py` (`SALIDA` debe ser una carpeta nueva).
 
@@ -51,14 +58,14 @@ Para probar con otros videos sin tocar `docs/`: `SALIDA=/tmp/sitio MUSEO_MEDIOS=
 | `src/index.html` | Textos, estilos, pantallas del agente, línea de tiempo y sonido |
 | `src/office.js` | La oficina 3D: muebles, personas, agente, luces y cámara |
 | `src/respaldo.js` | Imágenes que se muestran si el navegador no tiene 3D |
-| `src/museo/` | El museo: `app/` (navegación, videos, textos) y `sala/` (la sala en 3D) |
-| `cinematics/` | Scripts de Blender y composición que producen los videos del museo |
-| `archivo/` | Primer prototipo del museo, que ya no se usa |
+| `src/museo/` | El showroom: `app/` (interfaz, videos, textos) y `mundo/` (el 3D: isla, guía, piezas, portada) |
+| `cinematics/` | Scripts de Blender y composición: los videos de las estaciones y, en `showroom/`, la isla y su luz |
+| `archivo/` | Versiones anteriores del museo, que ya no se usan |
 | `assets/` | Modelos, luz precalculada y audio |
 | `docs/` | Sitio terminado, lo que publica GitHub Pages |
 | `herramientas/` | Scripts de voz, música, efectos, personas y luz |
 
-La pantalla del agente que se ve en el museo está en `src/museo/app/`: `pantallas.html` (el contenido de cada obra), `pantallas.css` y `agente.js` (pasos, tiempos y cursor). Parte de las pantallas de la demo, con dos escenas más: el agente en Excel y la respuesta del cliente en Gmail.
+La pantalla del agente que se ve en el showroom está en `src/museo/app/`: `pantallas.html` (el contenido de cada obra), `pantallas.css` y `agente.js` (pasos, tiempos y cursor). Parte de las pantallas de la demo, con dos escenas más: el agente en Excel y la respuesta del cliente en Gmail.
 
 `src/index.html` no funciona solo. `construir.py` lo une con `office.js`, reemplaza una parte antigua del código 3D y agrega los modelos y el audio. Si cambias una línea que `construir.py` busca, el script se detiene y muestra cuál es.
 

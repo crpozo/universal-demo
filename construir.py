@@ -50,7 +50,7 @@ for f in ['banda.mp3','efectos.mp3','respaldo.js']+[f'modelos{i+1}.js' for i in 
     src=(OUT if f[0:7]=='modelos' else R+'src/' if f=='respaldo.js' else R+'assets/audio/')+f;d=open(src,'rb').read();a,e=f.rsplit('.',1);n=a+'-'+hashlib.sha256(d).hexdigest()[:8]+'.'+e;open(OUT+n,'wb').write(d);s=s.replace('./'+f,'./'+n).replace('"'+f+'"','"'+n+'"')
     if f[0:7]=='modelos': os.remove(OUT+f)
 open(OUT+'index.html','w',encoding='utf8').write(s);open(OUT+'.nojekyll','w').close()
-# Museo: el código se copia en una carpeta con la huella de su contenido, para que el navegador no mezcle versiones.
+# Showroom (carpeta museo/): el código se copia en una carpeta con la huella de su contenido, para que el navegador no mezcle versiones.
 # Los videos y pósters salen de cinematics/exports/ (MUSEO_MEDIOS permite probar con otra carpeta); si falta alguno, la página usa un sustituto.
 import shutil,json
 O=R+'src/museo/';D=OUT+'museo/';E=os.path.join(os.environ.get('MUSEO_MEDIOS') or R+'cinematics/exports','')
@@ -59,9 +59,13 @@ assert not os.path.realpath(E).startswith(os.path.realpath(D)+os.sep),'MUSEO_MED
 fuentes=sorted(os.path.relpath(os.path.join(d,f),O).replace(os.sep,'/') for d,_,fs in os.walk(O) for f in fs if not f.startswith('.'))
 fuentes.remove('index.html')
 lee=lambda p:open(p,'rb').read()
-cod='codigo-'+huella(*(f.encode()+lee(O+f) for f in fuentes))
+# Los visitantes del pabellón son las mismas personas de la oficina; la lista está en invita(), en src/museo/app/principal.js.
+gente=[f'q_{n}.glb' for n in('ana','kenji','sofia','nadia','tomas','luis')]
+cod='codigo-'+huella(*(f.encode()+lee(O+f) for f in fuentes),*(lee(M+f) for f in gente))
 shutil.rmtree(D,ignore_errors=True);os.makedirs(D+'media')
 for f in fuentes: os.makedirs(os.path.dirname(D+cod+'/'+f),exist_ok=True);shutil.copyfile(O+f,D+cod+'/'+f)
+os.makedirs(D+cod+'/mundo/personas')
+for f in gente: shutil.copyfile(M+f,D+cod+'/mundo/personas/'+f)
 medios=[];faltan=[]
 for k in range(1,7):
     m={}
@@ -71,8 +75,8 @@ for k in range(1,7):
         else: faltan.append(n)
     medios.append(m)
 s=open(O+'index.html',encoding='utf8').read()
-r('./app/',f'./{cod}/app/',2)
+r('./app/',f'./{cod}/app/',3)
 r('<script type="application/json" id="medios">[]</script>','<script type="application/json" id="medios">'+json.dumps(medios,separators=(',',':'))+'</script>')
 open(D+'index.html','w',encoding='utf8').write(s)
-if faltan: print('Museo sin estos archivos (se usa un sustituto):',', '.join(faltan))
+if faltan: print('Showroom sin estos archivos (se usa un sustituto):',', '.join(faltan))
 print('MB',round(sum(os.path.getsize(os.path.join(d,f)) for d,_,fs in os.walk(OUT) for f in fs)/1e6,2))

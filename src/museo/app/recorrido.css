@@ -1,0 +1,109 @@
+/* Portada y recorrido del showroom: mandos, estación, minimapa, marcadores y controles táctiles. */
+#lienzo{display:block;width:100%;height:100%;touch-action:none;cursor:grab;outline:0}
+#lienzo.arrastra{cursor:grabbing}#lienzo.toca{cursor:pointer}
+.sup{position:absolute;inset:0 0 auto;display:flex;justify-content:space-between;align-items:flex-start;gap:12px;padding:max(clamp(12px,2.4vh,26px),env(safe-area-inset-top)) var(--der) 0 var(--izq);pointer-events:none;z-index:3}
+.sup>*{pointer-events:auto}
+.sup .marca{padding:9px 14px;box-sizing:content-box;width:clamp(112px,9.6vw,148px);background-color:rgba(255,255,255,.86);background-origin:content-box;border-radius:10px}
+.portada .sup .marca{background-color:transparent;padding:0;width:clamp(130px,12vw,186px)}
+.volver{padding:11px 4px;font-size:15px;text-underline-offset:4px}.volver:hover{color:var(--tealt)}
+.recorrido .volver{display:none}
+.mandos{display:none;gap:6px;flex-wrap:wrap;justify-content:flex-end}
+.recorrido .mandos{display:flex}
+.mando,#museo .musica{display:inline-flex;width:auto;border:0;align-items:center;gap:8px;min-width:44px;height:44px;padding:0 13px;border:0;border-radius:8px;background:rgba(14,18,28,.78);color:#fff;font-family:var(--etq);font-weight:500;font-size:12px;letter-spacing:.05em;transition:background .2s}
+.mando:hover,#museo .musica:hover{background:#0e0d12}
+.mando[aria-pressed="true"]{background:var(--tealt)}
+.mando svg,#museo .musica svg{width:17px;height:17px;flex:none;fill:none;stroke:currentColor;stroke-width:1.5;stroke-linejoin:round;stroke-linecap:round}
+#pausa svg{fill:currentColor;stroke:none;width:14px}
+.mando:focus-visible,#museo .musica:focus-visible{outline-color:var(--tealc)}
+
+/* portada */
+.bienvenida{position:absolute;inset:auto 0 0;display:none;flex-direction:column;align-items:center;gap:clamp(6px,1.1vh,12px);padding:0 16px max(clamp(18px,4.6vh,48px),env(safe-area-inset-bottom));text-align:center;z-index:2;transition:opacity .4s}
+.portada .bienvenida{display:flex}.bienvenida.va{opacity:0;pointer-events:none}
+.bienvenida h2{font-size:clamp(24px,2.5vw,38px);font-weight:600;letter-spacing:-.025em;line-height:1.1}
+.bienvenida p{font-size:clamp(16px,1.25vw,19px);line-height:1.4;color:var(--navy);max-width:34em;text-wrap:balance}
+.bienvenida h2,.bienvenida p{text-shadow:0 0 18px #f4f8ff,0 0 6px #f4f8ff}
+#entrar{margin-top:6px;min-height:56px;padding:10px clamp(28px,2.6vw,40px);background:var(--tealt);box-shadow:0 18px 34px -16px rgba(14,60,54,.7)}#entrar:hover{background:#2a5a52}
+#entrar[aria-disabled="true"]{background:#5b6b80;cursor:progress}
+.bienvenida .enlace{color:var(--navy)}
+
+/* estación */
+.estacion{position:absolute;left:50%;bottom:max(clamp(14px,3vh,30px),env(safe-area-inset-bottom));transform:translateX(-50%);display:none;align-items:center;gap:clamp(6px,1vw,16px);padding:12px;border-radius:16px;background:rgba(255,255,255,.93);box-shadow:0 26px 50px -28px rgba(14,13,18,.7);z-index:2;transition:left .5s cubic-bezier(.22,.8,.3,1),opacity .3s}
+.recorrido .estacion{display:flex}.llega .estacion,.llega .teclas,.llega .minimapa,.llega .tactil{opacity:0;pointer-events:none}
+.e-centro{display:flex;align-items:center;gap:clamp(12px,1.8vw,28px);min-width:0}
+.e-texto{min-width:0}
+.e-texto h2{font-size:clamp(21px,1.95vw,30px);font-weight:600;letter-spacing:-.02em;line-height:1.12;margin-top:3px;white-space:nowrap}
+.estacion .cuenta{white-space:nowrap;font-size:12.5px;letter-spacing:.08em}
+.e-botones{display:flex;gap:8px}
+.e-botones .boton,.e-botones .claro{min-height:48px;padding:8px 18px;font-size:12.5px;letter-spacing:.05em;white-space:nowrap;box-shadow:none}
+.boton kbd{font:inherit;padding:2px 7px;border-radius:4px;background:rgba(255,255,255,.2)}
+.flecha{width:44px;height:48px;flex:none;border:0;border-radius:8px;background:none;display:grid;place-items:center;padding:0;transition:background .2s}.flecha:hover{background:#e6ecf5}
+.flecha svg{width:26px;height:20px;fill:none;stroke:currentColor;stroke-width:2.2}
+
+/* minimapa y teclas */
+.minimapa{position:absolute;left:var(--izq);bottom:max(clamp(14px,3vh,30px),env(safe-area-inset-bottom));width:clamp(120px,12vw,172px);aspect-ratio:1;padding:0;border:4px solid rgba(255,255,255,.93);border-radius:50%;overflow:hidden;background:#dfe8f5;box-shadow:0 22px 40px -24px rgba(14,13,18,.8);display:none;z-index:2;transition:opacity .3s}
+.recorrido .minimapa{display:block}.recorrido.sinmapa .minimapa{display:none}
+.minimapa canvas{display:block;width:100%;height:100%}
+
+.teclas{position:absolute;right:var(--der);bottom:max(clamp(14px,3vh,30px),env(safe-area-inset-bottom));display:none;flex-direction:column;gap:6px;align-items:flex-end;padding:12px 14px;border-radius:10px;background:rgba(14,18,28,.74);color:#fff;font-size:14px;z-index:1;transition:opacity .5s}
+.recorrido .teclas{display:flex}.teclas.ido{opacity:0;visibility:hidden}
+.teclas div{display:flex;gap:9px;align-items:center}
+.teclas kbd{font-family:var(--etq);font-weight:500;font-size:11.5px;padding:3px 7px;border-radius:5px;background:rgba(255,255,255,.18)}
+
+/* marcadores en el espacio y globo del agente */
+.marcas{position:absolute;inset:0;overflow:hidden;pointer-events:none;z-index:1;display:none}.recorrido .marcas{display:block}.llega .marcas{opacity:0}
+.marca3d{position:absolute;left:0;top:0;display:flex;align-items:center;gap:8px;height:36px;padding:0 13px 0 5px;border:0;border-radius:18px;background:rgba(255,255,255,.93);font-size:15px;font-weight:500;white-space:nowrap;pointer-events:auto;box-shadow:0 12px 24px -14px rgba(14,13,18,.7);will-change:transform;transition:opacity .3s,background .2s}
+.marca3d:hover{background:#fff}.marca3d i{display:grid;place-items:center;width:26px;height:26px;border-radius:50%;background:var(--navy);color:#fff;font:600 13px/1 "Outfit",sans-serif}
+.marca3d.ya i{background:var(--tealt)}.marca3d.sigue{background:var(--tealt);color:#fff}.marca3d.sigue i{background:#fff;color:var(--tealt)}
+.marca3d.lejos{width:36px;padding:0 5px}.marca3d.lejos span{display:none}
+.marca3d.no{opacity:0;pointer-events:none}
+.dice{position:absolute;left:0;top:0;width:max-content;max-width:min(300px,64vw);padding:11px 15px;border-radius:14px 14px 14px 3px;background:#fff;font-size:15.5px;line-height:1.38;box-shadow:0 18px 34px -20px rgba(14,13,18,.7);opacity:0;transition:opacity .35s;will-change:transform}
+.dice.on{opacity:1}.dice.abajo{border-radius:3px 14px 14px 14px}
+.marcas .dice{z-index:2}
+
+/* táctil */
+.tactil{display:none}
+.tocable.recorrido .tactil{display:block}.tocable .teclas{display:none!important}
+.palanca{position:absolute;left:var(--izq);bottom:max(112px,calc(env(safe-area-inset-bottom) + 104px));width:124px;height:124px;border-radius:50%;background:rgba(255,255,255,.30);border:2px solid rgba(255,255,255,.75);touch-action:none;z-index:2}
+.palanca i{position:absolute;left:50%;top:50%;width:56px;height:56px;margin:-28px;border-radius:50%;background:rgba(255,255,255,.93);box-shadow:0 8px 18px -8px rgba(14,13,18,.6)}
+.turbo{position:absolute;right:var(--der);bottom:max(134px,calc(env(safe-area-inset-bottom) + 126px));width:76px;height:76px;border-radius:50%;border:2px solid rgba(255,255,255,.75);background:rgba(14,18,28,.62);color:#fff;font-family:var(--etq);font-weight:500;font-size:12.5px;touch-action:none;z-index:2;user-select:none;-webkit-user-select:none}
+.turbo.on{background:var(--tealt)}
+
+/* la pantalla del agente en la estación */
+.trabajo{position:absolute;right:var(--der);top:clamp(76px,11vh,100px);width:min(38vw,calc((100dvh - 250px)*1.23),620px);opacity:0;transform:translateX(48px);transition:opacity .4s,transform .5s cubic-bezier(.22,.8,.3,1),visibility .5s;visibility:hidden;z-index:4}
+.vivo .trabajo{opacity:1;transform:none;visibility:visible}.vivo .teclas{opacity:0;visibility:hidden}
+
+/* menú de estaciones */
+#menu{width:min(980px,calc(100vw - 28px));max-height:calc(100dvh - 28px);padding:clamp(18px,2.6vw,34px);border:0;border-radius:16px;background:var(--porcelana);color:var(--grafito);box-shadow:0 40px 90px -30px rgba(20,22,26,.6);overflow:auto;overscroll-behavior:contain}
+#menu::backdrop{background:rgba(14,18,28,.5)}#menu[open]{animation:entra .25s ease both}
+.m-cab{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:18px}.m-cab h2{font-size:clamp(24px,2.6vw,34px);font-weight:600;letter-spacing:-.025em}
+.m-lista{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px 14px;margin:0;padding:0;list-style:none}
+.m-lista button{display:block;width:100%;padding:0;border:0;background:none;text-align:left;border-radius:10px}
+.m-lista img{display:block;width:100%;aspect-ratio:16/9;object-fit:cover;border-radius:10px;background:#dfe8f5;transition:filter .2s}.m-lista button:hover img{filter:brightness(1.1)}
+.m-lista b{display:flex;gap:8px;align-items:baseline;margin-top:8px;font-size:17px;font-weight:600;letter-spacing:-.01em}.m-lista b i{font:500 12.5px/1 var(--etq);color:var(--tealt)}
+.m-lista span{display:block;margin-top:2px;font-size:14.5px;line-height:1.35;color:var(--tenue)}.m-lista em{font-style:normal;color:var(--tealt)}
+.m-pie{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:22px}.m-pie a.claro{display:inline-flex;align-items:center;text-decoration:none;box-shadow:none}
+
+@media (max-width:1180px){.mando span,#museo .musica span{display:none}.mando,#museo .musica{padding:0;justify-content:center;width:44px}.teclas{display:none!important}}
+@media (max-width:999px),(max-height:640px),(max-aspect-ratio:1/1){.trabajo{width:min(46vw,460px);max-height:calc(100dvh - 96px);overflow:auto;overscroll-behavior:contain;border-radius:14px;box-shadow:0 20px 40px -20px #0e0d1244}}
+/* vertical: teléfono y tableta */
+@media (max-aspect-ratio:1/1){
+  .sup .marca{width:104px;padding:9px 11px}.portada .sup .marca{width:130px}
+  #b-mapa{display:none}
+  .minimapa{left:auto;right:var(--der);bottom:auto;top:calc(max(12px,env(safe-area-inset-top)) + 58px);width:98px;border-width:3px}
+  .estacion{left:12px;right:12px;bottom:max(12px,env(safe-area-inset-bottom));transform:none;padding:10px 6px;gap:2px}
+  .e-centro{flex:1;flex-direction:column;align-items:stretch;gap:8px;text-align:center}
+  .e-texto h2{font-size:22px}.e-botones .boton,.e-botones .claro{flex:1;padding:8px 6px;font-size:11.5px;letter-spacing:.02em}.boton kbd{display:none}
+  .palanca{bottom:calc(max(12px,env(safe-area-inset-bottom)) + 140px);width:112px;height:112px}.turbo{bottom:calc(max(12px,env(safe-area-inset-bottom)) + 156px)}
+  .trabajo{left:0;right:0;top:auto;bottom:calc(max(12px,env(safe-area-inset-bottom)) + 136px);margin:0 auto;width:min(calc(100vw - 24px),470px);max-height:calc(100dvh - 270px);transform:translateY(30px)}
+  .vivo .palanca,.vivo .turbo,.vivo .minimapa{visibility:hidden}
+  .m-lista{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .m-lista span{font-size:13.5px}
+}
+/* teléfono en horizontal */
+@media (max-height:520px) and (min-aspect-ratio:1/1){
+  .sup{padding-top:max(8px,env(safe-area-inset-top))}
+  .bienvenida{padding-bottom:max(10px,env(safe-area-inset-bottom));gap:3px}.bienvenida p{font-size:14.5px}.bienvenida h2{font-size:21px}#entrar{min-height:44px;margin-top:2px}.bienvenida .enlace{position:absolute;right:var(--der);bottom:12px;font-size:14px}
+  .estacion{bottom:max(8px,env(safe-area-inset-bottom));padding:6px;gap:2px}.e-centro{gap:12px}.e-texto h2{font-size:18px}.e-botones .boton,.e-botones .claro{min-height:42px;padding:6px 12px;font-size:11px}.boton kbd{display:none}
+  .minimapa{width:88px;bottom:auto;top:62px}.palanca{bottom:max(74px,calc(env(safe-area-inset-bottom) + 68px));width:104px;height:104px}.turbo{bottom:max(84px,calc(env(safe-area-inset-bottom) + 78px));width:66px;height:66px}
+  .trabajo{top:8px;max-height:calc(100dvh - 76px);width:min(45vw,440px)}.vivo .turbo,.vivo .mandos{visibility:hidden}
+}

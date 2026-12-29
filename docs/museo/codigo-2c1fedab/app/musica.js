@@ -25,7 +25,7 @@ async function arranca() {
 function sube(v, s) { const t = ctx.currentTime; gan.gain.cancelScheduledValues(t); gan.gain.setValueAtTime(gan.gain.value, t); gan.gain.linearRampToValueAtTime(v, t + s); }
 function pinta() {
   for (const b of document.querySelectorAll('.musica')) {
-    b.setAttribute('aria-label', quiere ? 'Silenciar la música' : 'Activar la música'); b.title = b.getAttribute('aria-label'); b.querySelector('path').setAttribute('d', quiere ? ICONO.si : ICONO.no);
+    b.setAttribute('aria-label', quiere ? 'Silenciar el sonido' : 'Activar el sonido'); b.title = b.getAttribute('aria-label'); b.querySelector('path').setAttribute('d', quiere ? ICONO.si : ICONO.no);
   }
 }
 export function alternaMusica() {

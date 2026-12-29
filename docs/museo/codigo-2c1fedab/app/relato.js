@@ -50,6 +50,17 @@ export const OBRAS = [
     resultado: 'En el ejemplo, el servicio ya tiene clientes y la respuesta baja de 2 días a 4 minutos.',
   },
 ];
+// Lo que dice el agente que acompaña el recorrido: al llegar, en cada estación y en el aro de salida.
+export const SALUDO = 'Hola, soy el agente de MindfulTech. Te acompaño por las seis estaciones.';
+export const DICE = [
+  'Esta es la empresa de Ana. Ella ya usa IA, pero esa IA no ve los sistemas de la empresa.',
+  'Aquí me conectaron. Ahora entro a los sistemas y hago el trabajo repetitivo.',
+  'Aquí aprendí a ver. Leo una factura aunque tenga notas a mano.',
+  'Aquí aprendí a hablar. Atiendo seis llamadas a la vez, en seis idiomas.',
+  'De noche junto lo que sabe cada área y propongo algo que nadie pidió.',
+  'Aquí toda la empresa trabaja conectada. El equipo dejó de copiar datos y ahora crea.',
+  '¿Y tu empresa? El siguiente recorrido puede empezar aquí.',
+];
 export const APARTADOS = [['problema', 'El problema'], ['cambio', 'Qué cambia'], ['ejemplo', 'Un ejemplo'], ['resultado', 'El resultado']];
 export const NOTA = 'Datos de ejemplo de una empresa simulada.';
 export const dos = n => String(n).padStart(2, '0');

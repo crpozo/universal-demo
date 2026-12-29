@@ -1,0 +1,52 @@
+// La portada: el nombre enorme en el cielo, la guía sobre su patineta y un portal por donde se ve el showroom.
+import * as THREE from 'three';
+import { conSonda, nuevaSonda, suave, mezcla } from './mundo.js';
+import { Cuerpo } from './guia.js';
+const { PI, sin, cos, min, max, tan } = Math, V = (...a) => new THREE.Vector3(...a);
+const PORTAL_F = `varying vec2 vUv; uniform sampler2D mundo, detalle; uniform vec2 centro; uniform float radio, aspecto, h;
+void main(){ vec2 s = gl_FragCoord.xy / vec2(textureSize(mundo, 0)); vec2 p = (s - centro) * vec2(aspecto, 1.); float a = atan(p.y, p.x), r = length(p);
+  float n = texture2D(detalle, vec2(a / 6.2832 * 2. + h * .012, r * .5 - h * .03)).r * .6 + texture2D(detalle, p * .55 + h * .015).b * .7 - .65; float g = min(radio * .34, .11), d = r + n * g * 1.7 - radio;
+  float den = smoothstep(.0, -g * .55, d), nube = smoothstep(g * 1.25, 0., d) * (1. - den * .92) * step(.001, radio); vec3 c = texture2D(mundo, s).rgb; vec3 borde = mix(vec3(.96, .98, 1.), vec3(.40, .95, .86), smoothstep(-.02, -g * .6, d) * .5);
+  gl_FragColor = vec4(mix(c, borde, nube * .95), max(den, nube * .96)); 
+  #include <tonemapping_fragment>
+  #include <colorspace_fragment>
+}`;
+export class Portada {
+  constructor(mundo, gltf, clona) {
+    this.m = mundo; this.e = new THREE.Scene(); this.c = new THREE.PerspectiveCamera(26, 16 / 9, .1, 900); this.h = 0; this.radio = 0; this.meta = 0; this.sale = null; this.mx = this.my = 0;
+    this.fondo = new THREE.Mesh(new THREE.PlaneGeometry(2, 1), new THREE.MeshBasicMaterial({ map: mundo.t.fondo, toneMapped: false, depthWrite: false })); this.fondo.renderOrder = -5; this.e.add(this.fondo); this.e.environment = mundo.entDia; this.e.environmentIntensity = .9; const s = new THREE.DirectionalLight(0xfff0dc, 3.1); s.position.set(5, 6, 7); const r = new THREE.DirectionalLight(0x9fd8ff, 2.2); r.position.set(-5, 3, -4); const he = new THREE.HemisphereLight(0xe6f0ff, 0xc9d6ec, 2.0); this.e.add(s, r, he); for (const l of [s, r, he]) l.layers.enableAll();
+    const so = nuevaSonda(); so.luz.value.setRGB(.74, .80, .92); so.sol.value = .85; this.q = new Cuerpo(gltf, clona, so); this.fig = new THREE.Group(); this.fig.add(this.q.raiz); this.e.add(this.fig);
+    this.rt = new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, samples: 4 }); this.mP = new THREE.ShaderMaterial({ vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, .0, 1.); }', fragmentShader: PORTAL_F, uniforms: { mundo: { value: this.rt.texture }, detalle: { value: mundo.t.det }, centro: { value: new THREE.Vector2(.5, .42) }, radio: { value: 0 }, aspecto: { value: 1.8 }, h: { value: 0 } }, transparent: true, depthTest: false, depthWrite: false });
+    this.portal = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), this.mP); this.portal.frustumCulled = false; this.portal.renderOrder = 2; this.e.add(this.portal);
+    this.letras = ['Show', 'room'].map(t => { const o = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ transparent: true, depthWrite: false, depthTest: false, toneMapped: false })); o.renderOrder = 1; o.userData.t = t; this.e.add(o); return o; }); this.#textos();
+    // jardín en primer plano, hojas de papel y pétalos
+    this.flores = [-1, 1].map(l => { const g = new THREE.Group(), z = i => (Math.sin(i * 127.1 + (l > 0 ? 40 : 0)) * 43758.5453 % 1 + 1) % 1, P = (n, f) => Array.from({ length: n }, (_, i) => [(z(i * 3 + f) - .5) * 1.7, -.02, (z(i * 7 + f) - .5) * .7, z(i) * 6, .85 + .7 * z(i + 9 + f)]); g.add(mundo.mata('lavanda', P(13, 1)), mundo.mata('rosa', P(11, 5)), mundo.mata('margarita', P(10, 8))); this.e.add(g); return g; });
+    this.isla = [[-1, 0], [1, 1]].map(([l, k]) => { const g = new THREE.Group(), M = mundo.mRoca; g.add(new THREE.Mesh(mundo.nodo['islote' + k].geometry, M), mundo.mata('cerezo', [[0, -.1, 0, 1, 1.1], [-1.9, -.1, .8, 3, .7]]), mundo.mata('cipres', [[2.0, -.1, -.4, 0, 1], [1.4, -.1, .9, 0, .7], [-1, -.1, -1.8, 0, 1.2]])); this.e.add(g); return g; });
+    const hc = document.createElement('canvas'); hc.width = 128; hc.height = 176; const g = hc.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, 128, 176); g.fillStyle = '#50978d'; g.fillRect(14, 16, 44, 10); g.fillStyle = '#c3cad6'; for (let y = 42; y < 156; y += 12) g.fillRect(14, y, 60 + (y * 7 % 41), 5); const ht = new THREE.CanvasTexture(hc); ht.colorSpace = THREE.SRGBColorSpace;
+    this.hojas = Array.from({ length: 7 }, (_, i) => { const p = new THREE.PlaneGeometry(.20, .275, 6, 1), a = p.attributes.position; for (let j = 0; j < a.count; j++) a.setZ(j, .022 * cos(a.getX(j) * 18)); p.computeVertexNormals(); const o = new THREE.Mesh(p, new THREE.MeshLambertMaterial({ map: ht, side: THREE.DoubleSide })); o.userData.i = i; this.e.add(o); return o; });
+    this.petalos = new THREE.InstancedMesh(new THREE.PlaneGeometry(.055, .036), new THREE.MeshLambertMaterial({ color: 0xff9dbb, side: THREE.DoubleSide, emissive: 0x4a2330 }), 60); this.petalos.frustumCulled = false; this.e.add(this.petalos);
+    for (const o of [this.fig, this.petalos, ...this.flores, ...this.hojas]) o.traverse(x => x.layers.set(1));   // capa 1: delante de las letras y del portal
+  }
+  #textos() { for (const o of this.letras) { const c = document.createElement('canvas'), F = '500 480px Outfit, sans-serif', g = c.getContext('2d'); g.font = F; if ('letterSpacing' in g) g.letterSpacing = '-20px'; const w = Math.ceil(g.measureText(o.userData.t).width) + 40; c.width = w; c.height = 560; g.font = F; if ('letterSpacing' in g) g.letterSpacing = '-20px'; const d = g.createLinearGradient(0, 60, 0, 520); d.addColorStop(0, '#1a2740'); d.addColorStop(1, '#33507a'); g.fillStyle = d; g.fillText(o.userData.t, 20, 420); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; o.material.map = t; o.userData.a = w / 560; } }
+  tamano(w, h) {
+    this.w = w; this.H = h; const a = w / h, c = this.c, alto = a < 1; c.aspect = a; this.dz = 9; this.vh = 2 * tan(c.fov * PI / 360) * this.dz; this.vw = this.vh * a; c.updateProjectionMatrix(); const b = this.m.r.getDrawingBufferSize(new THREE.Vector2()); this.rt.setSize(b.x, b.y); this.mP.uniforms.aspecto.value = a; const bajo = h < 520 && !alto;
+    this.esc = alto ? min(1.0, this.vw / 1.86) : bajo ? 1.18 : 1.27; this.base = alto ? -this.vh * .165 : bajo ? -this.vh * .115 : -this.vh * .125; const P = 1 + 1.3 / this.dz, L = this.letras, kf = 1 + 160 / this.dz, ef = max(this.vw / 2, this.vh) * kf * 1.22; this.fondo.scale.setScalar(ef); this.fondo.position.set(0, this.vh * (alto ? .02 : .06) * kf, -160);
+    if (alto) { const q = this.vw * .93 * P, h1 = q / L[0].userData.a; L.forEach((o, i) => { const s = i ? min(q, h1 * o.userData.a) : q; o.scale.set(s, s / o.userData.a, 1); o.position.set(0, (this.vh * .305 - i * h1 * .60) * P, -1.3); }); }
+    else { const hueco = min(1.7, this.vw * .17), q = (this.vw * .485 - hueco / 2) * P, al = min(q / max(L[0].userData.a, L[1].userData.a), this.vh * .54 * P); L.forEach((o, i) => { const s = al * o.userData.a; o.scale.set(s, al, 1); o.position.set((i ? 1 : -1) * (hueco / 2 * P + s / 2), this.vh * (bajo ? .20 : .155) * P, -1.3); }); }
+    this.flores.forEach((g, i) => { g.position.set((i ? 1 : -1) * (this.vw / 2 - (alto ? .15 : .42)) * .80, -this.vh / 2 * .84, 1.9); g.userData.y = g.position.y; g.rotation.y = i ? -.3 : .3; g.scale.setScalar(alto ? .62 : .86); }); this.isla.forEach((g, i) => { const z = 34 + i * 12, k = 1 + z / this.dz; g.position.set((i ? (alto ? .36 : .27) : alto ? -.36 : -.24) * this.vw * k, this.vh * (alto ? (i ? .02 : .075) : i ? .425 : .415) * k, -z); g.scale.setScalar(alto ? .19 : .27); g.userData.y = g.position.y; }); this.mP.uniforms.centro.value.set(.5, alto ? .50 : .56);
+  }
+  mira(x, y) { this.mx = x; this.my = y; }
+  /** Asoma el showroom detrás de la guía (0 cerrado, 1 asomado). */
+  asoma(x) { if (!this.sale) this.meta = x; }
+  entra(fin, dura = 2.1) { this.sale = { t: 0, dura, fin, r: this.radio }; }
+  avanzar(dt, quieto) {
+    this.h += dt; const h = quieto ? 1.2 : this.h, s = this.sale; let e = 0; if (s) { s.t = min(1, s.t + dt / s.dura); e = s.t; this.radio = mezcla(s.r, 1.75 * max(1, this.w / this.H * .62), e * e * (3 - 2 * e) * e ** .4); } else this.radio += (this.meta * .285 - this.radio) * (1 - Math.exp(-dt * 3.2));
+    const f = suave(.05, .8, e), q = this.fig; q.position.set(sin(h * .5) * .04, this.base + sin(h * 1.1) * .045 + f * .35, -f * 5.5); q.scale.setScalar(this.esc * (1 - .72 * f)); q.rotation.y = .30 + .20 * sin(h * .32) + this.mx * .16 + f * 2.2; q.rotation.z = .035 * sin(h * .8); q.visible = e < .86; this.q.avanzar(dt, .15 + f, .25 * sin(h * .45));
+    this.c.position.set(this.mx * .22, .04 + this.my * .10, this.dz); this.c.lookAt(this.mx * .05, 0, 0); this.flores.forEach(g => { g.position.y = g.userData.y - suave(.1, .75, e) * this.vh * .55; }); this.letras.forEach((o, i) => { o.material.opacity = 1 - suave(.25, .6, e); }); this.isla.forEach((g, i) => { g.position.y = g.userData.y + sin(h * .5 + i * 2) * .5; g.rotation.y = i * 2 + h * .03; });
+    this.hojas.forEach((o, i) => { o.visible = e < .4; const l = i % 2 ? 1 : -1, y = ((i * .37 + h * .022) % 1) * 1.25 - .62; o.position.set(l * this.vw * (.17 + .28 * ((i * .618) % 1)) + sin(h * .5 + i) * .1, this.vh * y, -.8 + (i % 3) * .9); o.rotation.set(sin(h * .6 + i) * .7, h * .35 + i * 2, cos(h * .5 + i * 1.7) * .6); });
+    const M = this.M ||= new THREE.Matrix4(), Q = this.Q ||= new THREE.Quaternion(), E = this.E ||= new THREE.Euler(), p = this.v ||= V(), u = this.un ||= V(1, 1, 1); for (let i = 0; i < 60; i++) { const a = (i * .618) % 1, b = (i * .367) % 1; p.set(((a + h * .02 * (1 + b)) % 1 - .5) * this.vw * 1.3, (.5 - ((b + h * .035 * (1 + a)) % 1)) * this.vh * 1.2, (i % 7) * .45 - 1.2); Q.setFromEuler(E.set(h + i, i, h * .7 + i)); M.compose(p, Q, u); this.petalos.setMatrixAt(i, M); } this.petalos.instanceMatrix.needsUpdate = true; this.petalos.visible = e < .5;
+    this.mP.uniforms.radio.value = this.radio; this.mP.uniforms.h.value = h; this.portal.visible = this.radio > .012; if (s && s.t >= 1) { this.sale = null; s.fin(); }
+  }
+  dibujar() { const r = this.m.r; if (this.portal.visible) this.m.dibujar(this.rt); r.setRenderTarget(null); r.clear(); this.c.layers.set(0); r.render(this.e, this.c); r.clearDepth(); this.c.layers.set(1); r.render(this.e, this.c); }
+  liberar() { this.rt.dispose(); this.petalos.dispose(); }
+}
