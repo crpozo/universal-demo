@@ -38,9 +38,11 @@ p{color:#4c4a55;line-height:1.5;max-width:390px;margin:0 0 26px}
 .total{font-size:2.3em;letter-spacing:-.04em;margin:.4em 0}
 #intro{background:#eef8f6;z-index:5;display:grid;place-items:center;text-align:center;transition:opacity 250ms cubic-bezier(.23,1,.32,1)}
 #intro button{position:absolute;bottom:6%}
-#intro img{display:block;margin:auto;width:165px}
-svg{display:block;width:min(32vh,55vw);margin:24px auto;transform:rotate(-90deg)}
-#count{font:16px Plex;position:absolute;left:50%;top:50%;transform:translate(-50%,-50%)}
+#brain{display:block;width:min(32vh,52vw,256px);margin:auto;overflow:visible}
+#brain path{fill:none;stroke-linejoin:round;stroke-linecap:round;stroke-width:11}
+#brain .spark{fill:#fff;stroke:#269f87;stroke-width:3;filter:drop-shadow(0 0 6px #37c8aa)}
+#word{display:block;width:min(28vh,46vw,216px);margin:24px auto 32px;opacity:0}
+#count{display:block;margin-top:10px;font:14px Plex,monospace;color:#326c62}
 #menu{border:0;border-radius:22px;padding:30px;width:min(430px,90%);box-shadow:0 20px 100px #0e0d1222}
 #menu::backdrop{background:#0e0d1240}
 #menu button{display:block;text-align:left;width:100%;padding:17px 0;border-bottom:1px solid #eee}
@@ -80,9 +82,16 @@ h1,h2{font-size:8vh;margin:8px 0}p,.paper{font-size:3.5vh;margin-bottom:6px}.pap
 <footer><small id="step"></small><div class="line"><i id="bar"></i></div><button id="next">Baja para explorar ↓</button></footer>
 </main>
 <dialog id="menu"><button id="closeBtn">Cerrar　×</button></dialog>
-<div id="intro"><div><img src="./logo.webp" alt="MindfulTech">
-<div style="position:relative"><svg viewBox="0 0 200 200"><circle cx="100" cy="100" r="89" stroke="#c4e5df" fill="none"/><circle id="ring" cx="100" cy="100" r="89" pathLength="100" stroke="#0e0d12" stroke-width="2" stroke-dasharray="100" stroke-dashoffset="100" fill="none"/><circle cx="100" cy="100" r="75" stroke="#50978d" stroke-dasharray="1 5" stroke-width="7" fill="none"/></svg><span id="count">000%</span></div>
-<small>Preparando el recorrido</small></div><button id="skip">Saltar intro ↓</button></div>
+<div id="intro"><div>
+<svg id="brain" viewBox="-6 -6 246 226" aria-hidden="true" fill="#43b69b">
+ <g stroke="#43b69b">
+  <path d="M141 136 119 65 165 22 114 18 64 35"/>
+  <path d="M156 91 192 55 218 96 195 143 168 196"/>
+  <path d="M84 95 95 134 46 133 33 58 14 99"/>
+ </g>
+</svg>
+<svg id="word" viewBox="237 72 403 68" role="img" aria-label="MindfulTech"><image href="./logo.webp" width="640" height="213"/></svg>
+<small>Preparando el recorrido</small><span id="count" aria-hidden="true">000%</span></div><button id="skip">Saltar intro ↓</button></div>
 <script>
 const $=id=>document.getElementById(id), scenes=[...document.querySelectorAll('section')],names=['Apertura','Ventas','Revisión','Mensaje','Borrador','La isla'];
 const canvas=document.querySelector('canvas'),ctx=canvas.getContext('2d'),reduced=matchMedia('(prefers-reduced-motion: reduce)');
@@ -150,11 +159,46 @@ function start(){
  document.querySelector('main').inert=false;setTimeout(()=>$('intro').remove(),250);requestAnimationFrame(draw)
 }
 $('skip').onclick=start;
-const epoch=performance.now();
+// Distances along the three branches of the MindfulTech mark.
+const brain=$('brain'),nodes=[];
+function dot(x,y){
+ const el=document.createElementNS(brain.namespaceURI,'circle');
+ el.setAttribute('cx',x);el.setAttribute('cy',y);brain.append(el);return el
+}
+const branches=[...brain.querySelectorAll('path')].map((path,i)=>{
+ const length=path.getTotalLength(),delay=[0,.1,.18][i];
+ const guide=path.cloneNode();guide.setAttribute('stroke','#cfebe5');path.before(guide);
+ path.style.strokeDasharray=length;path.style.strokeDashoffset=length;
+ const coords=path.getAttribute('d').match(/\d+/g).map(Number);
+ let distance=0;
+ for(let k=0;k<coords.length;k+=2){
+  const x=coords[k],y=coords[k+1];
+  if(k)distance+=Math.hypot(x-coords[k-2],y-coords[k-1]);
+  nodes.push([dot(x,y),delay+.62*distance/length,k===8?12:13.5])
+ }
+ return {path,length,delay}
+});
+[[113,113],[159,57],[187,101],[89,58],[60,70],[169,127],[19,129],[151,169]].forEach(([x,y],i)=>nodes.push([dot(x,y),.12+i*.09,8]));
+for(const branch of branches){branch.spark=dot(0,0);branch.spark.setAttribute('class','spark')}
+let epoch;
 function intro(now){
  if(!loading)return;
- let n=Math.floor(clamp((now-epoch)/2000)*100);
- $('count').textContent=String(n).padStart(3,'0')+'%';$('ring').style.strokeDashoffset=100-n;
+ epoch??=now;
+ const t=reduced.matches?1:clamp((now-epoch)/2000),n=Math.floor(t*100);
+ for(const {path,length,delay,spark} of branches){
+  const u=clamp((t-delay)/.62),point=path.getPointAtLength(length*u);
+  path.style.strokeDashoffset=length*(1-u);
+  spark.setAttribute('cx',point.x);spark.setAttribute('cy',point.y);
+  spark.setAttribute('r',7*smooth(u*10)*smooth((1-u)*10))
+ }
+ for(const [el,at,r] of nodes){
+  const age=(t-at)/.1;
+  el.setAttribute('r',r*(.64+.36*smooth(age)+.46*Math.sin(Math.PI*clamp(age))));
+  el.style.fill=age<0?'#b8e3da':'#43b69b'
+ }
+ const reveal=smooth((t-.65)/.2);
+ $('word').style.opacity=reveal;$('word').style.transform='translateY('+(1-reveal)*10+'px)';
+ $('count').textContent=String(n).padStart(3,'0')+'%';
  if(n===100||reduced.matches)start();else requestAnimationFrame(intro)
 }
 requestAnimationFrame(intro)
