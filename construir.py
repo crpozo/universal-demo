@@ -42,6 +42,7 @@ open(OUT+'index.html','w',encoding='utf8').write(s);open(OUT+'.nojekyll','w').cl
 # Showroom independiente. Comparte la marca de la isla sin depender de su versión publicada.
 showroom=OUT+'showroom/'
 os.makedirs(showroom+'fuentes',exist_ok=True)
+os.makedirs(showroom+'cerebro',exist_ok=True)
 
 for recurso in ('logo.webp','fuentes/outfit-latin-500-normal.woff2','fuentes/ibm-plex-mono-latin-500-normal.woff2','fuentes/LICENSE','fuentes/LICENSE-ibm-plex-mono'):
     shutil.copyfile(R+'src/museo/app/'+recurso,showroom+recurso)
@@ -81,7 +82,7 @@ if os.path.exists(C+'recorrido.json'):
 r('<script type="application/json" id="cinta-datos">{}</script>','<script type="application/json" id="cinta-datos">'+json.dumps(cinta,separators=(',',':'))+'</script>')
 open(D+'index.html','w',encoding='utf8').write(s)
 # El portal del showroom reutiliza la toma final publicada por el museo.
-s=open(R+'src/showroom/index.html',encoding='utf8').read()
+s=open(R+'src/showroom/ventas.html',encoding='utf8').read()
 world=lee(R+'src/showroom/world.js')
 archivo='world-'+huella(world)+'.js'
 for anterior in glob.glob(showroom+'world-????????.js'):
@@ -92,6 +93,21 @@ r('@THREE@','../museo/'+cod+'/app/lib/three.module.min.js')
 for token,clave in [('@ISLA_VIDEO@','v'),('@ISLA_POSTER@','p')]:
     ruta=cinta.get('final',{}).get(clave,'')
     r(token,ruta.replace('./media/','../museo/media/'))
+open(showroom+'ventas.html','w',encoding='utf8').write(s)
+# Versionar juntos los módulos del viaje para evitar mezclar archivos en caché.
+carpeta=R+'src/showroom/cerebro/'
+modulos=['viaje.js','escena.js','volumen.js','viaje.css']
+version='?v='+huella(*(lee(carpeta+f) for f in modulos))
+for f in modulos+['index.html']:
+    texto=open(carpeta+f,encoding='utf8').read()
+    if f=='viaje.js':
+        for dep in ('escena.js','volumen.js'):
+            texto=texto.replace('./'+dep,'./'+dep+version)
+    open(showroom+'cerebro/'+f,'w',encoding='utf8').write(texto)
+s=open(R+'src/showroom/index.html',encoding='utf8').read()
+r('@THREE@','../museo/'+cod+'/app/lib/three.module.min.js')
+for f in ('viaje.css','viaje.js'):
+    r('./cerebro/'+f,'./cerebro/'+f+version)
 open(showroom+'index.html','w',encoding='utf8').write(s)
 if faltan: print('Showroom sin estos archivos (se usa un sustituto):',', '.join(faltan))
 print('MB',round(sum(os.path.getsize(os.path.join(d,f)) for d,_,fs in os.walk(OUT) for f in fs)/1e6,2))

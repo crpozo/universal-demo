@@ -19,9 +19,9 @@ Abre http://localhost:8000. Edita los archivos de `src/` y vuelve a ejecutar `co
 
 ## El showroom
 
-El botón «Showroom» abre `/showroom/`. El recorrido vertical de `src/showroom/index.html` usa datos de ejemplo hasta que se elijan los proyectos. La última escena enlaza al museo.
+[Dentro del cerebro](https://crpozo.github.io/universal-demo/showroom/) es el recorrido principal. El desplazamiento vertical controla la cámara y el índice permite saltar a una escena. El sonido es opcional y la aprobación es una simulación. La [vista ligera](https://crpozo.github.io/universal-demo/showroom/?ligero) omite WebGL.
 
-El showroom usa un lienzo WebGL 2 para las siete escenas y comparte Three.js con el museo. Los objetos se generan en `src/showroom/world.js`. La opción [vista ligera](https://crpozo.github.io/universal-demo/showroom/?ligero) evita cargar el motor 3D. El recorrido también cambia a esta vista si no puede crear el contexto gráfico o si lo pierde. El video del museo se solicita al llegar al portal.
+La portada vive en `src/showroom/index.html`. En `src/showroom/cerebro/`, `viaje.js` controla la navegación, `volumen.js` dibuja los objetos 3D con Three.js y `escena.js` genera los fondos y la alternativa sin WebGL. La experiencia anterior sigue en [Ejemplo de ventas](https://crpozo.github.io/universal-demo/showroom/ventas.html), generada a partir de `src/showroom/ventas.html` y `src/showroom/world.js`.
 
 ## El museo 3D
 
