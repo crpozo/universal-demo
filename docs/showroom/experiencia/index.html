@@ -7,7 +7,7 @@
 <title>Experiencia · MindfulTech</title>
 <link rel="preload" as="image" href="./sombra.webp">
 <link rel="preload" as="image" href="./luz.webp">
-<link rel="stylesheet" href="./estilo.css">
+<link rel="stylesheet" href="./estilo.css?v=gate1">
 </head>
 <body class="waiting">
 <audio id="music" src="./ambiente.mp3" loop preload="auto"></audio>
@@ -24,8 +24,16 @@
 <div id="links" hidden><a href="../">Showroom</a><a href="../ventas.html">Ventas</a><a href="../../museo/">Museo 3D</a><a href="../../">Oficina</a><a href="https://mindfultech.ec/contact/">Contacto</a></div>
 </header>
 <div id="start">
-<button id="enter">Iniciar<br>experiencia</button>
+<div id="loading">
+<div id="percent" role="progressbar" aria-label="Carga de la experiencia" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">0%</div>
+<p>MEJOR CON SONIDO ACTIVADO</p>
+</div>
+<div id="actions" hidden>
+<button id="enter">INICIAR<br>EXPERIENCIA</button>
 <button id="silent">Entrar sin sonido</button>
+</div>
+<div id="notice" role="status"></div>
+<button id="retry" hidden>Reintentar</button>
 </div>
 <main hidden>
 <section id="lead">
@@ -40,5 +48,5 @@
 </main>
 <div id="explorar"></div>
 <noscript><a href="../">Visita el showroom de MindfulTech</a></noscript>
-<script type="module" src="./entrada.js"></script>
+<script type="module" src="./entrada.js?v=gate1"></script>
 </body></html>
