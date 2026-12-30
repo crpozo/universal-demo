@@ -1,4 +1,4 @@
-import {makeScene,clamp,ease} from './escena.js?v=e6663473';
+import {makeScene,clamp,ease} from './escena.js?v=dd5996e7';
 const $=id=>document.getElementById(id);
 const chapters=['Dentro del cerebro','La empresa','El iris','El bosque','La conexión','El agente','Ejemplo de ventas','El despertar','Tu punto'];
 const names=['Facturas','WhatsApp','Inventario','Correo','Excel','CRM','Documentos','Cámaras'];
@@ -57,17 +57,16 @@ projects.forEach((item,i)=>{
   $('caseurl').hidden=!item.url;if(item.url)$('caseurl').href=item.url;
   detail.showModal();fx()
  });
- b.className='case';b.style.setProperty('--yaw',(1.5-i)*9+'deg');b.style.setProperty('--y',(i%2?4:-4)+'%');
- const title=document.createElement('b'),id=document.createElement('small');id.textContent=label;title.textContent=item.name;const tile=document.createElement('canvas');tile.width=tile.height=340;tile.setAttribute('aria-hidden','true');
- const pen=tile.getContext('2d');pen.translate(170,170);pen.strokeStyle='#acfff4a4';pen.lineWidth=1.45;
- for(let j=0;j<28;j++){
-  const f=j/28;pen.beginPath();
-  pen.ellipse(0,0,104+16*Math.cos(f*6.28),18+f*62,Math.PI*(f*(i+1)+.125*i),0,Math.PI*2);
-  pen.stroke();
-  if(i===1)pen.translate(0,1.25);
-  if(i===2)pen.scale(.96,.96);
-  if(i===3)pen.translate(1.5,0)
- }
+ b.className='case';
+ const title=document.createElement('b'),id=document.createElement('small'),tile=document.createElement('span');
+ id.textContent=label;title.textContent=item.name;tile.className='object';tile.setAttribute('aria-hidden','true');
+ const icons=[
+  'M3 9 12 3l9 6v12H3Z M3 9l9 7 9-7 M3 21l7-6m11 6-7-6',
+  'M16 16l6 6 M18 10a8 8 0 1 1-16 0 8 8 0 0 1 16 0',
+  'M12 2v4m0 12v4M2 12h4m12 0h4M5 5l3 3m8 8 3 3M5 19l3-3m8-8 3-3 M18 12a6 6 0 1 1-12 0 6 6 0 0 1 12 0',
+  'M2 10 22 2l-7 20-4-8Z M11 14 22 2'
+ ];
+ tile.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"><path d="'+icons[i]+'"/></svg>';
  b.append(id,tile,title)
 });
 const stops=[0,1.15,2.23,3.47,4.92,6.35,9.98,11.56,13];
@@ -110,11 +109,11 @@ function enter(i){
  if(i===4||i===7)fx(135,.44)
 }
 function fallback(){
- engine=null;s.depth=false;$('volume').hidden=true;dirty=true
+ document.body.classList.remove('depth');engine=null;s.depth=false;$('volume').hidden=true;dirty=true
 }
 if(window.WebGL2RenderingContext&&!new URLSearchParams(location.search).has('ligero')){
- import('./volumen.js?v=e6663473').then(({volume})=>{
-  engine=volume($('volume'),fallback);s.depth=true;dirty=true
+ import('./volumen.js?v=dd5996e7').then(({volume})=>{
+  engine=volume($('volume'),fallback);s.depth=true;document.body.classList.add('depth');dirty=true
  }).catch(fallback)
 }
 addEventListener('pointermove',e=>{if(!paused()&&!s.reduced){px=e.clientX;py=e.clientY}},{passive:true});
@@ -144,20 +143,14 @@ function frame(ms){
  s.x+=(px-s.x)*.14;s.y+=(py-s.y)*.14;
  const left=boundaries[i-1]??-1,right=boundaries[i]??14;
  const fade=s.reduced?1:ease(Math.min(u-left,right-u)/.22);
- sections[i].style.opacity=fade;
+ s.fade=fade;sections[i].style.opacity=fade;
  const drift=s.reduced?0:Math.min(.58,Math.max(-.58,u-stops[i]));
  const copy=sections[i].querySelector('.copy,h2:not(#dive)');
- if(copy&&i!==5)copy.style.translate='0 '+(-drift*21)+'vh';
+ if(copy&&![4,5,6].includes(i))copy.style.translate='0 '+(-drift*21)+'vh';
  if(i===4){
-  const text=s.connected?'La señal ya circula.':'Falta una conexión.';
+  const text=s.u>=5.29?'La señal ya circula.':'Falta una conexión.';
   if($('join').firstElementChild.textContent!==text)$('join').firstElementChild.textContent=text;
-  $('bridge').hidden=s.connected
- }
- if(i===6&&!s.reduced){
-  [...$('panes').children].forEach((el,n)=>{
-   const offset=(u-10.04)*.86,angle=(n-1.5)*.18-offset;
-   el.style.transform='translate3d('+(-offset*4)+'vw,'+((n%2?3:-3)+offset*(n-1.5)*5)+'%, '+(-Math.abs(angle)*80)+'px) rotateY('+(-angle*32)+'deg)'
-  })
+  $('bridge').hidden=s.u>=5.29
  }
  const age=i===5?(s.u-5.66)*1.72:i===7?(s.u-10.85)*3:time;
  scene.paint(s,time,age,boundaries);

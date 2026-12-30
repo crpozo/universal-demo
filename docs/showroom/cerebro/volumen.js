@@ -123,24 +123,129 @@ export function volume(el,fallback){
  const spores=Array.from({length:440},()=>V((rand()-.5)*12,(rand()-.5)*10,5-rand()*34));
  forest.add(new T.Points(new T.BufferGeometry().setFromPoints(spores),new T.PointsMaterial({color:0x95fff4,size:.023,transparent:true,opacity:.76})));
  const cables=[];
- for(let n=0;n<54;n++){
-  const angle=n*tau/54;let prev;
+ for(let n=0;n<18;n++){
+  const angle=n*tau/18;let prev;
   for(let j=0;j<65;j++){
    const a=angle+j*.033,r=2.7+sin(j*.23+angle)*.19;
    const q=V(r*cos(a)+sin(j*.13),r*sin(a)+cos(j*.16)*.45,6-j*.65);
    if(prev)cables.push(prev,q);prev=q
   }
  }
- lines(tunnel,cables,0x9cffed,.38);
+ lines(tunnel,cables,0x9cffed,.19);
  const torus=new T.TorusGeometry(2.46,.049,6,80);
  for(let j=0;j<8;j++){
   const o=mesh(tunnel,torus,glass);
   o.position.set(sin((j*4+6)*.2),cos((j*4+6)*.246)*.45,-j*4);
   o.rotation.y=.16*sin(j)
  }
+ // A single shared buffer renders the four sculptures in their reserved DOM slots.
+ const exhibits=new T.Scene(),ortho=new T.OrthographicCamera(0,1,1,0,.1,2200);
+ ortho.position.z=1000;
+ const models=Array.from({length:4},()=>{const g=new T.Group();exhibits.add(g);return g});
+ const pearl=new T.MeshPhongMaterial({color:0xc8f6f2,specular:0xffffff,shininess:64});
+ const sea=new T.MeshPhongMaterial({color:0x25b8a6,specular:0xbcfff9,shininess:32});
+ const shadow=new T.MeshPhongMaterial({color:0x126273,specular:0x68ddd1,shininess:42});
+ exhibits.add(new T.HemisphereLight(0xe7fffe,0x1f625b,1.65));
+ const key=new T.DirectionalLight(0xffffff,2.25);key.position.set(-3,6,5);exhibits.add(key);
+ const rim=new T.DirectionalLight(0x82fff1,2.4);rim.position.set(4,1,-2);exhibits.add(rim);
+ function relief(parent,points,material,z=0,depth=.09,bevel=.025){
+  const shape=new T.Shape(points.map(([x,y])=>new T.Vector2(x,y)));
+  const geo=new T.ExtrudeGeometry(shape,{depth,bevelSize:bevel,bevelThickness:bevel,bevelSegments:3});
+  const object=mesh(parent,geo,material);object.position.z=z;return object
+ }
+ const [mail,lens,gear,plane]=models;
+ relief(mail,[[-.88,-.62],[.88,-.62],[.88,.37],[0,.93],[-.88,.37]],shadow,-.2);
+ relief(mail,[[-.65,-.41],[.65,-.41],[.65,.69],[-.65,.69]],pearl,-.06);
+ for(let j=0;j<2;j++){
+  const stripe=mesh(mail,new T.BoxGeometry(.79-j*.21,.06,.025),sea);stripe.position.set(-.09-j*.105,.48-j*.177,.07)
+ }
+ relief(mail,[[-.88,-.62],[.88,-.62],[.88,.36],[0,-.2],[-.88,.36]],sea,.09);
+ relief(mail,[[-.88,-.62],[.88,-.62],[0,-.02]],glass,.21);
+ const lensHead=mesh(lens,new T.TorusGeometry(.6,.115,12,56),glass);lensHead.position.set(-.21,.21,0);
+ const pane=mesh(lens,new T.CircleGeometry(.56,40),new T.MeshPhongMaterial({color:0x62dad6,transparent:true,opacity:.35,side:T.DoubleSide}));pane.position.copy(lensHead.position);
+ const grip=mesh(lens,new T.CapsuleGeometry(.135,.65,5,16),pearl);grip.position.set(.53,-.53,0);grip.rotation.z=PI/4;
+ const cog=new T.Shape();
+ for(let n=0;n<40;n++){
+  const a=tau*n/40,r=n%4<2?.89:.69;
+  if(!n)cog.moveTo(r,0);else cog.lineTo(cos(a)*r,sin(a)*r)
+ }
+ cog.closePath();const hole=new T.Path();hole.absarc(0,0,.35,0,tau,true);cog.holes.push(hole);
+ const wheel=mesh(gear,new T.ExtrudeGeometry(cog,{depth:.27,bevelSize:.038,bevelThickness:.045,bevelSegments:3}),sea);
+ wheel.position.z=-.14;
+ mesh(gear,new T.TorusGeometry(.37,.05,10,44),pearl).position.z=.17;
+ relief(plane,[[-1,.12],[.97,.79],[-.34,-.18]],pearl,0,.06);
+ relief(plane,[[-.34,-.18],[.97,.79],[-.29,-.81]],shadow,0,.055);
+ relief(plane,[[-.18,-.32],[.97,.79],[.36,-.73]],glass,.085,.055);
+ relief(plane,[[-.29,-.81],[-.18,-.32],[.11,-.55]],sea,.018,.04);
+ const slots=[...document.querySelectorAll('.case .object')];
+ let frames;
+ function display(t,s){
+  if(!frames)frames=slots.map(el=>el.getBoundingClientRect());
+  ortho.right=width;ortho.top=height;ortho.updateProjectionMatrix();
+  models.forEach((model,i)=>{
+   const b=frames[i],unit=Math.min(b.width,b.height)*.405;
+   model.position.set(b.x+b.width/2,height-b.y-b.height/2+unit*.035*sin(t*1.4+i),0);
+   const active=slots[i].parentElement.matches(':hover,:focus-visible');
+   const tilt=s.reduced?0:(s.x/width-.5)*.29+.13*sin(t*.84+i);
+   model.rotation.set(-.16+.06*sin(t+i),[-.39,.35,-.5,.39][i]+tilt,(i===2?t*.21:.04*cos(t*.9+i)));
+   model.scale.setScalar(unit*(active&&!s.reduced?1.06:1))
+  });
+  renderer.render(exhibits,ortho)
+ }
+ // Rounded axon terminals, with a moving light under the membrane.
+ const synapse=new T.Group();scene.add(synapse);
+ const skin=new T.ShaderMaterial({
+  uniforms:{stamp:{value:0},joined:{value:0}},side:T.DoubleSide,
+  vertexShader:`varying vec3 n,v,p;
+   void main(){vec4 q=modelViewMatrix*vec4(position,1.);p=position;n=normalize(normalMatrix*normal);v=-q.xyz;gl_Position=projectionMatrix*q;}`,
+  fragmentShader:`varying vec3 n,v,p;uniform float stamp,joined;
+   void main(){
+    vec3 N=normalize(n),V=normalize(v),R=reflect(-V,N);
+    float fres=pow(1.-abs(dot(V,N)),2.2);
+    float key=clamp(dot(N,normalize(vec3(-.2,.9,.55))),0.,1.);
+    float glow=exp(-p.y*2.4);
+    float pulse=pow(.5+.5*cos(4.*p.y+stamp*2.),7.);
+    vec3 col=mix(vec3(.008,.065,.108),vec3(.035,.52,.51),key);
+    col+=vec3(.21,.63,.58)*pow(max(0.,R.y),12.);
+    col+=vec3(.36,.98,.89)*fres;
+    col+=vec3(.25,.9,.79)*glow*(.42+joined*.4);
+    col+=vec3(.025,.15,.15)*pulse;
+    col+=vec3(.06,.26,.26)*pow(max(-R.y,0.),6.);
+    gl_FragColor=vec4(col,1.);
+   }`
+ });
+ const profile=[];
+ for(let j=0;j<=72;j++){
+  const u=j/72,x=11*u*u;
+  const r=(1.04-.61*ramp(.62,2.54,x)+.06*sin(1.38*x))*Math.sqrt(1-Math.exp(-4*x));
+  profile.push(new T.Vector2(r,x))
+ }
+ const membrane=new T.LatheGeometry(profile,40);
+ const terminals=[-1,1].map(direction=>{
+  const o=mesh(synapse,membrane,skin);
+  o.rotation.z=-direction*PI/2;
+  return o
+ });
+ const impulse=mesh(synapse,globe,core);impulse.scale.setScalar(.105);
+ const bloom=new T.Sprite(halo);synapse.add(bloom);
+ function link(s,t){
+  const joined=ramp(4.72,5.34,s.u),span=7.1*Math.min(1,camera.aspect);
+  const gap=span*mix(.167,.006,joined);
+  skin.uniforms.stamp.value=t;skin.uniforms.joined.value=joined;
+  terminals.forEach((o,i)=>{
+   const dir=i?1:-1;
+   o.position.set(gap*dir,-.16,0);
+   o.scale.set(span*.133,Math.max(1,camera.aspect*.5),span*.133);
+   o.rotation.y=dir*(.18+.08*sin(t*.6));
+   o.rotation.z=-dir*PI/2+.095+.04*sin(t*.7+i)
+  });
+  impulse.position.set(gap*(2*ramp(4.37,4.98,s.u)-1),-.16,.07+joined*.52);
+  impulse.scale.setScalar(span*(.016+joined*.009));bloom.position.copy(impulse.position);
+  bloom.position.z+=.11;bloom.scale.setScalar(span*(.22+.025*sin(t*3)+joined*.45))
+ }
  let width,height,compact;
  function resize(low=false){
-  width=innerWidth;height=innerHeight;compact=width/height<.8;
+  frames=null;width=document.documentElement.clientWidth;height=innerHeight;compact=width/height<.8;
   const d=Math.min(devicePixelRatio,1.65,Math.sqrt((low?500000:1350000)/(width*height)));
   renderer.setSize(Math.round(width*d),Math.round(height*d),false);
   camera.aspect=width/height;camera.updateProjectionMatrix();
@@ -152,13 +257,21 @@ export function volume(el,fallback){
  function render(s,t){
   const u=s.u,exit=ramp(11.7,13,u),zoom=ramp(1.2,2.26,u);
   const a=width/height;
-  brain.visible=u<2.24||u>10.74;
-  forest.visible=u>2.36&&u<4.97||u>9.14&&u<10.91;
-  tunnel.visible=u>5.46&&u<9.42;
-  if(!brain.visible&&!forest.visible&&!tunnel.visible){el.style.opacity=0;return}
+  el.classList.toggle("sculptures",s.step===6);
+  if(s.step===6){
+   el.style.opacity=s.fade;
+   display(t,s);return
+  }
+  frames=null;
+  brain.visible=u<2.24||u>10.86;
+  forest.visible=u>2.36&&u<4.24;
+  synapse.visible=s.step===4;
+  tunnel.visible=s.step===5;
+  if(!brain.visible&&!forest.visible&&!tunnel.visible&&!synapse.visible){el.style.opacity=0;return}
   camera.position.set(0,0,9);camera.rotation.set(0,0,0);
   let opacity=1;
-  if(brain.visible){
+  if(synapse.visible){link(s,t);opacity=s.fade}
+  else if(brain.visible){
    const final=u>10,depth=final?1-ramp(10.74,11.64,u):zoom;
    const cx=compact?.5:final?mix(.5,.26,exit):mix(.704,.5,zoom);
    const cy=compact?(final?mix(.425,.32,exit):mix(.63,.5,zoom)):(final?mix(.425,.5,exit):.49);
@@ -179,7 +292,7 @@ export function volume(el,fallback){
    });
    opacity=final?ramp(10.75,11.18,u):1-ramp(1.67,2.18,u)
   }else if(forest.visible){
-   const travel=u<5?ramp(2.38,4.94,u):ramp(9.14,10.9,u);
+   const travel=ramp(2.38,4.94,u);
    camera.position.set(sin(travel*9)*.25+(s.x/width-.5)*.39,cos(travel*8)*.26+(s.y/height-.5)*.23,7-travel*19);
    camera.rotation.z=.115*sin(travel*tau);
    cells.forEach((o,i)=>{
@@ -190,12 +303,12 @@ export function volume(el,fallback){
      o.rotation.z=i*2.37+.065*sin(t*.6+i)
     }
    });
-   opacity=u<5?ramp(2.36,2.93,u)*(1-ramp(4.05,4.85,u)):.52*ramp(9.14,9.62,u)*(1-ramp(10.1,10.86,u))
+   opacity=ramp(2.36,2.93,u)*(1-ramp(3.9,4.24,u))
   }else{
    const z=6-31*ramp(5.46,9.42,u);
    camera.position.set(sin((6-z)*.2),cos((6-z)*.246)*.45,z);
    camera.rotation.z=.38*z;
-   opacity=ramp(5.46,6.1,u)*(1-ramp(8.97,9.42,u))
+   opacity=ramp(5.66,6.1,u)*(1-ramp(8.97,9.32,u))
   }
   el.style.opacity=opacity;renderer.render(scene,camera)
  }
