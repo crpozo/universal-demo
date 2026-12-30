@@ -7,7 +7,7 @@
 @font-face{font-family:Outfit;src:url(./fuentes/outfit-latin-500-normal.woff2)}
 @font-face{font-family:Plex;src:url(./fuentes/ibm-plex-mono-latin-500-normal.woff2)}
 *{box-sizing:border-box}
-body{margin:0;height:600vh;color:#0e0d12;background:#fff;font:500 18px Outfit,Arial,sans-serif}
+body{margin:0;height:700vh;color:#0e0d12;background:#fff;font:500 18px Outfit,Arial,sans-serif}
 html{scroll-snap-type:y mandatory}
 .stops i{display:block;height:100vh;scroll-snap-align:start;scroll-snap-stop:always;pointer-events:none}
 main,canvas,#intro{position:fixed;inset:0}
@@ -128,12 +128,69 @@ mark{color:inherit;background:#96d8ce;padding:0 .1em}
  .envelope{font-size:2.6vh}.letter small,.editor small{font-size:9px}.editor{font-size:4vh;padding:.5em}
  .grid{padding:.55em}.panel p{margin-bottom:2vh}.panel h2{margin-top:1vh}
 }
+/* A single transparent WebGL surface follows the reserved space in each chapter. */
+#stage{position:fixed;inset:auto;left:0;top:0;z-index:1;pointer-events:none}
+.dock{width:min(46vw,69vh);aspect-ratio:1;flex:none;position:relative}
+.network .dock,.opening .dock{background:radial-gradient(closest-side,#d9f5ee,transparent)}
+.network .dock:before{content:"";position:absolute;inset:15%;border-radius:50%;border:1px solid #69c7b9;background:url(./logo.webp) left center/300% auto no-repeat}
+.network button{margin-right:1em}
+.depth .network .dock:before,.depth .ledger .paper,.depth .envelope>*{opacity:0!important}
+.depth .ledger,.depth .envelope{position:relative;width:min(46vw,69vh);aspect-ratio:1;filter:none;transform:none;margin:0}
+.depth .ledger:before,.depth .ledger:after{display:none}
+.depth .ledger .paper{position:absolute;inset:0}
+.depth #flag{top:auto;bottom:2%;right:10%;z-index:3}
+.depth .envelope{margin-right:2vw}
+.depth .audit .panel{text-align:left;align-items:flex-start;padding-left:6vw}
+.depth .panel h2{font-size:min(3.6vw,6vh)}
+.depth .amount{font-size:min(9vw,14vh)}
+.depth .panel p{font-size:min(1.45vw,2.35vh)}
+.audit .dock{display:none}
+.depth .audit .dock{display:block;position:absolute;right:1%;top:50%;width:min(40vw,65vh);margin-top:max(-20vw,-32.5vh)}
+.depth #contours{opacity:.22}
+.draft .dock{display:none}
+.depth .draft .dock{display:block;width:min(18vw,25vh);margin-bottom:1vh}
+.depth .draft h2{font-size:min(4.25vw,7vh);margin:1.7vh 0}
+.depth #portal{width:min(35vw,55vh);outline:none;box-shadow:none}
+.depth #portal span{right:8%;bottom:10%}
+.depth #portal:focus-visible{outline:3px solid #12344d}
+.depth .editor{background:linear-gradient(112deg,#eef8f6,transparent 85%);border-radius:0 18px 18px 0;padding-right:1em}
+@media(max-width:740px) and (orientation:portrait){
+ .dock,.depth .ledger,.depth .envelope{width:min(88vw,43vh)}
+ section.opening:first-of-type,section.network,.depth .inbox,.depth .sales{justify-content:center;gap:1vh;padding:0}
+ .depth .inbox{flex-direction:column}
+ .depth .audit .panel{text-align:center;align-items:center;padding:0 2vw;justify-content:center}
+ .depth .panel h2{font-size:min(7.6vw,4vh);margin:1vh 0}
+ .depth .panel p{font-size:12px;margin:0 0 1vh}
+ .depth .amount{font-size:min(15vw,10vh);margin:1vh 0}
+ .depth .audit .dock{position:static;margin:0;width:min(76vw,34vh)}
+ .depth .draft .dock{position:absolute;right:0;top:0;width:min(23vw,12vh)}
+ .depth .draft h2{font-size:min(9vw,5vh)}
+ .depth .draft .label{font-size:9px}
+ .depth .editor{font-size:min(5vw,2.8vh);padding:1em}
+ .depth #portal{width:min(65vw,30vh)}
+ .network button{font-size:9px;margin-right:8px}
+}
+@media(max-height:530px) and (orientation:landscape){
+ .depth .draft .dock{position:absolute;right:49%;top:0;width:17vh}
+ .depth .switch button{font-size:9px;padding:8px}
+ .depth .panel p{font-size:10px}
+ .depth .editor{font-size:3.7vh;padding:.7em}
+ .depth .ledger #flag{font-size:10px;padding:6px}
+}
+#legend{display:none}
+.depth #legend{display:flex;gap:9px;align-items:center;color:#eafbf8;font-size:clamp(9px,1vw,13px);margin-bottom:2vh}
+#legend:before{content:"";width:10px;height:10px;background:#ffad63;border-radius:2px}
+.depth .envelope{background:radial-gradient(closest-side,#c5ece6,transparent)}
+.depth .ledger{background:radial-gradient(closest-side,#d9f1ee,transparent)}
+.depth #portal span{right:12%;bottom:12%}
+@media (max-width:740px) and (orientation:portrait){.depth #legend{margin-bottom:1vh}}
 </style>
-<div class="stops" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></div>
+<div class="stops" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
 <main>
 <canvas aria-hidden="true"></canvas>
+<canvas id="stage" aria-hidden="true"></canvas>
 <header><img src="./logo.webp" alt="MindfulTech"><nav aria-label="Experiencias"><a href="../">Demo<span> de la oficina</span></a><a href="../museo/">Museo 3D</a><button id="indexBtn">Índice ＋</button></nav></header>
-<section><article><small class="label">Showroom · MindfulTech</small><h1>La empresa<br>que aprende.</h1><p>Sigue una venta desde la hoja de cálculo hasta el correo del cliente.</p></article></section>
+<section class="opening"><article><small class="label">Showroom · MindfulTech</small><h1>La empresa<br>que aprende.</h1><p>Sigue una venta desde la hoja de cálculo hasta el correo del cliente.</p></article><div class="dock" aria-hidden="true"></div></section>
 <section class="sales"><article><small class="label">01 / Ventas</small><h2>¿Qué cifra<br>es la buena?</h2><p>Grupo Norte figura dos veces. El agente compara el cliente, el número de factura y el importe.</p><button class="replay" id="scanAgain">↻ Repetir análisis</button></article>
 <div class="ledger">
 <div class="paper"><div class="row"><small>Ventas / Diciembre</small><small>USD</small></div>
@@ -149,16 +206,17 @@ mark{color:inherit;background:#96d8ce;padding:0 .1em}
 <h2>Una factura, una venta.</h2>
 <div class="amount"><small>USD</small><span id="sum">2.097,50</span></div>
 <p id="explain">2 facturas únicas · Copia de la 4468 excluida</p>
-<div class="switch"><button id="gross" aria-pressed="false">Con duplicado</button><button id="net" aria-pressed="true">Sin duplicado</button></div>
+<div class="dock" aria-hidden="true"></div><small id="legend">Naranja · Copia de la factura 4468</small><div class="switch"><button id="gross" aria-pressed="false">Con duplicado</button><button id="net" aria-pressed="true">Sin duplicado</button></div>
 </div></section>
 <section class="inbox"><article><small class="label">02 / Atención al cliente</small><h2>Entra un<br>mensaje.</h2><p>El agente busca la factura en el reporte que acabas de revisar.</p></article>
 <div class="envelope"><div class="back"></div><div class="flap"></div>
 <div class="letter"><div class="row">Grupo Norte<small>09:42</small></div><p>Hola, ¿me confirman el total de la factura <mark>4468</mark>?</p></div>
 <div class="pocket"></div><div class="seal" aria-hidden="true">✉</div>
 </div></section>
-<section class="draft"><article><small class="label">02 / Respuesta asistida</small><h2>Tú tienes la<br>última palabra.</h2><p>El agente prepara la respuesta. Revisa de dónde sale el importe antes de aprobarla.</p></article>
+<section class="draft"><article><div class="dock" aria-hidden="true"></div><small class="label">02 / Respuesta asistida</small><h2>Tú tienes la<br>última palabra.</h2><p>El agente prepara la respuesta. Revisa de dónde sale el importe antes de aprobarla.</p></article>
 <div class="editor"><small>Para　 /　 Grupo Norte</small><p id="reply">Hola, el importe de la factura 4468 es de <mark>USD 1.247,50</mark>. Quedamos atentos a cualquier consulta.</p><div class="row"><small>Sin enviar</small><button class="cta" id="check" aria-expanded="false" aria-controls="source">Ver fuente ↗</button></div>
 <div id="source" hidden><small>Ventas / Fila 2</small><div class="row">Grupo Norte<span>4468</span><span>1.247,50</span></div></div></div></section>
+<section class="network"><article><small class="label">03 / Ecosistema</small><h2>Una red de<br>capacidades.</h2><p>Ventas detecta la copia. Atención al cliente usa el importe correcto. Ambas tareas se conectan a través de la factura 4468.</p><button class="replay" id="toSales">Ventas ↗</button><button class="replay" id="toMail">Atención al cliente ↗</button></article><div class="dock" aria-hidden="true"></div></section>
 <section class="island"><article><small class="label">Fin del recorrido</small><h2>Entra en<br>la isla de la IA.</h2><p>Recorre las seis estaciones de la empresa en 3D y descubre cómo trabaja el agente en cada una.</p><a class="cta" href="../museo/">Visitar el museo ↗</a></article>
 <a id="portal" href="../museo/" aria-label="Entrar al museo 3D"><video muted playsinline preload="none" data-poster="@ISLA_POSTER@" data-src="@ISLA_VIDEO@"></video><span>↗</span></a></section>
 <footer><small id="step"></small><div class="line"><i id="bar"></i></div><button id="next">Baja para explorar ↓</button></footer>
@@ -174,25 +232,60 @@ mark{color:inherit;background:#96d8ce;padding:0 .1em}
 </svg>
 <svg id="word" viewBox="237 72 403 68" role="img" aria-label="MindfulTech"><image href="./logo.webp" width="640" height="213"/></svg>
 <small>Preparando el recorrido</small><span id="count" aria-hidden="true">000%</span></div><button id="skip">Saltar intro ↓</button></div>
+<script type="importmap">{"imports":{"three":"@THREE@"}}</script>
 <script>
-const $=id=>document.getElementById(id), scenes=[...document.querySelectorAll('section')],names=['Apertura','Ventas','Revisión','Mensaje','Borrador','La isla'];
+const $=id=>document.getElementById(id), scenes=[...document.querySelectorAll('section')],names=['Apertura','Ventas','Revisión','Mensaje','Borrador','Ecosistema','La isla'];
 const canvas=document.querySelector('canvas'),ctx=canvas.getContext('2d'),reduced=matchMedia('(prefers-reduced-motion: reduce)');
 let w,h,mobile,last=-1,dirty=true,loading=true;
 const clamp=x=>Math.max(0,Math.min(1,x)),smooth=x=>clamp(x)**2*(3-2*clamp(x));
 function resize(){
  w=innerWidth;h=innerHeight;mobile=w<=740&&h>w;
- const d=Math.min(devicePixelRatio,2);canvas.width=w*d;canvas.height=h*d;canvas.style.width=w+'px';canvas.style.height=h+'px';ctx.setTransform(d,0,0,d,0,0);dirty=true
+ const d=Math.min(devicePixelRatio,1.25,1920/w);canvas.width=w*d;canvas.height=h*d;canvas.style.width=w+'px';canvas.style.height=h+'px';ctx.setTransform(d,0,0,d,0,0);dirty=true
 }
-resize();onresize=resize;onscroll=()=>dirty=true;
+const stage=$('stage'),docks=[...document.querySelectorAll('.dock,.ledger,.envelope,#portal')];
+let activeUntil=0;
+let engine=null,cursorX=0,cursorY=0,scanTime=0,slow=0,lastFrame=0,low=false,bounds=null;
+const lite=new URLSearchParams(location.search).has('ligero');
+function fallback(){
+ document.body.classList.remove('depth');stage.hidden=true;
+ if(engine)engine.dispose();
+ engine=null;dirty=true
+}
+if(!lite&&window.WebGL2RenderingContext){
+ import('./@WORLD@').then(({createStage})=>{
+  engine=createStage(stage,fallback);
+  document.body.classList.add('depth');dirty=true;bounds=null
+ }).catch(fallback)
+}
+addEventListener('pointermove',e=>{
+ if(e.pointerType==='mouse'){activeUntil=performance.now()+900;cursorX=2*e.clientX/w-1;cursorY=2*e.clientY/h-1}
+},{passive:true});
+function depthFrame(i,p,now,quiet){
+ const host=docks[i];
+ if(!bounds||bounds.i!==i){
+  let x=0,y=0;
+  for(let el=host;el;el=el.offsetParent){x+=el.offsetLeft;y+=el.offsetTop}
+  const side=host.offsetWidth*(i===6?1.39:1);
+  bounds={i,side,x:x+(host.offsetWidth-side)/2,y:y+(host.offsetHeight-side)/2};
+  engine.resize(side);
+  stage.style.width=stage.style.height=side+'px';
+  stage.style.left=bounds.x+'px';stage.style.top=bounds.y+'px'
+ }
+ const phase=quiet?0:p-i;
+ stage.style.opacity=String(1-smooth((Math.abs(phase)-.35)/.15));
+ engine.render(i,phase,now/1000,clamp((value-209750)/124750),quiet?0:cursorX,quiet?0:cursorY,quiet,(now-scanTime)/1000)
+}
+$('toSales').onclick=()=>go(1,true);$('toMail').onclick=()=>go(3,true);
+resize();onresize=()=>{bounds=null;resize()};onscroll=()=>dirty=true;
 history.scrollRestoration='manual';scrollTo(0,0);
 // Una ráfaga de rueda o un deslizamiento avanza un capítulo, sin acumular pasos.
-const pageHeight=()=>(document.documentElement.scrollHeight-innerHeight)/5;
-const current=()=>Math.round(clamp(scrollY/(pageHeight()*5))*5);
+const pageHeight=()=>(document.documentElement.scrollHeight-innerHeight)/6;
+const current=()=>Math.round(clamp(scrollY/(pageHeight()*6))*6);
 const travelMs=1150,settleMs=300;
 let trip=null,restUntil=0;
 function go(i,direct=false){
  if(loading||(!direct&&trip))return;
- const from=scrollY/pageHeight(),to=Math.max(0,Math.min(5,i));
+ const from=scrollY/pageHeight(),to=Math.max(0,Math.min(6,i));
  if(direct||reduced.matches||Math.abs(to-from)<.01){
   trip=null;scrollTo({top:to*pageHeight(),behavior:'instant'});
   document.documentElement.style.scrollSnapType='';
@@ -253,7 +346,7 @@ addEventListener('keydown',e=>{
 });
 $('indexBtn').onclick=()=>$('menu').showModal();$('closeBtn').onclick=()=>$('menu').close();
 names.forEach((name,i)=>{let b=document.createElement('button');b.textContent='0'+(i+1)+'　'+name;b.onclick=()=>{$('menu').close();go(i,true)};$('menu').append(b)});
-$('next').onclick=()=>{if(!trip)go((last+1)%6,last===5)};
+$('next').onclick=()=>{if(!trip)go((last+1)%7,last===6)};
 const easeOut='cubic-bezier(.23,1,.32,1)',sweep='cubic-bezier(.77,0,.175,1)';
 const motion=(el,frames,duration=250,delay=0,easing=easeOut)=>{
  if(!reduced.matches)return el.animate(frames,{duration,delay,easing,fill:'backwards'})
@@ -263,6 +356,7 @@ const ledger=one('.ledger'),vid=one('#portal video');
 const reply=$('reply'),message=reply.innerHTML,words=reply.textContent;
 let scan,typing,counting,value=209750;
 function analyze(){
+ scanTime=performance.now();activeUntil=scanTime+1200;
  clearTimeout(scan);
  ledger.getAnimations({subtree:true}).forEach(a=>a.cancel());
  ledger.classList.remove('found');
@@ -284,7 +378,7 @@ function compare(duplicate){
  const end=duplicate?334500:209750,from=value,t=performance.now();
  function tick(now){
   const f=reduced.matches?1:clamp((now-t)/600);
-  value=Math.round(from+(end-from)*smooth(f));
+  dirty=true;value=Math.round(from+(end-from)*smooth(f));
   $('sum').textContent=fmt.format(value/100);
   if(f<1)counting=requestAnimationFrame(tick)
  }
@@ -321,6 +415,7 @@ $('check').onclick=()=>{
  if(!source.hidden)motion(source,[{opacity:0,transform:'translateY(-18px)'},{opacity:1,transform:'none'}])
 };
 function chapter(i){
+ activeUntil=performance.now()+2200;
  clearTimeout(scan);cancelAnimationFrame(typing);cancelAnimationFrame(counting);
  if(last>=0)scenes[last].getAnimations({subtree:true}).forEach(a=>a.cancel());
  vid.pause();
@@ -338,7 +433,7 @@ function chapter(i){
  }else if(i===4){
   $('source').hidden=true;$('check').textContent='Ver fuente ↗';$('check').setAttribute('aria-expanded',false);
   compose()
- }else if(i===5){
+ }else if(i===6){
   if(!vid.poster)vid.poster=vid.dataset.poster;
   if(!reduced.matches&&vid.dataset.src){
    if(!vid.src)vid.src=vid.dataset.src;
@@ -346,7 +441,7 @@ function chapter(i){
   }
   motion($('portal'),[{clipPath:'circle(3% at 50% 50%)'},{clipPath:'circle(68% at 50% 50%)'}],750,0,sweep)
  }
- last=i;$('step').textContent='0'+(i+1)+' / 06　'+names[i];$('next').textContent=i===5?'Volver al inicio ↑':i?'Siguiente ↓':'Baja para explorar ↓'
+ last=i;$('step').textContent='0'+(i+1)+' / 07　'+names[i];$('next').textContent=i===6?'Volver al inicio ↑':i?'Siguiente ↓':'Baja para explorar ↓'
 }
 // Project a bundle of strands along a torus knot. Unwind into waves between cases.
 function sculpture(p,t){
@@ -394,17 +489,34 @@ function thread(p){
  ctx.restore()
 }
 let lastPaint=-100;
+document.addEventListener('visibilitychange',()=>{
+ if(document.hidden)vid.pause();
+ else {dirty=true;if(last===6&&!reduced.matches&&vid.src)vid.play().catch(()=>{})}
+});
 reduced.addEventListener('change',()=>{dirty=true;chapter(Math.max(0,last))});
 function draw(now){
  requestAnimationFrame(draw);
  if(trip)advance(now);
- if(!dirty&&(last!==0||reduced.matches||now-lastPaint<32))return;
- const p=clamp(scrollY/(document.documentElement.scrollHeight-h))*5,i=Math.round(p),quiet=reduced.matches;
+ if(document.hidden||$('menu').open)return;
+ const idle=!dirty;
+ if(idle&&engine&&now>activeUntil&&[1,2,3,6].includes(last))return;
+ if(idle&&(reduced.matches||(!engine&&last!==0)||now-lastPaint<(low?49:32)))return;
+ if(engine&&!low&&!reduced.matches){
+  const dt=now-lastFrame;
+  if(dt>65&&dt<500)slow++;else slow=Math.max(0,slow-1);
+  if(slow>9){engine.lower();low=true}
+  lastFrame=now
+ }
+ const p=clamp(scrollY/(document.documentElement.scrollHeight-h))*6,i=Math.round(p),quiet=reduced.matches;
  if(i!==last)chapter(i);
- if(p<1)sculpture(quiet?i:p,quiet?0:now/1000);
+ if(engine){
+  if(!idle)ctx.clearRect(0,0,w,h);
+  try{depthFrame(i,p,now,quiet)}catch(error){console.warn(error);fallback()}
+  if(idle){lastPaint=now;return}
+ }else if(p<1)sculpture(quiet?i:p,quiet?0:now/1000);
  else ctx.clearRect(0,0,w,h);
  if(!quiet)thread(p);
- if(p>4.15&&!vid.poster)vid.poster=vid.dataset.poster;
+ if(p>5.15&&!vid.poster)vid.poster=vid.dataset.poster;
  scenes.forEach((el,n)=>{
   const d=n-p,dist=Math.abs(d),k=quiet?0:smooth((dist-.18)/.37);
   el.inert=i!==n;el.style.pointerEvents=i===n?'auto':'none';
@@ -418,11 +530,12 @@ function draw(now){
    'scale('+(1-sign*k*.35)+')',
    'translateY('+sign*k*42+'%)',
    'translateX('+sign*k*36+'%)',
+   'translateY('+sign*k*30+'%)',
    'scale('+(1-k*.25)+')'
   ];
   el.style.transform=poses[n];
  });
- $('bar').style.transform='scaleX('+((p+1)/6)+')';dirty=false;lastPaint=now
+ $('bar').style.transform='scaleX('+((p+1)/7)+')';dirty=false;lastPaint=now
 }
 document.querySelector('main').inert=true;
 function start(){

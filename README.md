@@ -21,6 +21,8 @@ Abre http://localhost:8000. Edita los archivos de `src/` y vuelve a ejecutar `co
 
 El botón «Showroom» abre `/showroom/`. El recorrido vertical de `src/showroom/index.html` usa datos de ejemplo hasta que se elijan los proyectos. La última escena enlaza al museo.
 
+El showroom usa un lienzo WebGL 2 para las siete escenas y comparte Three.js con el museo. Los objetos se generan en `src/showroom/world.js`. La opción [vista ligera](https://crpozo.github.io/universal-demo/showroom/?ligero) evita cargar el motor 3D. El recorrido también cambia a esta vista si no puede crear el contexto gráfico o si lo pierde. El video del museo se solicita al llegar al portal.
+
 ## El museo 3D
 
 Vive en `docs/museo/`. Es un mundo 3D que se recorre: una isla entre nubes con un pabellón curvo y seis estaciones. La guía va sobre una patineta flotante y la acompaña el agente de MindfulTech, que gana una capacidad en cada estación.

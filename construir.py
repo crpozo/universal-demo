@@ -82,6 +82,13 @@ r('<script type="application/json" id="cinta-datos">{}</script>','<script type="
 open(D+'index.html','w',encoding='utf8').write(s)
 # El portal del showroom reutiliza la toma final publicada por el museo.
 s=open(R+'src/showroom/index.html',encoding='utf8').read()
+world=lee(R+'src/showroom/world.js')
+archivo='world-'+huella(world)+'.js'
+for anterior in glob.glob(showroom+'world-????????.js'):
+    os.remove(anterior)
+open(showroom+archivo,'wb').write(world)
+r('@WORLD@',archivo)
+r('@THREE@','../museo/'+cod+'/app/lib/three.module.min.js')
 for token,clave in [('@ISLA_VIDEO@','v'),('@ISLA_POSTER@','p')]:
     ruta=cinta.get('final',{}).get(clave,'')
     r(token,ruta.replace('./media/','../museo/media/'))
