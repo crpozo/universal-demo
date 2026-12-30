@@ -40,7 +40,7 @@ export function lista(motivo) {
     }
   }, { rootMargin: '150px' });
   const c = document.getElementById('lista'), medios = leeMedios(), cab = crea('header'), marca = crea('p', '', { class: 'marca', role: 'img', 'aria-label': 'MindfulTech' });
-  cab.append(marca, crea('h1', 'La empresa que aprende'), crea('p', par.has('plano') ? 'Recorrido sin 3D por las seis etapas.' : motivo), crea('a', 'Volver a la oficina', { href: '../', class: 'claro' }));
+  cab.append(marca, crea('h1', 'La empresa que aprende'), crea('p', par.has('plano') ? 'Recorrido sin 3D por las seis etapas.' : motivo), crea('a', 'Oficina', { href: '../', class: 'claro' }), crea('a', 'Showroom', { href: '../showroom/', class: 'claro' }));
   c.replaceChildren(cab);
   OBRAS.forEach((o, k) => {
     const s = crea('section', '', { id: `obra-${k + 1}` }), m = medios[k], dl = crea('dl');

@@ -393,7 +393,7 @@ function directo(k) { // enlaces ?obra=3: sin portada
 }
 
 // ---------- arranque ----------
-const barra = x => { const v = Math.round(x * 100); $('carga').value = v; $('carga-txt').textContent = `Abriendo el showroom · ${v} %`; };
+const barra = x => { const v = Math.round(x * 100); $('carga').value = v; $('carga-txt').textContent = `Abriendo el museo · ${v} %`; };
 // Qué versión se abre: el 3D completo si hay tarjeta gráfica que aguante; si no la hay, se cae o va muy lenta, el cartoon, que no la necesita.
 // El recorrido grabado queda para quien lo pida (?cinta) o por si el cartoon fallara.
 const memoria = (c, n) => { try { if (n === undefined) return +sessionStorage.getItem(c) || 0; sessionStorage.setItem(c, n); } catch { return 0; } }, caidas = n => memoria('showroom-caidas', n);
@@ -413,7 +413,7 @@ function iniciaCinta(probar3D) {
   cinta = guia = mundo = new Cinta(lienzo, datos, calma); lienzo = $('lienzo'); agente3d = { nivel() { }, coloca() { } }; medios = new Medios(cuelga); obra = numero(par.get('obra')); museo.classList.add('encinta');
   cinta.globo = () => { if (!dicho.classList.contains('on')) return; const f = aqui === FINAL, [x, y] = cinta.punto(...(f ? [.62, .30] : [.585, .70])), w = dicho.offsetWidth, W = innerWidth; dicho.classList.toggle('abajo', !f); dicho.style.transform = `translate(${Math.max(12, Math.min(W - w - 12, x)).toFixed(1)}px,${Math.min(y, innerHeight - $('estacion').offsetHeight - dicho.offsetHeight - 40).toFixed(1)}px)`; };
   controles(); botonPausa(); lienzo.addEventListener('click', e => { if (e.target.closest('.c-pantalla') && aqui >= 0 && aqui < FINAL) abre(aqui); }); if (probar3D) { const a = document.createElement('a'); a.className = 'claro'; a.href = '?calidad=ligera'; a.textContent = 'Probar en 3D'; $('m-final').after(a); }
-  listo = true; const en = $('entrar'); en.removeAttribute('aria-disabled'); en.innerHTML = 'Entrar al showroom <span aria-hidden="true">→</span>';
+  listo = true; const en = $('entrar'); en.removeAttribute('aria-disabled'); en.innerHTML = 'Entrar al museo <span aria-hidden="true">→</span>';
   if (par.has('obra') || par.has('ver')) { estado = 'mundo'; museo.classList.add('recorrido'); const ver = par.has('ver'); cinta.coloca(obra); llega(obra); rotula(); if (ver) abre(obra, false); } else { estado = 'portada'; museo.classList.add('portada'); cinta.portada(pausado); }
   barra(1); $('velo').classList.add('fuera'); document.addEventListener('visibilitychange', () => { if (!document.hidden) cinta.pausa(pausado); });
   window.__museo = { estado: () => ({ cinta: true, estado, aqui: aqui + 1, obra: obra + 1, rumbo, vistas: [...vistas].map(k => k + 1), vista: vista.open, menu: menu.open, cierre: cierre.open, vivo, enFicha, pausado, videos: medios.obras.map(o => o.el ? (o.el.paused ? 'pausa' : 'marcha') : o.roto ? 'sin' : '-') }) };
@@ -443,7 +443,7 @@ async function inicia() {
     if (conPortada) { portada = cartoon ? new PortadaDibujo(mundo) : new tP.Portada(mundo, g, clone); const s = mundo.d.inicio; guia.coloca(s[0], s[1], Math.PI); guia.vuela(1e7); estado = 'portada'; museo.classList.add('portada'); }
     controles(); botonPausa(); cartoon ? mide() : ponNivel(nivel); if (!conPortada) directo(obra); else rotula();
     renderer?.compile(mundo.escena, mundo.camara); avanza(1 / 60); if (portada) { portada.avanzar(1 / 60, pausado); portada.dibujar(); } else { for (let i = 0; i < 90; i++) guia.camara(1 / 30, aqui, 0, calma); mundo.dibujar(); }
-    listo = true; const en = $('entrar'); en.removeAttribute('aria-disabled'); en.innerHTML = 'Entrar al showroom <span aria-hidden="true">→</span>'; pideVideos();
+    listo = true; const en = $('entrar'); en.removeAttribute('aria-disabled'); en.innerHTML = 'Entrar al museo <span aria-hidden="true">→</span>'; pideVideos();
   } catch (e) { return sigueSin(e); }
   barra(1);
   new ResizeObserver(mide).observe(lienzo);

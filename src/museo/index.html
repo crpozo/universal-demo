@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Showroom de inteligencia artificial · MindfulTech</title>
-<meta name="description" content="Recorre en 3D seis estaciones y mira cómo la inteligencia artificial cambia el trabajo de una empresa. Un showroom de MindfulTech con datos de ejemplo.">
+<title>Museo de inteligencia artificial · MindfulTech</title>
+<meta name="description" content="Recorre en 3D seis estaciones y mira cómo la inteligencia artificial cambia el trabajo de una empresa. Un museo de MindfulTech con datos de ejemplo.">
 <meta name="theme-color" content="#dfe8f5">
 <link rel="stylesheet" href="./app/estilo.css">
 <link rel="stylesheet" href="./app/recorrido.css">
@@ -12,11 +12,11 @@
 </head>
 <body>
 <div id="museo">
-  <canvas id="lienzo" tabindex="-1" role="img" aria-label="Showroom en 3D"></canvas>
+  <canvas id="lienzo" tabindex="-1" role="img" aria-label="Museo en 3D"></canvas>
   <div class="marcas" id="marcas"><p class="dice" id="dice" aria-hidden="true"></p></div>
   <header class="sup">
     <h1 class="marca"><span class="sr">MindfulTech</span></h1>
-    <a class="volver" href="../">Volver a la oficina</a>
+    <nav class="volver" aria-label="Experiencias"><a class="claro" href="../">Oficina</a><a class="claro" href="../showroom/">Showroom</a></nav>
     <nav class="mandos" aria-label="Opciones del recorrido">
       <button class="mando" id="b-menu" aria-haspopup="dialog" aria-label="Estaciones" title="Estaciones (M)"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2 4h12M2 8h12M2 12h12"/></svg><span>Estaciones</span></button>
       <button class="mando" id="b-mapa" aria-pressed="true" aria-label="Mapa" title="Mapa"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 14.5S3 9.8 3 6.2a5 5 0 0 1 10 0c0 3.6-5 8.3-5 8.3zM8 7.8a1.7 1.7 0 1 0 0-3.4 1.7 1.7 0 0 0 0 3.4z"/></svg><span>Mapa</span></button>
@@ -29,7 +29,7 @@
   <main class="bienvenida" id="bienvenida">
     <h2>La empresa que aprende</h2>
     <p>Recorre seis estaciones y mira cómo la inteligencia artificial cambia el trabajo de una empresa.</p>
-    <button class="boton" id="entrar" aria-disabled="true">Preparando el showroom</button>
+    <button class="boton" id="entrar" aria-disabled="true">Preparando el museo</button>
     <a class="enlace" href="?plano">Ver sin 3D</a>
   </main>
 
@@ -72,7 +72,7 @@
 <dialog id="menu" aria-labelledby="m-titulo">
   <div class="m-cab"><h2 id="m-titulo">¿A qué estación vamos?</h2><button class="claro" id="m-cerrar">Cerrar</button></div>
   <ol class="m-lista" id="m-lista"></ol>
-  <div class="m-pie"><button class="claro" id="m-final">¿Y tu empresa?</button><a class="claro" href="../">Volver a la oficina</a><a class="claro" href="?plano">Ver sin 3D</a></div>
+  <div class="m-pie"><button class="claro" id="m-final">¿Y tu empresa?</button><a class="claro" href="../">Oficina</a><a class="claro" href="../showroom/">Showroom</a><a class="claro" href="?plano">Ver sin 3D</a></div>
 </dialog>
 
 <dialog id="vista" aria-labelledby="v-titulo">
@@ -112,6 +112,7 @@
   <p>No hace falta hacerlo todo de una vez. Se empieza por el trabajo que más se repite: conectar esos sistemas y dejar que la IA lo haga.</p>
   <div class="c-botones">
     <a class="boton" href="../">Ver la historia completa en la oficina <span aria-hidden="true">↗</span></a>
+    <a class="claro" href="../showroom/">Showroom</a>
     <button class="claro" id="c-otra">Volver a la primera estación</button>
     <button class="enlace" id="c-cerrar">Cerrar</button>
   </div>
@@ -119,12 +120,12 @@
 
 <div id="velo" role="status">
   <p class="marca" aria-hidden="true"></p>
-  <progress id="carga" max="100" value="0" aria-label="Cargando el showroom"></progress>
-  <p id="carga-txt">Abriendo el showroom · 0 %</p>
+  <progress id="carga" max="100" value="0" aria-label="Cargando el museo"></progress>
+  <p id="carga-txt">Abriendo el museo · 0 %</p>
 </div>
 
 <div id="lista" hidden></div>
-<noscript><p class="sin-js">El showroom necesita JavaScript. <a href="../">Volver a la oficina</a></p></noscript>
+<noscript><p class="sin-js">El museo necesita JavaScript. <a href="../">Volver a la oficina</a></p></noscript>
 <script type="application/json" id="medios">[]</script>
 <script type="application/json" id="cinta-datos">{}</script>
 <script type="module" src="./app/principal.js"></script>

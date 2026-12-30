@@ -5,7 +5,13 @@
 .sup>*{pointer-events:auto}
 .sup .marca{padding:9px 14px;box-sizing:content-box;width:clamp(112px,9.6vw,148px);background-color:rgba(255,255,255,.86);background-origin:content-box;border-radius:10px}
 .portada .sup .marca{background-color:transparent;padding:0;width:clamp(130px,12vw,186px)}
-.volver{padding:11px 4px;font-size:15px;text-underline-offset:4px}.volver:hover{color:var(--tealt)}
+.volver{display:flex;gap:8px;align-items:center}
+.volver a,.c-botones a.claro{display:inline-flex;align-items:center;justify-content:center;text-decoration:none}
+@media(max-width:520px){
+ .sup .volver{gap:5px}
+ .sup .volver a{font-size:10px;letter-spacing:.03em;padding:6px 8px}
+ #museo .sup:has(.volver) .marca{max-width:29vw}
+}
 .recorrido .volver{display:none}
 .mandos{display:none;gap:6px;flex-wrap:wrap;justify-content:flex-end}
 .recorrido .mandos{display:flex}

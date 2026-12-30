@@ -1,6 +1,8 @@
 # La empresa que aprende
 
-Demo de MindfulTech: una oficina en 3D que muestra seis etapas de la IA en una empresa. Abre sola, dura unos 2 minutos y medio y tiene narradora, música y efectos.
+Demo de MindfulTech: una oficina que muestra seis etapas de la IA en una empresa. Abre sola, dura unos 2 minutos y medio y tiene narradora, música y efectos.
+
+La vista ligera abre con imágenes prerenderizadas, las seis etapas, la narración y la pantalla animada. «Activar 3D» abre la oficina interactiva en la etapa actual (`?3d`). «Vista ligera» permite volver sin cargar WebGL.
 
 **Ver la demo** en https://crpozo.github.io/universal-demo/ · [Showroom](https://crpozo.github.io/universal-demo/showroom/) · [Museo 3D](https://crpozo.github.io/universal-demo/museo/)
 
@@ -63,7 +65,7 @@ Para probar con otros videos sin tocar `docs/`: `SALIDA=/tmp/sitio MUSEO_MEDIOS=
 | --- | --- |
 | `src/index.html` | Textos, estilos, pantallas del agente, línea de tiempo y sonido |
 | `src/office.js` | La oficina 3D: muebles, personas, agente, luces y cámara |
-| `src/respaldo.js` | Imágenes que se muestran si el navegador no tiene 3D |
+| `src/respaldo.js` | Imágenes de la vista ligera y del modo de respaldo |
 | `src/museo/` | El showroom: `app/` (interfaz, videos, textos) y `mundo/` (el 3D: isla, guía, piezas, portada) |
 | `cinematics/` | Scripts de Blender y composición: los videos de las estaciones y, en `showroom/`, la isla y su luz |
 | `archivo/` | Versiones anteriores del museo, que ya no se usan |

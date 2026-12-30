@@ -3,20 +3,20 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Showroom de inteligencia artificial · MindfulTech</title>
-<meta name="description" content="Recorre en 3D seis estaciones y mira cómo la inteligencia artificial cambia el trabajo de una empresa. Un showroom de MindfulTech con datos de ejemplo.">
+<title>Museo de inteligencia artificial · MindfulTech</title>
+<meta name="description" content="Recorre en 3D seis estaciones y mira cómo la inteligencia artificial cambia el trabajo de una empresa. Un museo de MindfulTech con datos de ejemplo.">
 <meta name="theme-color" content="#dfe8f5">
-<link rel="stylesheet" href="./codigo-74056c82/app/estilo.css">
-<link rel="stylesheet" href="./codigo-74056c82/app/recorrido.css">
-<script type="importmap">{"imports":{"three":"./codigo-74056c82/app/lib/three.module.min.js","three/addons/":"./codigo-74056c82/app/lib/addons/"}}</script>
+<link rel="stylesheet" href="./codigo-549b22eb/app/estilo.css">
+<link rel="stylesheet" href="./codigo-549b22eb/app/recorrido.css">
+<script type="importmap">{"imports":{"three":"./codigo-549b22eb/app/lib/three.module.min.js","three/addons/":"./codigo-549b22eb/app/lib/addons/"}}</script>
 </head>
 <body>
 <div id="museo">
-  <canvas id="lienzo" tabindex="-1" role="img" aria-label="Showroom en 3D"></canvas>
+  <canvas id="lienzo" tabindex="-1" role="img" aria-label="Museo en 3D"></canvas>
   <div class="marcas" id="marcas"><p class="dice" id="dice" aria-hidden="true"></p></div>
   <header class="sup">
     <h1 class="marca"><span class="sr">MindfulTech</span></h1>
-    <a class="volver" href="../">Volver a la oficina</a>
+    <nav class="volver" aria-label="Experiencias"><a class="claro" href="../">Oficina</a><a class="claro" href="../showroom/">Showroom</a></nav>
     <nav class="mandos" aria-label="Opciones del recorrido">
       <button class="mando" id="b-menu" aria-haspopup="dialog" aria-label="Estaciones" title="Estaciones (M)"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2 4h12M2 8h12M2 12h12"/></svg><span>Estaciones</span></button>
       <button class="mando" id="b-mapa" aria-pressed="true" aria-label="Mapa" title="Mapa"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 14.5S3 9.8 3 6.2a5 5 0 0 1 10 0c0 3.6-5 8.3-5 8.3zM8 7.8a1.7 1.7 0 1 0 0-3.4 1.7 1.7 0 0 0 0 3.4z"/></svg><span>Mapa</span></button>
@@ -29,7 +29,7 @@
   <main class="bienvenida" id="bienvenida">
     <h2>La empresa que aprende</h2>
     <p>Recorre seis estaciones y mira cómo la inteligencia artificial cambia el trabajo de una empresa.</p>
-    <button class="boton" id="entrar" aria-disabled="true">Preparando el showroom</button>
+    <button class="boton" id="entrar" aria-disabled="true">Preparando el museo</button>
     <a class="enlace" href="?plano">Ver sin 3D</a>
   </main>
 
@@ -72,7 +72,7 @@
 <dialog id="menu" aria-labelledby="m-titulo">
   <div class="m-cab"><h2 id="m-titulo">¿A qué estación vamos?</h2><button class="claro" id="m-cerrar">Cerrar</button></div>
   <ol class="m-lista" id="m-lista"></ol>
-  <div class="m-pie"><button class="claro" id="m-final">¿Y tu empresa?</button><a class="claro" href="../">Volver a la oficina</a><a class="claro" href="?plano">Ver sin 3D</a></div>
+  <div class="m-pie"><button class="claro" id="m-final">¿Y tu empresa?</button><a class="claro" href="../">Oficina</a><a class="claro" href="../showroom/">Showroom</a><a class="claro" href="?plano">Ver sin 3D</a></div>
 </dialog>
 
 <dialog id="vista" aria-labelledby="v-titulo">
@@ -112,6 +112,7 @@
   <p>No hace falta hacerlo todo de una vez. Se empieza por el trabajo que más se repite: conectar esos sistemas y dejar que la IA lo haga.</p>
   <div class="c-botones">
     <a class="boton" href="../">Ver la historia completa en la oficina <span aria-hidden="true">↗</span></a>
+    <a class="claro" href="../showroom/">Showroom</a>
     <button class="claro" id="c-otra">Volver a la primera estación</button>
     <button class="enlace" id="c-cerrar">Cerrar</button>
   </div>
@@ -119,14 +120,14 @@
 
 <div id="velo" role="status">
   <p class="marca" aria-hidden="true"></p>
-  <progress id="carga" max="100" value="0" aria-label="Cargando el showroom"></progress>
-  <p id="carga-txt">Abriendo el showroom · 0 %</p>
+  <progress id="carga" max="100" value="0" aria-label="Cargando el museo"></progress>
+  <p id="carga-txt">Abriendo el museo · 0 %</p>
 </div>
 
 <div id="lista" hidden></div>
-<noscript><p class="sin-js">El showroom necesita JavaScript. <a href="../">Volver a la oficina</a></p></noscript>
+<noscript><p class="sin-js">El museo necesita JavaScript. <a href="../">Volver a la oficina</a></p></noscript>
 <script type="application/json" id="medios">[{"v":"./media/obra-01-c15aa684.mp4","m":"./media/obra-01-m-fe7b740c.mp4","s":"./media/obra-01-s-bbf47897.mp4","p":"./media/obra-01-e5cfb00b.webp"},{"v":"./media/obra-02-1e4159f0.mp4","m":"./media/obra-02-m-392faf67.mp4","s":"./media/obra-02-s-8692b9be.mp4","p":"./media/obra-02-7a1f4c7e.webp"},{"v":"./media/obra-03-b2de13b6.mp4","m":"./media/obra-03-m-979831f1.mp4","s":"./media/obra-03-s-042a78cc.mp4","p":"./media/obra-03-f97a717f.webp"},{"v":"./media/obra-04-3f2e1ff0.mp4","m":"./media/obra-04-m-93306f78.mp4","s":"./media/obra-04-s-0a0e8c5c.mp4","p":"./media/obra-04-5b3182ca.webp"},{"v":"./media/obra-05-1f90bae7.mp4","m":"./media/obra-05-m-540d4a75.mp4","s":"./media/obra-05-s-74b5f23c.mp4","p":"./media/obra-05-80601f03.webp"},{"v":"./media/obra-06-4cd8bea1.mp4","m":"./media/obra-06-m-c2faa264.mp4","s":"./media/obra-06-s-626eed99.mp4","p":"./media/obra-06-c9fb3d38.webp"}]</script>
 <script type="application/json" id="cinta-datos">{"portada":{"v":"./media/recorrido-portada-061ed3e5.mp4","p":"./media/recorrido-portada-33c782f7.webp"},"entrada":{"pantalla":[[0.2152,0.25559],[0.56742,0.25008],[0.56673,0.60866],[0.21806,0.6052]],"v":"./media/recorrido-entrada-cf824a87.mp4","p":"./media/recorrido-entrada-5918f394.webp","m":"./media/recorrido-entrada-mascara-2bd59b4e.webp"},"2":{"pantalla":[[0.21734,0.25493],[0.56977,0.24946],[0.56903,0.60809],[0.22026,0.60465]],"v":"./media/recorrido-2-6fa51470.mp4","p":"./media/recorrido-2-fef56438.webp","m":"./media/recorrido-2-mascara-b7613d9d.webp"},"3":{"pantalla":[[0.21732,0.2542],[0.56987,0.24922],[0.56912,0.60726],[0.22031,0.60412]],"v":"./media/recorrido-3-e6316cee.mp4","p":"./media/recorrido-3-9df406b2.webp","m":"./media/recorrido-3-mascara-034abd47.webp"},"4":{"pantalla":[[0.21741,0.25394],[0.56997,0.24913],[0.56921,0.60693],[0.22042,0.6039]],"v":"./media/recorrido-4-6e3de40e.mp4","p":"./media/recorrido-4-98d6e4ad.webp","m":"./media/recorrido-4-mascara-8eee1245.webp"},"5":{"pantalla":[[0.21778,0.25392],[0.57042,0.249],[0.56965,0.60702],[0.22078,0.60393]],"v":"./media/recorrido-5-9340c8a4.mp4","p":"./media/recorrido-5-a4ee8db3.webp","m":"./media/recorrido-5-mascara-106caf63.webp"},"6":{"pantalla":[[0.21798,0.25481],[0.57034,0.24936],[0.56959,0.60789],[0.22091,0.60446]],"v":"./media/recorrido-6-e4414c39.mp4","p":"./media/recorrido-6-9a0bf588.webp","m":"./media/recorrido-6-mascara-66ff8309.webp"},"final":{"v":"./media/recorrido-final-5908743b.mp4","p":"./media/recorrido-final-821139ae.webp"}}</script>
-<script type="module" src="./codigo-74056c82/app/principal.js"></script>
+<script type="module" src="./codigo-549b22eb/app/principal.js"></script>
 </body>
 </html>
