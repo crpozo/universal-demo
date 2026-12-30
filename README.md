@@ -26,7 +26,8 @@ Vive en `docs/museo/` (enlace «Entrar al showroom» en la demo; la dirección s
 - **Día y noche** (`N`), pausa (`P`), mapa y sonido están arriba a la derecha.
 - `museo/?obra=3` entra directamente en esa estación y `?obra=3&ver` abre su ficha. `?noche` empieza de noche. `?plano` muestra la versión sin 3D, la misma que sale si no hay WebGL2.
 - Con «reducir movimiento» activado en el sistema no hay vuelos de cámara: la guía aparece directamente en cada estación y todo empieza en pausa.
-- Si el equipo va lento, baja sola la resolución, después los reflejos y al final las plantas pequeñas. `?calidad=media` fuerza la versión ligera, que es la que usan los teléfonos.
+- Si el equipo va lento, baja sola la resolución, después los reflejos y al final las plantas pequeñas. `?calidad=media` fuerza la versión de los teléfonos y `?calidad=ligera` la más liviana.
+- Si la tarjeta gráfica se cae, la página se abre de nuevo sola en versión ligera (dos veces como máximo). Si el navegador no da 3D, muestra las seis estaciones con los pasos para activarlo y un botón para reintentar.
 
 ### Cambiar el mundo
 

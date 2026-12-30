@@ -308,7 +308,7 @@ function pintaMarcas() {
 }
 
 // ---------- dibujo ----------
-let ultimo = 0, dibujado = 0, escala = 1, lentos = 0, medidos = 0, tMapa = 0; const LIMITE = tactil.matches ? 1.5e6 : 3.2e6;
+let ultimo = 0, dibujado = 0, escala = 1, lentos = 0, medidos = 0, tMapa = 0; let LIMITE = tactil.matches ? 1.5e6 : 3.2e6;
 function mide() {
   if (!mundo) return; const w = lienzo.clientWidth || innerWidth, h = lienzo.clientHeight || innerHeight; mundo.tamano(w, h, Math.min(devicePixelRatio || 1, 2, Math.sqrt(LIMITE / Math.max(1, w * h))) * escala); portada?.tamano(w, h); sucio = true;
 }
@@ -372,21 +372,33 @@ function directo(k) { // enlaces ?obra=3: sin portada
 
 // ---------- arranque ----------
 const barra = x => { const v = Math.round(x * 100); $('carga').value = v; $('carga-txt').textContent = `Abriendo el showroom · ${v} %`; };
-function sin3D(motivo) {
-  agente?.corre(false); agente = null; medios?.pide(obra, []); medios = null; mundo = null; museo.remove(); for (const d of [vista, cierre, menu]) d.remove(); $('velo').remove(); document.querySelector('.deposito')?.remove(); lista(motivo);
+// Si la tarjeta gráfica se cae, la página se vuelve a abrir sola en versión ligera. Tras varias caídas seguidas Chrome deja de dar 3D, así que no se insiste más.
+const CAIDAS = 'showroom-caidas', caidas = n => { try { if (n === undefined) return +sessionStorage.getItem(CAIDAS) || 0; sessionStorage.setItem(CAIDAS, n); } catch { return n === undefined ? 0 : undefined; } };
+/** Pide el 3D varias veces y con menos exigencias cada vez, porque la negativa puede ser pasajera. */
+async function pideGrafica(ligera) {
+  let motivo = ''; lienzo.addEventListener('webglcontextcreationerror', e => { motivo = e.statusMessage || motivo; });
+  for (const [ms, op] of [[0, { powerPreference: ligera ? 'default' : 'high-performance' }], [0, {}], [600, { powerPreference: 'low-power' }], [1600, { antialias: false }]]) { if (ms) await new Promise(ok => setTimeout(ok, ms)); const gl = lienzo.getContext('webgl2', { alpha: true, antialias: true, ...op }); if (gl && !gl.isContextLost()) return { gl }; }
+  return { motivo };
+}
+function porPrograma(gl) { const x = gl.getExtension('WEBGL_debug_renderer_info'); return x && /swiftshader|llvmpipe|software|basic render/i.test(gl.getParameter(x.UNMASKED_RENDERER_WEBGL)); }   // sin tarjeta: el procesador hace todo
+function sin3D(motivo, ayuda) {
+  agente?.corre(false); agente = null; medios?.pide(obra, []); medios = null; mundo = null; museo.remove(); for (const d of [vista, cierre, menu]) d.remove(); $('velo').remove(); document.querySelector('.deposito')?.remove(); lista(motivo, ayuda);
 }
 async function inicia() {
-  const gl = !par.has('plano') && document.createElement('canvas').getContext('webgl2');
-  if (!gl) return sin3D('Este navegador no puede mostrar el showroom en 3D. Aquí están las seis estaciones.');
-  gl.getExtension('WEBGL_lose_context')?.loseContext();
+  if (par.has('plano')) return sin3D('');
+  const { gl, motivo } = await pideGrafica(caidas() > 0);
+  if (!gl) return sin3D('Este navegador tiene el 3D apagado o bloqueado.', { detalle: motivo });
+  const ligera = par.get('calidad') === 'ligera' || caidas() > 0 || par.get('calidad') !== 'alta' && porPrograma(gl); if (ligera) LIMITE = 1e6;
+  const cae = () => { const n = caidas() + 1; caidas(n); if (n <= 2) location.reload(); else sin3D('La tarjeta gráfica de este equipo detuvo el showroom en 3D.', { detalle: `${n} caídas seguidas` }); };
+  lienzo.addEventListener('webglcontextlost', e => { e.preventDefault(); if (mundo) cae(); });
   let M;
   try { M = await Promise.all([import('three'), import('../mundo/mundo.js'), import('../mundo/guia.js'), import('../mundo/portada.js'), import('../mundo/piezas.js'), import('../mundo/agente3d.js'), import('three/addons/utils/SkeletonUtils.js')]); THREE = M[0]; }
-  catch (e) { console.error(e); return sin3D('No se pudo cargar el showroom en 3D. Aquí están las seis estaciones.'); }
+  catch (e) { console.error(e); return sin3D('No se pudo cargar el showroom en 3D.', { detalle: String(e?.message || e), red: true }); }
   const [, { Mundo, conSonda, nuevaSonda, cargador }, { Guia, cargaGuia }, { Portada }, { Piezas }, { Agente3D }, { clone }] = M, conPortada = !par.has('obra') && !par.has('ver'); let pM = 0, pG = 0;
   const avance = () => barra(.05 + .75 * pM + .2 * pG); avance();
   try {
-    renderer = new THREE.WebGLRenderer({ canvas: lienzo, antialias: true, powerPreference: 'high-performance' }); renderer.toneMapping = THREE.NeutralToneMapping; renderer.toneMappingExposure = 1.06; renderer.autoClear = false; renderer.info.autoReset = true;
-    const chico = tactil.matches || navigator.deviceMemory < 4; const w = new Mundo(renderer, { calidad: par.get('calidad') || (chico ? 'media' : 'alta') });
+    renderer = new THREE.WebGLRenderer({ canvas: lienzo, context: gl, antialias: true }); renderer.toneMapping = THREE.NeutralToneMapping; renderer.toneMappingExposure = 1.06; renderer.autoClear = false; renderer.info.autoReset = true;
+    const chico = tactil.matches || navigator.deviceMemory < 4; const w = new Mundo(renderer, { calidad: ligera || chico || par.get('calidad') === 'media' ? 'media' : 'alta' });
     const [, g] = await Promise.all([w.cargar(p => { pM = p; avance(); }), cargaGuia().then(x => { pG = 1; avance(); return x; }), document.fonts.load('500 40px Outfit', 'Show').catch(() => { }), document.fonts.load('600 40px Outfit', '01').catch(() => { })]);
     mundo = w; medios = new Medios(cuelga); obra = numero(par.get('obra')); await medios.posters(() => { }, obra); cuelga(obra); mundo.rotula(OBRAS.map(o => o.corto));
     guia = new Guia(mundo, g, clone); agente3d = new Agente3D(mundo); piezas = new Piezas(mundo); mapa = new Minimapa($('mapa').firstElementChild, mundo); creaMarcas();
@@ -394,15 +406,14 @@ async function inicia() {
     controles(); botonPausa(); mide(); if (!conPortada) directo(obra); else rotula();
     renderer.compile(mundo.escena, mundo.camara); avanza(1 / 60); if (portada) { portada.avanzar(1 / 60, pausado); portada.dibujar(); } else { for (let i = 0; i < 90; i++) guia.camara(1 / 30, aqui, 0, calma); mundo.dibujar(); }
     listo = true; const en = $('entrar'); en.removeAttribute('aria-disabled'); en.innerHTML = 'Entrar al showroom <span aria-hidden="true">→</span>'; pideVideos();
-  } catch (e) { console.error(e); return sin3D('No se pudo abrir el showroom en 3D. Aquí están las seis estaciones.'); }
+  } catch (e) { console.error(e); return gl.isContextLost() ? cae() : sin3D('No se pudo abrir el showroom en 3D.', { detalle: String(e?.message || e), red: true }); }
   barra(1);
-  lienzo.addEventListener('webglcontextlost', e => { e.preventDefault(); if (mundo) sin3D('La tarjeta gráfica detuvo el showroom en 3D. Aquí están las seis estaciones.'); });
   new ResizeObserver(mide).observe(lienzo);
   requestAnimationFrame(ms => { ultimo = ms; requestAnimationFrame(cuadro); $('velo').classList.add('fuera'); });
   if (par.has('ver') && !conPortada) abre(obra, false); if (par.has('noche')) alternaNoche();
-  const calmo = window.requestIdleCallback || (f => setTimeout(f, 1500)); calmo(async () => { await invita(clone, cargador, conSonda, nuevaSonda); if (!navigator.connection?.saveData) mundo?.cargarNoche().catch(() => { }); }, { timeout: 4000 });
+  const calmo = window.requestIdleCallback || (f => setTimeout(f, 1500)); calmo(async () => { if (ligera) return; await invita(clone, cargador, conSonda, nuevaSonda); if (!navigator.connection?.saveData) mundo?.cargarNoche().catch(() => { }); }, { timeout: 4000 });
   window.__museo = {
-    estado: () => ({ estado, aqui: aqui + 1, obra: obra + 1, rumbo, vistas: [...vistas].map(k => k + 1), pos: guia.p.toArray().map(x => +x.toFixed(2)), giro: +guia.giro.toFixed(2), vel: +guia.vel?.toFixed(2), foco: +guia.cam.foco.toFixed(2), cerca, vista: vista.open, menu: menu.open, cierre: cierre.open, vivo, enFicha, pausado, noche, escala, reflejo: !mundo.sinReflejo, gente: gente?.length, dibujos: renderer.info.render, videos: medios.obras.map(o => o.el ? (o.el.paused ? 'pausa' : 'marcha') + (o.listo ? '' : '?') : o.roto ? 'sin' : '-') }),
+    estado: () => ({ estado, aqui: aqui + 1, obra: obra + 1, rumbo, vistas: [...vistas].map(k => k + 1), pos: guia.p.toArray().map(x => +x.toFixed(2)), giro: +guia.giro.toFixed(2), vel: +guia.vel?.toFixed(2), foco: +guia.cam.foco.toFixed(2), cerca, vista: vista.open, menu: menu.open, cierre: cierre.open, vivo, enFicha, pausado, noche, escala, ligera, caidas: caidas(), reflejo: !mundo.sinReflejo, gente: gente?.length, dibujos: renderer.info.render, videos: medios.obras.map(o => o.el ? (o.el.paused ? 'pausa' : 'marcha') + (o.listo ? '' : '?') : o.roto ? 'sin' : '-') }),
     corre: (s, paso = 1 / 30) => { for (let t = 0; t < s && estado === 'mundo'; t += paso) avanza(paso); sucio = true; }, mundo: () => mundo, guia: () => guia, portada: () => portada, avanza, ve, entra,
   };
 }

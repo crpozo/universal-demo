@@ -1,8 +1,0 @@
-#lista details{width:100%;padding:0 16px;background:#f4f7f9;border-radius:10px;line-height:1.45}
-#lista summary{padding:13px 0;font-weight:500;cursor:pointer}
-#lista .l-fuente{color:var(--tealt);font:500 13px/1.5 var(--etq)}
-#lista h3{font-size:18px;line-height:1.2;margin:6px 0}
-#lista .l-mandos{display:flex;gap:8px;flex-wrap:wrap;margin:14px 0 10px}
-#lista .l-mandos button{min-height:44px;padding:8px 12px;letter-spacing:.04em}
-#lista button:disabled{opacity:.45;cursor:default}
-#lista details .nota{padding-bottom:14px}

@@ -30,7 +30,15 @@ function simulacion(k) {
   return panel;
 }
 
-export function lista(motivo) {
+// Qué hacer cuando el navegador no da 3D: volver a intentar y cómo activarlo.
+function socorro({ detalle, red }) {
+  const c = crea('div', '', { class: 'l-ayuda', role: 'note' }), b = crea('button', 'Intentar otra vez', { class: 'boton' }), chrome = /Chrome\//.test(navigator.userAgent), mac = /Mac/.test(navigator.userAgent); b.onclick = () => location.reload();
+  const pasos = red ? ['Revisa la conexión a internet y vuelve a intentar.', 'Si usas una red de oficina o un bloqueador, puede estar deteniendo la descarga de cdn.jsdelivr.net.']
+    : [`Cierra el navegador por completo${mac ? ' (Cmd + Q)' : ''} y vuelve a abrirlo.`, chrome ? 'Si sigue igual, escribe chrome://settings/system en la barra de direcciones, activa la aceleración gráfica (o por hardware) y reinicia Chrome.' : 'Si sigue igual, actualiza el navegador o prueba con otro.', 'Si tienes una extensión de privacidad, desactívala en esta página.'];
+  const ol = crea('ol'); ol.append(...pasos.map(t => crea('li', t))); c.append(crea('h2', 'Para verlo en 3D'), ol, b); if (detalle) { const d = crea('details'); d.append(crea('summary', 'Detalle técnico'), crea('p', detalle)); c.append(d); } return c;
+}
+
+export function lista(motivo, ayuda) {
   const par = new URLSearchParams(location.search);
   const estilos = crea('link', '', { rel: 'stylesheet', href: new URL('./lista.css', import.meta.url) });
   const pendientes = 'IntersectionObserver' in window && new IntersectionObserver(entradas => {
@@ -40,7 +48,7 @@ export function lista(motivo) {
     }
   }, { rootMargin: '150px' });
   const c = document.getElementById('lista'), medios = leeMedios(), cab = crea('header'), marca = crea('p', '', { class: 'marca', role: 'img', 'aria-label': 'MindfulTech' });
-  cab.append(marca, crea('h1', 'La empresa que aprende'), crea('p', par.has('plano') ? 'Recorrido sin 3D por las seis etapas.' : motivo), crea('a', 'Volver a la oficina', { href: '../', class: 'claro' }));
+  cab.append(marca, crea('h1', 'La empresa que aprende'), crea('p', par.has('plano') ? 'Recorrido sin 3D por las seis etapas.' : `${motivo} Aquí abajo tienes las seis estaciones con sus videos.`), ...(ayuda && !par.has('plano') ? [socorro(ayuda)] : []), crea('a', 'Volver a la oficina', { href: '../', class: 'claro' }));
   c.replaceChildren(cab);
   OBRAS.forEach((o, k) => {
     const s = crea('section', '', { id: `obra-${k + 1}` }), m = medios[k], dl = crea('dl');
