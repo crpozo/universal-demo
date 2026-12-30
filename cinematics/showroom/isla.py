@@ -3,6 +3,7 @@
   isla.py exportar <isla.glb> <mundo.json>          malla para el navegador y datos (estaciones, choques, plantas)
   isla.py hornear dia|noche suelo|casa <lado> <muestras> <salida.npy>
   isla.py ver dia|noche <imagen.png> [muestras]     vistas de control
+  isla.py cartoon <salida.json>                     la versión de pocas caras (hace falta contourpy)
 
 Metros. Aquí Z es arriba y Y es el norte; en el navegador (x, y, z) = (x, z, -y). El visitante llega por el sur.
 Si cambia una medida hay que exportar y hornear otra vez: el navegador lee todo de mundo.json."""
@@ -306,6 +307,54 @@ elif que == 'hornear':
     bpy.ops.object.select_all(action='DESELECT'); o.select_set(True); bpy.context.view_layer.objects.active = o; o.data.uv_layers.active = o.data.uv_layers['Luz']; o.data.uv_layers['Luz'].active_render = True
     bpy.ops.object.bake(type='DIFFUSE', pass_filter={'DIRECT', 'INDIRECT'}, use_clear=True, margin=0, target='IMAGE_TEXTURES')
     a = np.empty(lado * lado * 4, np.float32); im.pixels.foreach_get(a); np.save(sal, a.reshape(lado, lado, 4).astype(np.float16)); print('horneado', cual, parte, a.reshape(-1, 4)[:, :3].max())
+elif que == 'cartoon':                                                                                        # la misma arquitectura en pocas caras, para dibujo.js. Aquí ya en ejes del navegador
+    import contourpy; J = lambda q: [round(float(q[0]), 2), round(float(q[2]), 2), round(-float(q[1]), 2)]; P2 = lambda q: [round(float(q[0]), 2), round(-float(q[1]), 2)]; GR = []
+    class Grupo:
+        """v: puntos; f: [color, i, j, k, ...] con la cara vista en sentido antihorario; t: en qué capa se dibuja; h: contorno de tinta."""
+        def __init__(s, t='n', h=1): s.d = dict(t=t, h=h, v=[], f=[]); GR.append(s.d)
+        def cara(s, col, *q): n = len(s.d['v']) // 3; s.d['v'] += [x for a in q for x in J(a)]; s.d['f'].append([col] + list(range(n, n + len(q))))
+        def prisma(s, C, z0, z1, lado, tapa=None):
+            n = len(C)
+            for i in range(n): a, b = C[i], C[(i + 1) % n]; s.cara(lado if isinstance(lado, str) else lado[i % len(lado)], (*a, z0), (*b, z0), (*b, z1), (*a, z1))
+            if tapa: s.cara(tapa, *[(*c, z1) for c in C])
+        def caja(s, c, ex, ey, z0, z1, col, g=(1, 0), tapa=None): gx = np.array(g, float); gy = np.array([-gx[1], gx[0]]); c = np.array(c, float); s.prisma([c + gx * a * ex / 2 + gy * b * ey / 2 for a, b in ((-1, -1), (1, -1), (1, 1), (-1, 1))], z0, z1, col, tapa or col)
+    nf = 36; F = np.linspace(-pi, pi, nf + 1); B0 = [0, .05, .068, .16, .26, .355, .378, .48, .58, .675, .698, .80, .90, 1.]; q3 = lambda f, r: (*[float(x) for x in planta(f, r)], float(alero(f, r)))
+    for j in range(len(B0) - 1):
+        for i in range(nf): g = Grupo('techo', 0) if i % 6 == 0 else g; r0, r1 = B0[j], B0[j + 1]; g.cara('luz' if r1 - r0 < .03 else ('techo1', 'techo2')[j % 2], q3(F[i + 1], r0), q3(F[i], r0), q3(F[i], r1), q3(F[i + 1], r1))
+    for i in range(nf): g = Grupo('borde', 0) if i % 6 == 0 else g; a, b = q3(F[i], 1.), q3(F[i + 1], 1.); g.cara('blanco', b, a, (*a[:2], a[2] + .55), (*b[:2], b[2] + .55))
+    for i in range(nf): g = Grupo('techo', 0) if i % 6 == 0 else g; a, b = q3(F[i], 0), q3(F[i + 1], 0); g.cara('blanco', a, b, (*b[:2], b[2] + .8), (*a[:2], a[2] + .8))
+    ns = 30; S0 = np.linspace(0, L, ns + 1)
+    for i in range(ns):
+        g = Grupo('n', 0); s0, s1 = S0[i], S0[i + 1]; pa = [muro(s0 + (s1 - s0) * u)[0] for u in np.linspace(0, 1, 5)]; ta, tb = [float(alero(muro(x)[3], .80)) + .1 for x in (s0, s1)]
+        for k in range(4): g.cara(('list1', 'list2')[k % 2], (*pa[k], .1), (*pa[k + 1], .1), (*pa[k + 1], 4.35), (*pa[k], 4.35))
+        g.cara('yeso', (*pa[0], 4.45), (*pa[4], 4.45), (*pa[4], tb), (*pa[0], ta)); g.cara('luz', (*pa[0], 4.35), (*pa[4], 4.35), (*pa[4], 4.45), (*pa[0], 4.45)); g.cara('metal', (*pa[0], 0), (*pa[4], 0), (*pa[4], .1), (*pa[0], .1))
+        oa, ob = muro(s0, -.32)[0], muro(s1, -.32)[0]; g.cara('blanco', (*ob, 0), (*oa, 0), (*oa, ta), (*ob, tb))
+    for s_, sg in ((0, -1), (L, 1)):
+        q, nr, t, f = muro(s_); t = t * sg; g = Grupo(); h = float(alero(f, .8)); w = lambda z: 1.0 + 1.9 * (z / h) ** 2.2; zs = [0, h * .45, h * .8, h]
+        for z0, z1 in zip(zs[:-1], zs[1:]):
+            for e in (1, -1): a = [(*(q + nr * .34 * e - t * .3), z0), (*(q + nr * .34 * e + t * w(z0)), z0), (*(q + nr * .34 * e + t * w(z1)), z1), (*(q + nr * .34 * e - t * .3), z1)]; g.cara('blanco', *(a if (e > 0) == (sg > 0) else a[::-1]))
+            a = [(*(q + nr * .34 + t * w(z0)), z0), (*(q - nr * .34 + t * w(z0)), z0), (*(q - nr * .34 + t * w(z1)), z1), (*(q + nr * .34 + t * w(z1)), z1)]; g.cara('blanco', *(a if sg > 0 else a[::-1]))
+    for k in range(1, 6): q, nr, t, _ = muro(k * PASO); g = Grupo(); g.caja(q + nr * .92, .14, 1.75, 0, 3.9, ('roble', 'roble2', 'roble', 'roble2'), t, 'roble')
+    for e in EST:
+        c, nr, t = e['pantalla'], e['n'], e['t']; g = Grupo(); [g.caja(c + t * a - nr * .12, .12, .10, 0, PZ, 'metal', t) for a in (-1.9, 1.9)]; g.caja(c - nr * .10, PAN + .2, .16, PZ - .1, PZ + PAL + .1, 'metal', t); g.caja(c + nr * .12, PAN - .6, .10, .02, .12, 'teal', t)
+        g = Grupo(); d = e['podio']; g.prisma(circulo(d, 1.12, 14), .10, .44, 'blanco', 'blanco'); g.prisma(circulo(d, 1.06, 14), 0, .10, 'teal')
+    a = [tau * i / 18 for i in range(18)]
+    for i in range(18): u, v = a[i], a[(i + 1) % 18]; e = lambda x, r: (r * cos(x), CY + r * .92 * sin(x)); g = Grupo('n', 0); g.cara('luz', (*e(u, 3.4), 0), (*e(v, 3.4), 0), (*e(v, 3.4), .3), (*e(u, 3.4), .3)); g.cara('roble', (*e(u, 3.66), .3), (*e(v, 3.66), .3), (*e(v, 3.66), .47), (*e(u, 3.66), .47)); g.cara('roble2' if i % 2 else 'roble', (*e(u, 3.66), .47), (*e(v, 3.66), .47), (*e(v, 2.95), .47), (*e(u, 2.95), .47))
+    for i in range(6): Grupo('n', 0).cara('tierra', (0, CY, .44), *[(2.95 * cos(tau * (i + j / 3) / 6), CY + 2.71 * sin(tau * (i + j / 3) / 6), .44) for j in range(4)])
+    for gg in (-154, -138, 138, 154): f = math.radians(gg); x, y = planta(f, .82); Grupo().prisma(circulo((float(x), float(y)), .12, 6), 0, float(alero(f, .82)), 'blanco')
+    for e in (-1, 1):
+        b = lambda x, r: (e * 11.7 + 1.75 * r * cos(x), -15 + r * sin(x))
+        for i in range(18): u, v = a[i], a[(i + 1) % 18]; g = Grupo('n', 0); g.cara('blanco', (*b(u, 2.62), 0), (*b(v, 2.62), 0), (*b(v, 2.62), .3), (*b(u, 2.62), .3)); g.cara('blanco', (*b(u, 2.62), .3), (*b(v, 2.62), .3), (*b(v, 2.32), .3), (*b(u, 2.32), .3)); g.cara('blanco', (*b(v, 2.32), 0), (*b(u, 2.32), 0), (*b(u, 2.32), .3), (*b(v, 2.32), .3))
+        for x, y, gi in ((e * 25.9, -5.1, e * .3), (e * 27.4, -8.2, e * 1.25)): gx = (cos(gi), sin(gi)); g = Grupo(); [g.caja((x + gx[0] * k, y + gx[1] * k), .10, .40, 0, .36, 'metal', gx) for k in (-.7, .7)]; g.caja((x, y), 1.9, .5, .36, .44, 'roble', gx)
+        for y in (-22.5, -25.5, -28.5): g = Grupo(); g.caja((e * 3.0, y), .16, .16, 0, .60, 'metal'); g.caja((e * 3.0, y), .17, .17, .60, .68, 'luz')
+    # contorno del pavimento y de los estanques, simplificado
+    x = np.linspace(-38, 38, 305); X, Y = np.meshgrid(x, x)
+    def simple(q, tol=.05):
+        if len(q) < 3: return q
+        d = q[-1] - q[0]; n = np.hypot(*d); k = np.abs(np.cross(np.append(d, 0), np.column_stack([q - q[0], np.zeros(len(q))]))[:, 2]) / n if n > .01 else np.hypot(*(q - q[0]).T); i = int(k.argmax()); return np.array([q[0], q[-1]]) if k[i] < tol else np.vstack([simple(q[:i + 1], tol)[:-1], simple(q[i:], tol)])
+    piso = [[c for q in simple(l) for c in P2(q)] for l in contourpy.contour_generator(X, Y, camino(X, Y)).lines(0.)]; t_ = np.linspace(0, tau, 73)[:-1]; el = lambda a, b, n=48: [c for i in range(n) for c in P2((a * cos(tau * i / n), CY + b * sin(tau * i / n)))]
+    json.dump(dict(grupos=GR, piso=piso, isla=[c for i in t_ for c in P2((orilla(i) * cos(i), orilla(i) * sin(i)))], sala=el(A + .3, B + .3), techo=el(A + 3.6, B + 3.6), guia=[c for s_ in np.linspace(L * .03, L * .97, 40) for c in P2(muro(s_, 5.9)[0])]), open(sys.argv[2], 'w'), separators=(',', ':'))
+    print('grupos', len(GR), 'caras', sum(len(g['f']) for g in GR), 'piso', [len(q) // 2 for q in piso])
 elif que == 'ver':
     cual = sys.argv[2]; armar(); cielo(cual); cycles(int(sys.argv[4]) if len(sys.argv) > 4 else 12); sc.cycles.use_denoising = True; sc.render.resolution_x, sc.render.resolution_y = 640, 360; sc.view_settings.view_transform = 'AgX'
     c = bpy.data.objects.new('c', bpy.data.cameras.new('c')); sc.collection.objects.link(c); sc.camera = c; c.data.lens = 24

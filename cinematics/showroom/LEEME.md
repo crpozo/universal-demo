@@ -37,9 +37,21 @@ ffmpeg -y -i "$T/dia.ppm" -vf scale=4096:-1:flags=area -quality 82 ../../src/mus
 
 Igual con `noche`. Para la portada: `nubes portada 3840`, reducido a 1920.
 
-## Recorrido grabado (equipos sin 3D)
+## Versión cartoon (equipos sin tarjeta gráfica)
 
-Hay que repetirlo si cambia algo visible del showroom. `T` es una carpeta de trabajo; cada toma tarda de dos a ocho minutos sin tarjeta gráfica y se pueden lanzar tres a la vez.
+`cartoon.json` tiene el pabellón en unas 1.400 caras y los personajes en 300 a 760 cada uno. Hacen falta además `pip install contourpy scikit-image`. Si cambian las medidas de la isla o los personajes:
+
+```bash
+python3 isla.py cartoon "$T/pabellon.json"
+python3 cartoon.py "$T/personajes.json" "$T/guia-lista.glb" "$T"/{ana,kenji,sofia,nadia,tomas,luis}.glb
+python3 -c "import json,sys; T=sys.argv[1]; a=json.load(open(T+'/pabellon.json')); a['personajes']=json.load(open(T+'/personajes.json')); json.dump(a,open('../../src/museo/mundo/cartoon.json','w'),separators=(',',':'))" "$T"
+```
+
+Los visitantes se exportan con `npx ara3d@0.34.0 export --params ../../herramientas/personas/ana.json --animations idle,talk_gestures --formats glb` y así cada uno. Árboles, flores, nubes y piezas se dibujan por código en `dibujo.js`.
+
+## Recorrido en video
+
+Se abre con `?cinta` o desde el menú de la versión cartoon. Hay que repetirlo si cambia algo visible del showroom. `T` es una carpeta de trabajo; cada toma tarda de dos a ocho minutos sin tarjeta gráfica y se pueden lanzar tres a la vez.
 
 ```bash
 python3 construir.py

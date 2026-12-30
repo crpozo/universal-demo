@@ -329,10 +329,11 @@ function mide() {
   if (!mundo) return; const w = lienzo.clientWidth || innerWidth, h = lienzo.clientHeight || innerHeight; mundo.tamano(w, h, Math.min(devicePixelRatio || 1, 2, Math.sqrt(Math.min(NIVELES[nivel].px, tactil.matches ? 1.5e6 : 9e9) / Math.max(1, w * h)))); portada?.tamano(w, h); sucio = true;
 }
 function ponNivel(n) { nivel = n; const q = NIVELES[n]; mundo.sinReflejo = !q.reflejo; for (const o of mundo.menudas) { const e = o.userData.especie, mata = e === 'arbusto' || e === 'boj', f = q.plantas === 1 ? 1 : mata ? (q.plantas ? 1 : .6) : e === 'pasto' ? 0 : q.plantas ? .6 : .3; o.count = Math.round(o.instanceMatrix.count * f); o.visible = o.count > 0; } medidos = lentos = buenos = suma = 0; mide(); if (n >= 2) alSubir?.(); }
-// Mira cuánto tarda cada cuadro. Si baja de nivel no vuelve a intentar el de arriba. Si ni el más bajo alcanza, pasa al recorrido grabado.
+// Mira cuánto tarda cada cuadro. Si baja de nivel no vuelve a intentar el de arriba. Si ni el más bajo alcanza, pasa a la versión cartoon.
 function vigila(ms) {
+  if (mundo.regula) return mundo.regula(ms);   // el cartoon se ajusta solo
   if (fijo || ms <= 0 || ms > 1500 || document.hidden) return; medidos++; suma += ms; if (ms > 40) lentos++; if (ms < 20) buenos++;
-  if (lentos > 22) { if (nivel > 0) { tope = nivel - 1; ponNivel(tope); } else { if (suma / medidos > 85 && ++ahogos > 1 && !par.has('calidad')) return aCinta(); medidos = lentos = buenos = suma = 0; } }
+  if (lentos > 22) { if (nivel > 0) { tope = nivel - 1; ponNivel(tope); } else { if (suma / medidos > 85 && ++ahogos > 1 && !par.has('calidad')) return aCartoon(); medidos = lentos = buenos = suma = 0; } }
   else if (medidos >= 70) { if (buenos > 58 && nivel < Math.min(tope, estado === 'portada' ? 2 : 3)) ponNivel(nivel + 1); else medidos = lentos = buenos = suma = 0; }
 }
 const mano = []; // punto al que va el agente
@@ -363,13 +364,14 @@ function cuadro(ms) {
 // ---------- visitantes ----------
 let gente = null;
 async function invita(clona, cargador, conSonda, nuevaSonda) { // personas junto a las estaciones: llegan después, sin frenar la entrada
-  const chico = mundo.calidad !== 'alta', L = [['ana', 0, 1.7, 3.5, 'Idle'], ['kenji', 1, 1.5, 4.4, 'Talk'], ['sofia', 1, 2.75, 4.75, 'Idle'], ['nadia', 3, 1.6, 4.0, 'Talk'], ['tomas', 4, 1.7, 3.7, 'Idle'], ['luis', 5, 1.5, 4.0, 'Talk']].filter((_, i) => !chico || i < 3); gente = [];
+  const { GENTE, lugar } = await import('../mundo/gente.js'), chico = mundo.calidad !== 'alta', L = GENTE.filter((_, i) => !chico || i < 3); gente = [];
   const g = document.createElement('canvas'); g.width = g.height = 64; const x = g.getContext('2d'), r = x.createRadialGradient(32, 32, 2, 32, 32, 32); r.addColorStop(0, 'rgba(12,14,20,.62)'); r.addColorStop(1, 'rgba(12,14,20,0)'); x.fillStyle = r; x.fillRect(0, 0, 64, 64); const som = new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(g), transparent: true, depthWrite: false }), disco = new THREE.PlaneGeometry(.95, .95).rotateX(-Math.PI / 2);
-  for (const [n, k, t, s, clip] of L) {
+  for (const quien of L) {
+    const [n, k, , , clip] = quien;
     try {
-      const m = await cargador.loadAsync(new URL(`../mundo/personas/q_${n}.glb`, import.meta.url).href), o = m.scene, e = mundo.d.estaciones[k], so = nuevaSonda(), px = e.muro[0] + e.n[0] * s + e.t[0] * (t + 3.0), pz = e.muro[1] + e.n[1] * s + e.t[1] * (t + 3.0), ya = new Map();
+      const m = await cargador.loadAsync(new URL(`../mundo/personas/q_${n}.glb`, import.meta.url).href), o = m.scene, so = nuevaSonda(), [px, pz, giro] = lugar(quien, mundo.d), ya = new Map();
       o.traverse(q => { if (!q.isMesh) return; q.frustumCulled = false; const v = q.material; if (/Epaul/.test(v.name)) q.visible = false; if (!ya.has(v)) ya.set(v, conSonda(v, so)); });
-      mundo.sondea(px, pz, so); o.position.set(px, 0, pz); const a = n === 'kenji' ? [e.muro[0] + e.n[0] * 4.75 + e.t[0] * 5.75, e.muro[1] + e.n[1] * 4.75 + e.t[1] * 5.75] : n === 'sofia' ? [e.muro[0] + e.n[0] * 4.4 + e.t[0] * 4.5, e.muro[1] + e.n[1] * 4.4 + e.t[1] * 4.5] : [e.podio[0], e.podio[1]]; o.rotation.y = Math.atan2(a[0] - px, a[1] - pz);
+      mundo.sondea(px, pz, so); o.position.set(px, 0, pz); o.rotation.y = giro;
       const mx = new THREE.AnimationMixer(o), c = m.animations.find(q => q.name.startsWith(clip)); if (c) { const ac = mx.clipAction(c); ac.time = (k * 1.7) % c.duration; ac.play(); } mx.update(.01); const d = new THREE.Mesh(disco, som); d.position.set(px, .012, pz); mundo.escena.add(o, d); mundo.solo.push(d); guia.cir.push([px, pz, .38]); gente.push({ mx, o }); sucio = true;
     } catch (e) { console.warn('persona', n, e); }
   }
@@ -392,9 +394,10 @@ function directo(k) { // enlaces ?obra=3: sin portada
 
 // ---------- arranque ----------
 const barra = x => { const v = Math.round(x * 100); $('carga').value = v; $('carga-txt').textContent = `Abriendo el showroom · ${v} %`; };
-// Si la tarjeta gráfica se cae, la página se vuelve a abrir sola con la calidad mínima; si se cae otra vez, con el recorrido grabado.
+// Qué versión se abre: el 3D completo si hay tarjeta gráfica que aguante; si no la hay, se cae o va muy lenta, el cartoon, que no la necesita.
+// El recorrido grabado queda para quien lo pida (?cinta) o por si el cartoon fallara.
 const memoria = (c, n) => { try { if (n === undefined) return +sessionStorage.getItem(c) || 0; sessionStorage.setItem(c, n); } catch { return 0; } }, caidas = n => memoria('showroom-caidas', n);
-const aCinta = () => { memoria('showroom-cinta', 1); location.reload(); };
+const aCartoon = () => { memoria('showroom-cartoon', 1); location.reload(); };
 /** Pide el 3D varias veces, porque la negativa puede ser pasajera. */
 async function pideGrafica() {
   for (const [ms, op] of [[0, {}], [250, { powerPreference: 'low-power' }], [500, { antialias: false }]]) { if (ms) await new Promise(ok => setTimeout(ok, ms)); const gl = lienzo.getContext('webgl2', { alpha: true, antialias: true, ...op }); if (gl && !gl.isContextLost()) return gl; }
@@ -417,35 +420,39 @@ function iniciaCinta(probar3D) {
 }
 async function inicia() {
   if (par.has('plano')) return sin3D('');
-  if (par.has('cinta') || memoria('showroom-cinta') && !par.has('calidad') || caidas() > 1) return iniciaCinta(memoria('showroom-cinta'));
-  const gl = await pideGrafica(), lento = gl && !par.has('calidad') && porPrograma(gl); if (!gl || lento) return iniciaCinta(lento);
-  const ligera = par.get('calidad') === 'ligera' || caidas() > 0; if (ligera) tope = 1; if (caidas()) nivel = 0; if (par.get('calidad') === 'alta') { nivel = 3; fijo = true; }
-  const cae = () => { caidas(caidas() + 1); location.reload(); }, sigueSin = e => { console.error(e); if (gl.isContextLost()) return cae(); aCinta(); };
-  lienzo.addEventListener('webglcontextlost', e => { e.preventDefault(); if (mundo) cae(); });
+  if (par.has('cinta') || memoria('showroom-cinta')) return iniciaCinta(false);
+  let gl = null, cartoon = par.has('cartoon') || caidas() > (par.has('calidad') ? 1 : 0) || memoria('showroom-cartoon') && !par.has('calidad'); const pedido = cartoon;
+  if (!cartoon) { gl = await pideGrafica(); if (!gl || !par.has('calidad') && porPrograma(gl)) cartoon = true; }
+  if (cartoon && gl) { const c = lienzo.cloneNode(); lienzo.replaceWith(c); lienzo = c; }   // un lienzo que ya dio WebGL no sirve para dibujar en 2D
+  const ligera = par.get('calidad') === 'ligera'; if (ligera) tope = 1; if (par.get('calidad') === 'alta') { nivel = 3; fijo = true; }
+  const cae = () => { caidas(caidas() + 1); location.reload(); }, sigueSin = e => { console.error(e); if (cartoon) { memoria('showroom-cinta', 1); location.reload(); } else if (gl.isContextLost()) cae(); else aCartoon(); };
+  if (!cartoon) lienzo.addEventListener('webglcontextlost', e => { e.preventDefault(); if (mundo) cae(); });
   let M;
-  try { M = await Promise.all([import('three'), import('../mundo/mundo.js'), import('../mundo/guia.js'), import('../mundo/portada.js'), import('../mundo/piezas.js'), import('../mundo/agente3d.js'), import('three/addons/utils/SkeletonUtils.js')]); THREE = M[0]; }
+  try { M = await Promise.all(cartoon ? [import('three'), import('../mundo/dibujo.js'), import('../mundo/guia.js'), null, null, import('../mundo/agente3d.js')] : [import('three'), import('../mundo/mundo.js'), import('../mundo/guia.js'), import('../mundo/portada.js'), import('../mundo/piezas.js'), import('../mundo/agente3d.js'), import('three/addons/utils/SkeletonUtils.js')]); THREE = M[0]; }
   catch (e) { return sigueSin(e); }
-  const [, { Mundo, conSonda, nuevaSonda, cargador }, { Guia, cargaGuia }, { Portada }, { Piezas }, { Agente3D }, { clone }] = M, conPortada = !par.has('obra') && !par.has('ver'); let pM = 0, pG = 0;
+  const [, { Mundo, conSonda, nuevaSonda, cargador, Dibujo, CuerpoDibujo, PortadaDibujo }, { Guia, Cuerpo, cargaGuia }, tP, tZ, { Agente3D }, tC] = M, clone = tC?.clone, conPortada = !par.has('obra') && !par.has('ver'); let pM = 0, pG = 0;
   const avance = () => barra(.05 + .75 * pM + .2 * pG); avance();
   try {
-    renderer = new THREE.WebGLRenderer({ canvas: lienzo, context: gl, antialias: true }); renderer.toneMapping = THREE.NeutralToneMapping; renderer.toneMappingExposure = 1.06; renderer.autoClear = false; renderer.info.autoReset = true;
-    const chico = tactil.matches || navigator.deviceMemory < 4; const w = new Mundo(renderer, { calidad: ligera || chico || par.get('calidad') === 'media' ? 'media' : 'alta' });
-    const [, g] = await Promise.all([w.cargar(p => { pM = p; avance(); }), cargaGuia().then(x => { pG = 1; avance(); return x; }), document.fonts.load('500 40px Outfit', 'Show').catch(() => { }), document.fonts.load('600 40px Outfit', '01').catch(() => { })]);
+    if (!cartoon) { renderer = new THREE.WebGLRenderer({ canvas: lienzo, context: gl, antialias: true }); renderer.toneMapping = THREE.NeutralToneMapping; renderer.toneMappingExposure = 1.06; renderer.autoClear = false; renderer.info.autoReset = true; }
+    const chico = tactil.matches || navigator.deviceMemory < 4; const w = cartoon ? new Dibujo(lienzo) : new Mundo(renderer, { calidad: ligera || chico || par.get('calidad') === 'media' ? 'media' : 'alta' });
+    const [, g] = await Promise.all([w.cargar(p => { pM = p; avance(); }), (cartoon ? Promise.resolve() : cargaGuia()).then(x => { pG = 1; avance(); return x; }), document.fonts.load('500 40px Outfit', 'Show').catch(() => { }), document.fonts.load('600 40px Outfit', '01').catch(() => { })]);
     mundo = w; medios = new Medios(cuelga); obra = numero(par.get('obra')); await medios.posters(() => { }, obra); cuelga(obra); mundo.rotula(OBRAS.map(o => o.corto));
-    guia = new Guia(mundo, g, clone); agente3d = new Agente3D(mundo); piezas = new Piezas(mundo); mapa = new Minimapa($('mapa').firstElementChild, mundo); creaMarcas();
-    if (conPortada) { portada = new Portada(mundo, g, clone); const s = mundo.d.inicio; guia.coloca(s[0], s[1], Math.PI); guia.vuela(1e7); estado = 'portada'; museo.classList.add('portada'); }
-    controles(); botonPausa(); ponNivel(nivel); if (!conPortada) directo(obra); else rotula();
-    renderer.compile(mundo.escena, mundo.camara); avanza(1 / 60); if (portada) { portada.avanzar(1 / 60, pausado); portada.dibujar(); } else { for (let i = 0; i < 90; i++) guia.camara(1 / 30, aqui, 0, calma); mundo.dibujar(); }
+    guia = new Guia(mundo, cartoon ? new CuerpoDibujo(mundo) : new Cuerpo(g, clone)); agente3d = new Agente3D(mundo); piezas = cartoon ? { avanzar() { } } : new tZ.Piezas(mundo);
+    if (cartoon) { mundo.cuerpo = guia.c; mundo.guia3d = guia; mundo.agente = agente3d; for (const v of mundo.visitas) guia.cir.push([v.x, v.z, .38]); museo.classList.add('cartoon'); const a = (h, t) => { const e = document.createElement('a'); e.className = 'claro'; e.href = h; e.textContent = t; $('m-final').after(e); }; a('?cinta', 'Ver en video'); if (gl || pedido) a('?calidad=ligera', 'Probar en 3D completo'); }
+    mapa = new Minimapa($('mapa').firstElementChild, mundo); creaMarcas();
+    if (conPortada) { portada = cartoon ? new PortadaDibujo(mundo) : new tP.Portada(mundo, g, clone); const s = mundo.d.inicio; guia.coloca(s[0], s[1], Math.PI); guia.vuela(1e7); estado = 'portada'; museo.classList.add('portada'); }
+    controles(); botonPausa(); cartoon ? mide() : ponNivel(nivel); if (!conPortada) directo(obra); else rotula();
+    renderer?.compile(mundo.escena, mundo.camara); avanza(1 / 60); if (portada) { portada.avanzar(1 / 60, pausado); portada.dibujar(); } else { for (let i = 0; i < 90; i++) guia.camara(1 / 30, aqui, 0, calma); mundo.dibujar(); }
     listo = true; const en = $('entrar'); en.removeAttribute('aria-disabled'); en.innerHTML = 'Entrar al showroom <span aria-hidden="true">→</span>'; pideVideos();
   } catch (e) { return sigueSin(e); }
   barra(1);
   new ResizeObserver(mide).observe(lienzo);
   requestAnimationFrame(ms => { ultimo = ms; requestAnimationFrame(cuadro); $('velo').classList.add('fuera'); });
   if (par.has('ver') && !conPortada) abre(obra, false); if (par.has('noche')) alternaNoche();
-  const calmo = window.requestIdleCallback || (f => setTimeout(f, 1500)); alSubir = () => { alSubir = null; if (!ligera) calmo(() => invita(clone, cargador, conSonda, nuevaSonda), { timeout: 3000 }); }; if (nivel >= 2 || tactil.matches) alSubir();
+  const calmo = window.requestIdleCallback || (f => setTimeout(f, 1500)); alSubir = () => { alSubir = null; if (!ligera && !cartoon) calmo(() => invita(clone, cargador, conSonda, nuevaSonda), { timeout: 3000 }); }; if (nivel >= 2 || tactil.matches) alSubir();
   calmo(async () => { if (!navigator.connection?.saveData) mundo?.cargarNoche().catch(() => { }); }, { timeout: 4000 });
   window.__museo = {
-    estado: () => ({ estado, aqui: aqui + 1, obra: obra + 1, rumbo, vistas: [...vistas].map(k => k + 1), pos: guia.p.toArray().map(x => +x.toFixed(2)), giro: +guia.giro.toFixed(2), vel: +guia.vel?.toFixed(2), foco: +guia.cam.foco.toFixed(2), cerca, vista: vista.open, menu: menu.open, cierre: cierre.open, vivo, enFicha, pausado, noche, nivel, tope, ligera, caidas: caidas(), reflejo: !mundo.sinReflejo, gente: gente?.length, dibujos: renderer.info.render, videos: medios.obras.map(o => o.el ? (o.el.paused ? 'pausa' : 'marcha') + (o.listo ? '' : '?') : o.roto ? 'sin' : '-') }),
+    estado: () => ({ estado, aqui: aqui + 1, obra: obra + 1, rumbo, vistas: [...vistas].map(k => k + 1), pos: guia.p.toArray().map(x => +x.toFixed(2)), giro: +guia.giro.toFixed(2), vel: +guia.vel?.toFixed(2), foco: +guia.cam.foco.toFixed(2), cerca, vista: vista.open, menu: menu.open, cierre: cierre.open, vivo, enFicha, pausado, noche, cartoon, nivel, tope, ligera, caidas: caidas(), escala: mundo.escala, reflejo: !mundo.sinReflejo, gente: gente?.length, dibujos: renderer?.info.render, videos: medios.obras.map(o => o.el ? (o.el.paused ? 'pausa' : 'marcha') + (o.listo ? '' : '?') : o.roto ? 'sin' : '-') }),
     corre: (s, paso = 1 / 30) => { for (let t = 0; t < s && estado === 'mundo'; t += paso) avanza(paso); sucio = true; }, mundo: () => mundo, guia: () => guia, portada: () => portada, avanza, ve, entra, vigila,
   };
 }

@@ -26,9 +26,9 @@ Vive en `docs/museo/` (enlace «Entrar al showroom» en la demo; la dirección s
 - **Día y noche** (`N`), pausa (`P`), mapa y sonido están arriba a la derecha.
 - `museo/?obra=3` entra directamente en esa estación y `?obra=3&ver` abre su ficha. `?noche` empieza de noche.
 - Con «reducir movimiento» activado en el sistema no hay vuelos de cámara: la guía aparece directamente en cada estación y todo empieza en pausa.
-- **Se abre en cualquier computadora, sin configurar nada.** El 3D empieza con calidad baja y sube solo mientras el equipo mantenga el ritmo; si se traba, baja y se queda ahí.
-- Si no hay tarjeta gráfica, el navegador no da 3D o va demasiado lento, la página pasa sola al **recorrido grabado**: los mismos viajes entre estaciones en video, con los mismos botones, fichas y enlaces, y el video de cada estación vivo dentro de su pantalla. Usa `src/museo/app/cinta.js`.
-- Para probar cada versión: `?calidad=alta`, `?calidad=ligera`, `?cinta` (recorrido grabado) y `?plano` (texto y videos).
+- **Se abre en cualquier computadora, sin configurar nada.** Con una tarjeta gráfica que aguante sale el 3D completo: empieza con calidad baja y sube solo mientras el equipo mantenga el ritmo.
+- Si no hay tarjeta gráfica, el navegador no da 3D, la gráfica se cae o va demasiado lenta, sale la **versión cartoon**: el mismo showroom en low poly, con los mismos controles, estaciones, fichas, noche y minimapa. Se dibuja solo con el procesador (Canvas 2D, `src/museo/mundo/tinta.js` y `dibujo.js`) y también ajusta su nitidez al equipo.
+- Para probar cada versión: `?calidad=alta`, `?calidad=ligera`, `?cartoon`, `?cinta` (el recorrido en video) y `?plano` (texto y videos).
 
 ### Cambiar el mundo
 

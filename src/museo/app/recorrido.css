@@ -118,3 +118,7 @@
 .c-pantalla.on{opacity:1;visibility:visible}.c-pantalla video{display:block;width:100%;height:100%;object-fit:cover}
 .encinta .minimapa,.encinta .teclas,.encinta .tactil,.encinta #b-mapa,.encinta #b-noche,.encinta .bienvenida .enlace,.encinta .marca3d{display:none!important}
 @media (max-aspect-ratio:1/1){.recorrido .c-escena{-webkit-mask-image:linear-gradient(#000 88%,transparent);mask-image:linear-gradient(#000 88%,transparent)}}
+
+/* versión cartoon: tinta y bordes más marcados también en la interfaz */
+.cartoon .estacion,.cartoon .marca3d,.cartoon .dice,.cartoon .minimapa,.cartoon.recorrido .sup .marca{outline:2.5px solid #1c2942;outline-offset:-1px}
+.cartoon .marca3d.sigue{outline-color:#1c2942}

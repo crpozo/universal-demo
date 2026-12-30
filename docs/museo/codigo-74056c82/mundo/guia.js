@@ -21,8 +21,8 @@ export class Cuerpo {
 }
 
 export class Guia {
-  constructor(mundo, gltf, clona) {
-    this.m = mundo; this.c = new Cuerpo(gltf, clona); this.c.raiz.visible = false; mundo.escena.add(this.c.raiz); this.p = V(0, 0, 0); this.v = V(); this.giro = PI; this.mov = { x: 0, z: 0, turbo: false }; this.lado = 0; this.h = 0; this.ruta = null;
+  constructor(mundo, cuerpo) {
+    this.m = mundo; this.c = cuerpo; this.c.raiz.visible = false; mundo.escena.add(this.c.raiz); this.p = V(0, 0, 0); this.v = V(); this.giro = PI; this.mov = { x: 0, z: 0, turbo: false }; this.lado = 0; this.h = 0; this.ruta = null;
     this.cam = { yaw: 0, pitch: .12, dist: 5.2, libre: 0, p: V(), t: V(), foco: 0, k: -1, quieta: 0, vuelo: null, listo: false }; this.#red(); this.#estela();
   }
   // ---- terreno
@@ -100,5 +100,5 @@ export class Guia {
     if (abs(a.fov - fv) > .01) { a.fov = fv; a.updateProjectionMatrix(); } a.lookAt(mira); a.updateMatrixWorld();
   }
   /** Vuelo de llegada: de una vista aérea hasta quedar detrás de la guía. */
-  vuela(dura, fin) { const c = this.cam, x = this.p.x, z = this.p.z; c.vuelo = { t: 0, dura, fin, m: V(0, 2.5, -2), c: new THREE.CatmullRomCurve3([V(-46, 27, 52), V(-25, 14.5, 49), V(-8, 6.2, z + 11), V(x, 2.2, z + 5.6)]) }; }
+  vuela(dura, fin) { const c = this.cam, x = this.p.x, z = this.p.z, bajo = this.m.vueloBajo; c.vuelo = { t: 0, dura, fin, m: V(0, bajo ? 3.4 : 2.5, -2), c: new THREE.CatmullRomCurve3(bajo ? [V(-15, 4.9, 62), V(-9, 4.2, 52), V(-3, 3.0, z + 10), V(x, 2.2, z + 5.6)] : [V(-46, 27, 52), V(-25, 14.5, 49), V(-8, 6.2, z + 11), V(x, 2.2, z + 5.6)]) }; }
 }
