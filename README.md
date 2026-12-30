@@ -17,7 +17,7 @@ Abre http://localhost:8000. Edita los archivos de `src/` y vuelve a ejecutar `co
 
 ## El showroom
 
-El botón «Entrar al showroom» abre `/showroom/`. El recorrido vertical de `src/showroom/index.html` usa datos de ejemplo hasta que se elijan los proyectos. La última escena enlaza al museo.
+El botón «Showroom» abre `/showroom/`. El recorrido vertical de `src/showroom/index.html` usa datos de ejemplo hasta que se elijan los proyectos. La última escena enlaza al museo.
 
 ## El museo 3D
 

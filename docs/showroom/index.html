@@ -45,7 +45,13 @@ p{color:#4c4a55;line-height:1.5;max-width:390px;margin:0 0 26px}
 #count{display:block;margin-top:10px;font:14px Plex,monospace;color:#326c62}
 #menu{border:0;border-radius:22px;padding:30px;width:min(430px,90%);box-shadow:0 20px 100px #0e0d1222}
 #menu::backdrop{background:#0e0d1240}
-#menu button{display:block;text-align:left;width:100%;padding:17px 0;border-bottom:1px solid #eee}
+#menu button,#menu a{display:block;text-align:left;width:100%;padding:15px 0;border-bottom:1px solid #eee}
+header nav{display:flex;align-items:center;gap:clamp(12px,3vw,48px)}
+@media(max-width:600px){
+ header{left:4%;right:4%}header img{width:24vw}
+ header nav{gap:3vw}header a,header button{font-size:clamp(9px,2.6vw,12px);letter-spacing:.03em}
+ header nav span{display:none}
+}
 @media(hover:hover){button:hover:not(.cta),a:hover:not(.cta){color:#397e74}.cta:hover{background:black}}
 @media(max-width:740px) and (orientation:portrait){
 header,footer{height:9%}img{width:112px}small,button,a,.label{font-size:10px}
@@ -62,7 +68,7 @@ h1,h2{font-size:8vh;margin:8px 0}p,.paper{font-size:3.5vh;margin-bottom:6px}.pap
 </style>
 <main>
 <canvas aria-hidden="true"></canvas>
-<header><img src="./logo.webp" alt="MindfulTech"><button id="indexBtn">Índice　＋</button></header>
+<header><img src="./logo.webp" alt="MindfulTech"><nav aria-label="Experiencias"><a href="../">Demo<span> de la oficina</span></a><a href="../museo/">Museo 3D</a><button id="indexBtn">Índice ＋</button></nav></header>
 <section><article><small class="label">Showroom · MindfulTech</small><h1>La empresa<br>que aprende.</h1><p>Sigue una venta desde la hoja de cálculo hasta el correo del cliente.</p></article></section>
 <section><article><small class="label">01 / Ventas</small><h2>¿Qué cifra<br>es la buena?</h2><p>Hay dos registros de la misma venta. Antes de cerrar el reporte, hay que saber qué pasó.</p></article>
 <div class="paper"><small>ventas_FINAL_v7.xlsx</small>
@@ -81,7 +87,7 @@ h1,h2{font-size:8vh;margin:8px 0}p,.paper{font-size:3.5vh;margin-bottom:6px}.pap
 <section><article><small class="label">Fin del recorrido</small><h2>Entra en<br>la isla de la IA.</h2><p>Recorre las seis estaciones de la empresa en 3D y descubre cómo trabaja el agente en cada una.</p><a class="cta" href="../museo/">Visitar el museo ↗</a></article></section>
 <footer><small id="step"></small><div class="line"><i id="bar"></i></div><button id="next">Baja para explorar ↓</button></footer>
 </main>
-<dialog id="menu"><button id="closeBtn">Cerrar　×</button></dialog>
+<dialog id="menu"><button id="closeBtn">Cerrar　×</button><a href="../">Demo de la oficina ↗</a><a href="../museo/">Museo 3D ↗</a></dialog>
 <div id="intro"><div>
 <svg id="brain" viewBox="-6 -6 246 226" aria-hidden="true" fill="#43b69b">
  <g stroke="#43b69b">
