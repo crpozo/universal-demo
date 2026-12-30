@@ -3,13 +3,13 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#080c12">
+<meta name="theme-color" content="#f7faf9">
 <title>Dentro del cerebro · Showroom de MindfulTech</title>
 <meta name="description" content="Explora el cerebro de una empresa en 3D y descubre cómo un agente de IA conecta herramientas, prepara respuestas y deja la aprobación en tus manos.">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Cpath d='M4 20 10 9 14 28 26 31 23 18 33 8' fill='none' stroke='%2331ac9a' stroke-width='5'/%3E%3Cg fill='%2331ac9a'%3E%3Ccircle cx='10' cy='9' r='5'/%3E%3Ccircle cx='14' cy='28' r='5'/%3E%3Ccircle cx='26' cy='31' r='5'/%3E%3Ccircle cx='33' cy='8' r='5'/%3E%3C/g%3E%3C/svg%3E">
-<link rel="stylesheet" href="./cerebro/viaje.css?v=d54def7a">
+<link rel="stylesheet" href="./cerebro/viaje.css?v=dd5996e7">
 </head>
-<body class="night" data-step="0">
+<body data-step="0">
 <canvas id="space" aria-hidden="true"></canvas>
 <canvas id="volume" aria-hidden="true"></canvas>
 <header>
@@ -26,40 +26,35 @@
 <div class="copy"><h2>Tu empresa<br>ya piensa.</h2><p>Solo que cada parte piensa por su lado.</p></div>
 <div id="tools"></div><span id="toolname" role="status"></span>
 </section>
-
+<section id="iris" hidden><h2 id="dive">Entra.</h2></section>
 <section id="woods" hidden><h2>Aquí vive todo lo que<br>tu equipo sabe.</h2></section>
 <section id="join" hidden>
 <h2>Falta una conexión.</h2>
-<button id="terminal" aria-label="Arrastrar hacia el receptor o pulsar para conectar"></button>
-<div class="low"><button id="connect" class="pill">Mantén presionado para cerrar el circuito</button>
-<button id="single">Conectar con un clic</button><span id="bridge" role="status"></span></div>
+<p id="bridge">Desliza para conectar los dos extremos.</p>
 </section>
 <section id="axon" hidden>
-<div id="gate"><small>El agente</small>
-<ol id="steps"><li>Recibe</li><li>Consulta</li><li>Prepara</li></ol></div>
-<div id="labels" aria-hidden="true"><span>Correo</span><span>CRM</span><span>Operaciones</span></div>
-<div class="low"><p id="action" role="status"></p>
-<button class="pill" id="approve" disabled>Aprobar entrega →</button><small id="demo">Simulación · No se enviará ningún mensaje</small></div>
+<div id="gate"><small>El agente</small><h2>Recibe</h2></div>
+<div class="low"><p id="action">Llega un correo del cliente.</p>
+<button class="pill" id="approve" hidden>Aprobar entrega <span>↗</span></button><small id="demo" hidden>Simulación · No se enviará ningún mensaje</small></div>
 </section>
-<section id="awake" hidden><h2 id="learn">Cuando todo se conecta,<br>la empresa aprende.</h2>
-<div id="end">
-<div class="copy"><h2>¿Qué conectamos<br>primero?</h2><p>Cuéntanos qué quieres automatizar.</p>
-<a class="pill" href="https://mindfultech.ec/contact/">Hablar con MindfulTech ↗</a>
-<div class="links"><a href="../">Oficina</a><a href="../museo/">Museo 3D</a><button id="examples">De la idea a la práctica</button><button id="restart">Repetir ↻</button></div></div>
-
-</div></section>
-</main>
-<dialog id="gallery"><button data-close aria-label="Cerrar">×</button>
+<section id="gallery" hidden>
 <h2>De la idea a la práctica.</h2>
 <div id="panes"></div>
 <div class="low"><a class="quiet" href="./ventas.html" target="_blank" rel="noopener">Explorar el ejemplo de ventas ↗</a></div>
-</dialog>
+</section>
+<section id="awake" hidden><h2>Cuando todo se conecta,<br>la empresa aprende.</h2></section>
+<section id="end" hidden>
+<div class="copy"><h2>¿Qué conectamos<br>primero?</h2><p>Cuéntanos qué quieres automatizar.</p>
+<a class="pill" href="https://mindfultech.ec/contact/">Hablar con MindfulTech ↗</a>
+<div class="links"><a href="../">Oficina</a><a href="../museo/">Museo 3D</a><button id="restart">Repetir ↻</button></div></div>
 
+</section>
+</main>
 <dialog id="index"><div class="row"><small>Dentro del cerebro</small><button data-close aria-label="Cerrar">×</button></div><div id="chapters"></div>
 <div class="links"><a href="./ventas.html">Ventas</a><a href="../">Oficina</a><a href="../museo/">Museo 3D</a></div>
 <button id="motion" aria-pressed="false">Reducir movimiento</button></dialog>
 <dialog id="detail"><div class="row"><small id="idcase"></small><button data-close aria-label="Cerrar">×</button></div><h2 id="casename"></h2><p id="description"></p><a id="caseurl" target="_blank" rel="noopener" class="pill" hidden>Ver proyecto ↗</a></dialog>
 <noscript>Este recorrido necesita JavaScript. <a href="../">Volver a la oficina</a></noscript>
 <script type="importmap">{"imports":{"three":"../museo/codigo-549b22eb/app/lib/three.module.min.js"}}</script>
-<script type="module" src="./cerebro/viaje.js?v=d54def7a"></script>
+<script type="module" src="./cerebro/viaje.js?v=dd5996e7"></script>
 </body></html>
