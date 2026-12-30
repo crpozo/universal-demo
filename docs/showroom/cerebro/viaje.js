@@ -1,7 +1,7 @@
-import {makeScene,clamp,ease} from './escena.js?v=dd5996e7';
+import {network,rig,light,clamp,ease} from './escena.js?v=d54def7a';
 const $=id=>document.getElementById(id);
-const chapters=['Dentro del cerebro','La empresa','El iris','El bosque','La conexión','El agente','Ejemplo de ventas','El despertar','Tu punto'];
-const names=['Facturas','WhatsApp','Inventario','Correo','Excel','CRM','Documentos','Cámaras'];
+const chapters=['Dentro del cerebro','La empresa','El bosque','La conexión','El agente','El despertar'];
+const names=['Facturas','WhatsApp','Inventario','Correo','CRM'];
 // Se completarán solo con proyectos autorizados para publicación.
 const projects=['Recibe','Lee','Trabaja','Entrega'].map((name,i)=>({
  name,description:[
@@ -12,11 +12,11 @@ const projects=['Recibe','Lee','Trabaja','Entrega'].map((name,i)=>({
  ][i],url:''
 }));
 const sections=[...document.querySelectorAll('section')];
-const scene=makeScene($('space'));
+const net=network(),view=rig(net),gallery=$('gallery');
 const reduced=matchMedia('(prefers-reduced-motion: reduce)');
-const s={step:0,x:innerWidth*.5,y:innerHeight*.5,tool:-1,tools:[],tip:$('toolname'),connected:false,approved:false,reduced:reduced.matches,depth:false};
+const s={step:0,tool:-1,tools:[],tip:$('toolname'),connected:false,approved:false,reduced:reduced.matches};
 const menu=$('index'),detail=$('detail');
-const paused=()=>document.hidden||menu.open||detail.open;
+const paused=()=>document.hidden||menu.open||detail.open||gallery.open;
 s.place=(el,x,y)=>{
  const key=Math.round(x)+' '+Math.round(y);
  if(el._last!==key){el.style.left=x+'px';el.style.top=y+'px';el._last=key}
@@ -69,18 +69,25 @@ projects.forEach((item,i)=>{
  tile.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"><path d="'+icons[i]+'"/></svg>';
  b.append(id,tile,title)
 });
-const stops=[0,1.15,2.23,3.47,4.92,6.35,9.98,11.56,13];
-const boundaries=[.62,1.76,2.74,4.24,5.66,9.32,10.85,12.27];
-let engine,gate=-1,dirty=true,slow=0,low=false,time=0,previous=0,lastPaint=0;
-let px=innerWidth*.5,py=innerHeight*.5;
-const targets=[0,1.15,2.23,3.5,4.85,6.2,10,11.65,13];
+const stops=[0,.18,.38,.55,.72,.89];
+const borders=[.105,.299,.465,.636,.806];
+let previous=0,dirty=true,low=false,slow=0,target=0,px=0,py=0;
+let driver,started=-1,connectedAt=-10,approvedAt=-10,drag=null,auto=false;
+const mouse=matchMedia('(hover:hover) and (pointer:fine)');
+s.terminal=$('terminal');s.labels=[...$('labels').children];
+Object.assign(s,{step:-1,p:0,time:0,mx:0,my:0,fill:0,stage:-1});
+function readScroll(){
+ target=clamp(scrollY/Math.max(1,document.documentElement.scrollHeight-innerHeight));dirty=true
+}
+readScroll();s.p=target;
 function seek(i){
- menu.close();scrollTo({top:(document.documentElement.scrollHeight-innerHeight)*targets[i]/13,behavior:'instant'});
- dirty=true
+ menu.close();scrollTo({top:(document.documentElement.scrollHeight-innerHeight)*stops[i],behavior:'instant'});
+ readScroll();s.p=target
 }
 chapters.forEach((name,i)=>button('chapters',name,()=>seek(i)));
 $('menu').onclick=()=>menu.showModal();
-for(const d of [menu,detail]){
+$('examples').onclick=()=>gallery.showModal();
+for(const d of [menu,detail,gallery]){
  d.onclose=()=>{dirty=true;previous=performance.now()};
  d.querySelector('[data-close]').onclick=()=>d.close()
 }
@@ -89,72 +96,138 @@ function motion(v){
  $('motion').textContent=v?'Activar movimiento':'Reducir movimiento';dirty=true
 }
 motion(s.reduced);reduced.onchange=e=>motion(e.matches);$('motion').onclick=()=>motion(!s.reduced);
-$('restart').onclick=()=>{s.approved=false;seek(0)};
-$('approve').onclick=()=>{s.approved=true;dirty=true;fx(232,.45)};
-function updateGate(k){
- if(k===gate)return;
- gate=k;
- $('gate').querySelector('h2').textContent=['Recibe','Lee','Trabaja','Entrega','Entregado'][k];
- $('action').textContent=['Llega un correo del cliente.','El agente identifica la factura.','Prepara la respuesta con el importe correcto.','Tú das el visto bueno.','Entrega simulada. Tú mantienes el control.'][k];
- $('approve').hidden=$('demo').hidden=k!==3;
- if(k!==3)fx(110,.32);
- if(!s.reduced)$('gate').animate([{opacity:0,transform:'translateY(-50%) scale(.84)'},{opacity:1,transform:'translateY(-50%) scale(1)'}],{duration:550,easing:'ease-out'})
+function resetAgent(){
+ s.approved=false;approvedAt=-10;started=s.time;s.stage=-1;dirty=true
+}
+$('restart').onclick=()=>{
+ s.connected=false;connectedAt=-10;s.fill=0;auto=false;resetAgent();seek(0)
+};
+$('approve').onclick=()=>{
+ if(s.approved){resetAgent();return}
+ if(s.stage!==2)return;
+ s.approved=true;approvedAt=s.time;dirty=true;fx(232,.45)
+};
+function agent(){
+ const age=s.time-started;
+ const k=s.approved?3:age<1.25?0:age<2.75?1:2;
+ s.run=s.reduced?.55:clamp(k===0?age/1.25:(age-1.25)/1.5);
+ if(k===s.stage)return;
+ s.stage=k;
+ [...$('steps').children].forEach((el,i)=>{
+  el.classList.toggle('done',i<k);
+  if(i===k)el.setAttribute('aria-current','step');else el.removeAttribute('aria-current')
+ });
+ s.labels.forEach((el,i)=>el.classList.toggle('lit',k===0?i===0:k===1?i>0:k===3));
+ $('action').textContent=['Llega un correo del cliente.','Consulta CRM y Operaciones.','Borrador listo para revisión.','Entrega simulada en 4 s · Flujo completado'][k];
+ $('approve').disabled=k<2;
+ $('approve').textContent=k===3?'Repetir simulación ↻':'Aprobar entrega →';
+ $('demo').hidden=k===3;
+ if(k<3)fx(110+k*40,.32)
+}
+function showCircuit(){
+ $('join').firstElementChild.textContent=s.connected?'La señal ya circula.':'Falta una conexión.';
+ for(const id of ['terminal','connect','single'])$(id).hidden=s.connected;
+ $('bridge').textContent=s.connected?'Circuito cerrado ↓':''
+}
+function complete(){
+ if(s.connected)return;
+ s.fill=1;s.connected=true;connectedAt=s.time;drag=null;auto=false;showCircuit();dirty=true;fx(195,.52)
+}
+function cancel(){drag=null;if(!s.connected){auto=false;s.fill=0;dirty=true}}
+for(const el of [s.terminal,$('connect')]){
+ el.onpointerdown=e=>{
+  if(!e.isPrimary||e.button!==0||s.connected)return;
+  el.setPointerCapture(e.pointerId);
+  drag={id:e.pointerId,x:e.clientX,y:e.clientY,tip:el===s.terminal,from:s.time,moved:false};
+  auto=false;dirty=true
+ };
+ el.onpointermove=e=>{
+  if(!drag||drag.id!==e.pointerId||!drag.tip)return;
+  const dx=e.clientX-drag.x;
+  if(Math.abs(dx)>6)drag.moved=true;
+  if(!drag.moved)return;
+  s.fill=clamp(dx/Math.max(1,s.ends[1][0]-s.ends[0][0]));
+  dirty=true;
+  if(s.fill>.87)complete()
+ };
+ el.onpointerup=e=>{
+  if(drag?.id!==e.pointerId)return;
+  const tap=!drag.moved&&s.time-drag.from<.25;
+  cancel();auto=tap
+ };
+ el.onlostpointercapture=el.onpointercancel=e=>{if(drag?.id===e.pointerId)cancel()};
+ el.onclick=e=>{if(e.detail===0)auto=dirty=true}
+}
+$('single').onclick=()=>{auto=dirty=true};
+function circuit(dt){
+ if(!s.connected){
+  if(auto)s.fill=s.reduced?1:clamp(s.fill+dt*2.3);
+  else if(drag&&!drag.moved)s.fill=clamp((s.time-drag.from)/1.08);
+  if(s.fill>=1)complete()
+ }
+ if(s.lastFill!==s.fill){s.lastFill=s.fill;$('connect').style.setProperty('--fill',Math.round(s.fill*100)+'%')}
 }
 function enter(i){
- s.step=i;s.tool=-1;s.tip.textContent='';
+ cancel();s.step=i;s.tool=-1;s.tip.textContent='';
  document.body.dataset.step=i;
- document.body.classList.toggle('night',i>=3&&i<=7);
  sections.forEach((el,k)=>{el.hidden=k!==i;el.inert=k!==i});
  [...$('chapters').children].forEach((b,k)=>b.setAttribute('aria-current',k===i));
- if(i===4||i===7)fx(135,.44)
+ if(i===3)showCircuit();
+ if(i===4&&!s.approved)resetAgent();
+ if(i===3||i===5)fx(135,.44)
 }
 function fallback(){
- document.body.classList.remove('depth');engine=null;s.depth=false;$('volume').hidden=true;dirty=true
+ $('volume').hidden=true;
+ driver=light($('space'),net,view);dirty=true
 }
 if(window.WebGL2RenderingContext&&!new URLSearchParams(location.search).has('ligero')){
- import('./volumen.js?v=dd5996e7').then(({volume})=>{
-  engine=volume($('volume'),fallback);s.depth=true;document.body.classList.add('depth');dirty=true
+ import('./volumen.js?v=d54def7a').then(({volume})=>{
+  driver=volume($('volume'),net,view,fallback);dirty=true
  }).catch(fallback)
-}
-addEventListener('pointermove',e=>{if(!paused()&&!s.reduced){px=e.clientX;py=e.clientY}},{passive:true});
-addEventListener('resize',()=>{scene.resize();engine?.resize(low);dirty=true});
-addEventListener('scroll',()=>dirty=true,{passive:true});
-document.addEventListener('visibilitychange',()=>{previous=performance.now();dirty=true});
+}else fallback();
+addEventListener('pointermove',e=>{
+ if(mouse.matches&&e.pointerType==='mouse'&&!paused()){px=e.clientX*2/innerWidth-1;py=1-e.clientY*2/innerHeight}
+},{passive:true});
+addEventListener('resize',()=>{view.resize();driver?.resize(low);readScroll()});
+addEventListener('scroll',readScroll,{passive:true});
+document.addEventListener('visibilitychange',()=>{cancel();previous=performance.now();dirty=true});
+const windowAt=(a,b,c,d)=>ease((s.p-a)/(b-a))*(1-ease((s.p-c)/(d-c)));
 function frame(ms){
  requestAnimationFrame(frame);
- if(paused()){previous=ms;return}
- if(ms-lastPaint<(low?48:32))return;
- if(s.reduced&&!dirty)return;
- const dt=ms-previous;previous=ms;
- if(dt>72&&dt<400)slow++;else slow=Math.max(0,slow-.5);
- if(slow>8&&!low){low=true;scene.reduce();engine?.resize(true)}
- lastPaint=ms;dirty=false;
- if(!s.reduced)time+=Math.min(60,dt)/1000;
- const u=13*clamp(scrollY/Math.max(1,document.documentElement.scrollHeight-innerHeight));
- const i=boundaries.filter(v=>u>=v).length;
+ const dt=Math.max(0,Math.min(.25,(ms-previous)/1000));previous=ms;
+ if(paused()){if(drag)cancel();return}
+ if(s.reduced&&!dirty&&!drag&&!auto&&!(s.step===4&&s.stage<2))return;
+ if(dt>.023)slow++;else slow=Math.max(0,slow-.5);
+ if(slow>12&&!low){low=true;driver?.resize(true)}
+ dirty=false;s.time+=dt;
+ const smooth=1-Math.exp(-dt*10);
+ s.p+= (target-s.p)*smooth;
+ if(Math.abs(target-s.p)<.00008)s.p=target;
+ const i=borders.filter(v=>(s.reduced?target:s.p)>=v).length;
+ if(s.reduced)s.p=i===5&&target>.935?1:stops[i];
  if(i!==s.step)enter(i);
- const k=i===5?Math.min(3,Math.max(0,Math.floor((u-5.66)/.82))):0;
- if(i===5)updateGate(k===3&&s.approved?4:k);
- s.u=s.reduced?(i===5?6.1+k*.82:stops[i]):u;
- s.fly=ease((s.u-2.2)/.54);
- s.connected=s.u>=4.98;
- s.since=Math.max(0,s.u-4.98)*3.3;
- s.delivery=s.approved?Math.max(0,s.u-8.24)*1.5:0;
- s.x+=(px-s.x)*.14;s.y+=(py-s.y)*.14;
- const left=boundaries[i-1]??-1,right=boundaries[i]??14;
- const fade=s.reduced?1:ease(Math.min(u-left,right-u)/.22);
- s.fade=fade;sections[i].style.opacity=fade;
- const drift=s.reduced?0:Math.min(.58,Math.max(-.58,u-stops[i]));
- const copy=sections[i].querySelector('.copy,h2:not(#dive)');
- if(copy&&![4,5,6].includes(i))copy.style.translate='0 '+(-drift*21)+'vh';
- if(i===4){
-  const text=s.u>=5.29?'La señal ya circula.':'Falta una conexión.';
-  if($('join').firstElementChild.textContent!==text)$('join').firstElementChild.textContent=text;
-  $('bridge').hidden=s.u>=5.29
+ const pointer=!s.reduced&&mouse.matches&&innerWidth>740;
+ s.mx=pointer?s.mx+(px-s.mx)*smooth*.6:0;s.my=pointer?s.my+(py-s.my)*smooth*.6:0;
+ if(i===3)circuit(dt);
+ if(i===4)agent();
+ const fade=s.reduced?1:ease(Math.min(s.p-(borders[i-1]??-1),(borders[i]??2)-s.p)/.023);
+ sections[i].style.opacity=fade;
+ if(i===5){
+  const end=ease((s.p-.915)/.05);
+  $('learn').style.opacity=Math.max(0,1-end*2);
+  $('end').hidden=end<=.5;$('end').style.opacity=Math.max(0,end*2-1)
  }
- const age=i===5?(s.u-5.66)*1.72:i===7?(s.u-10.85)*3:time;
- scene.paint(s,time,age,boundaries);
- if(engine)try{engine.render(s,time)}catch(e){fallback()}
+ s.inside=windowAt(.27,.38,.41,.48);
+ s.join=windowAt(.415,.47,.606,.635);
+ s.agent=windowAt(.635,.66,.78,.84);
+ s.power=Math.max(s.connected?ease((s.p-.466)/.03)*(s.reduced?1:ease((s.time-connectedAt)/.95)):0,ease((s.p-.636)/.045));
+ s.phase=s.reduced?.58:(s.time*.42)%1;
+ s.shock=s.reduced?-10:(s.time-connectedAt)*6;
+ s.delivery=s.reduced?-10:(s.time-approvedAt)*5;
+ if(s.shock>10)s.shock=-10;
+ if(s.delivery>10)s.delivery=-10;
+ view.update(s);view.layout(s);
+ driver?.render(s)
 }
 document.fonts.ready.then(()=>{dirty=true});
-s.step=-1;requestAnimationFrame(frame);
+requestAnimationFrame(frame);
