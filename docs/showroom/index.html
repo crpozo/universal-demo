@@ -8,6 +8,8 @@
 @font-face{font-family:Plex;src:url(./fuentes/ibm-plex-mono-latin-500-normal.woff2)}
 *{box-sizing:border-box}
 body{margin:0;height:600vh;color:#0e0d12;background:#fff;font:500 18px Outfit,Arial,sans-serif}
+html{scroll-snap-type:y mandatory}
+.stops i{display:block;height:100vh;scroll-snap-align:start;pointer-events:none}
 main,canvas,#intro{position:fixed;inset:0}
 main{overflow:hidden}
 header:before,footer:before{content:"";position:absolute;inset:0 -8%;z-index:-1;background:linear-gradient(white 65%,#ffffff00)}
@@ -65,26 +67,99 @@ p{font-size:16px;margin-bottom:12px}.paper{width:100%;font-size:min(4vw,2vh);pad
 h1,h2{font-size:8vh;margin:8px 0}p,.paper{font-size:3.5vh;margin-bottom:6px}.paper{padding:12px}img{width:90px}.cta{padding:9px}
 }
 @media(prefers-reduced-motion:reduce){#intro{transition:none}}
+/* Cada escena tiene su propio escenario. */
+:root{--out:cubic-bezier(.23,1,.32,1);--sweep:cubic-bezier(.77,0,.175,1)}
+.replay{border-bottom:1px solid #50978d}
+.ledger{width:48%;position:relative;perspective:1100px}
+.ledger .paper{width:100%;position:relative;transform:rotateY(-9deg) rotateX(6deg);background:white}
+.ledger:before,.ledger:after{content:"";position:absolute;inset:0;transform:rotate(5deg);border-radius:20px;background:#b8e4dc;z-index:-1}
+.ledger:after{transform:rotate(-5deg);background:#e4f6f2}
+.grid{display:grid;grid-template-columns:1.6fr 1fr 1fr;padding:1em .4em;border-bottom:1px solid #e4ecec}
+.grid :last-child{text-align:right}
+.match,.copy{border-radius:6px}
+.found .match{background:#e5f7f4}.found .copy{background:#ffe8c8}
+#scanner{position:absolute;left:0;right:0;top:28%;height:2px;background:#259884;box-shadow:0 -6px 22px 5px #69c7b9;opacity:0}
+#flag{position:absolute;top:94%;right:4%;padding:14px 19px;background:#0e0d12;color:white;transform:rotate(-4deg);font-size:clamp(14px,1.35vw,22px);border-radius:8px;opacity:0}
+.found #flag{opacity:1}
+.audit{inset:12% 4%}
+.panel{isolation:isolate;overflow:hidden;border-radius:22px;width:100%;height:100%;position:relative;display:flex;align-items:center;justify-content:center;flex-direction:column;text-align:center;padding:18px;background:radial-gradient(ellipse at bottom,#163e43,#0b1020 75%);color:#fff}
+#contours{position:absolute;inset:0;width:100%;height:100%;z-index:-1;fill:none;stroke:#69c7b9;stroke-width:1;opacity:.55}
+.panel h2{font-size:min(4vw,7vh);margin:3vh 0 0;letter-spacing:-.04em}
+.amount{display:flex;gap:1vw;align-items:baseline;color:#96d8ce;letter-spacing:-.06em;font-size:min(13vw,21vh);line-height:1.25;font-variant-numeric:tabular-nums}
+.amount small{font-size:.18em}
+.panel p{color:#c9e2e2;margin:0 0 4vh;max-width:100%}
+.switch{display:flex;padding:4px;border-radius:40px;border:1px solid #ffffff50;background:#0b1020}
+.switch button{color:white;padding:13px 18px;border-radius:30px}
+.switch [aria-pressed=true]{background:#fff;color:#0e0d12}
+.inbox{flex-direction:row-reverse}
+.envelope{position:relative;width:min(37vw,57vh);aspect-ratio:1.62;margin:9vh 0 0 4%;filter:drop-shadow(0 26px 24px #16404226);font-size:clamp(14px,1.55vw,26px)}
+.back,.flap,.pocket{position:absolute;inset:0;background:#409685;border-radius:12px}
+.flap{clip-path:polygon(0 0,100% 0,50% 77%);transform-origin:50% 0;transform:rotateX(180deg);background:linear-gradient(#47a694,#96d8ce)}
+.pocket{clip-path:polygon(0 0,50% 58%,100% 0,100% 100%,0 100%);background:linear-gradient(30deg,#69c7b9 49.7%,#a2e0d5 50%)}
+.pocket:after{content:"";position:absolute;inset:0;clip-path:polygon(0 100%,50% 44%,100% 100%);background:linear-gradient(#73cabc,#b6eae0)}
+.seal{position:absolute;top:45%;left:43%;width:14%;aspect-ratio:1;border-radius:50%;display:grid;place-items:center;background:#0b302f;color:white;font-size:1.25em}
+.letter{position:absolute;inset:-46% 6% 20%;background:white;border-radius:10px;padding:7%;box-shadow:0 0 20px #17493c16}
+.letter .row{border-bottom:1px solid #dae8e6;padding-bottom:4%}
+.letter p{color:#0e0d12;margin:5% 0;line-height:1.3;font-size:1.05em}
+mark{color:inherit;background:#96d8ce;padding:0 .1em}
+.editor{width:48%;font-size:clamp(20px,2.25vw,40px);border-left:2px solid #69c7b9;padding:1em 0 1em 2em}
+.editor p{color:inherit;font-size:1em;line-height:1.36;max-width:100%;margin:1em 0}
+.editor small,.letter small{color:#4c4a55}
+#source{background:#eef8f6;font-size:.6em;border-radius:10px;padding:1em;margin-top:1em}
+#source .row{margin-top:8px}
+#portal{display:block;position:relative;width:min(43vw,65vh);aspect-ratio:1;padding:0;border-radius:50%;outline:1px solid #69c7b9;outline-offset:12px;box-shadow:0 0 0 28px #eef8f6,0 0 0 29px #96d8ce;background:#eef8f6}
+#portal video{width:100%;height:100%;object-fit:cover;border-radius:50%}
+#portal span{position:absolute;right:6%;bottom:6%;border-radius:50%;display:grid;place-items:center;background:#0e0d12;color:white;width:17%;aspect-ratio:1;font-size:min(3vw,5vh)}
+@media(max-width:740px) and (orientation:portrait){
+ .ledger,.editor{width:98%}.ledger .paper{font-size:min(3.7vw,1.9vh)}
+ .inbox{flex-direction:column;gap:min(40vw,22vh)}.envelope{width:min(78vw,40vh);margin:0;font-size:min(4vw,2vh)}
+ .editor{padding:0 0 0 5%;font-size:min(5.7vw,3.1vh)}
+ section.island:last-of-type{justify-content:center;padding:0;gap:6vh}
+ #portal{width:min(69vw,32vh)}#portal span{font-size:5vw}
+ .panel h2{font-size:9vw}.panel p{font-size:14px;max-width:220px}.amount{font-size:16vw;margin:4vh 0}
+ .switch button{font-size:9px;padding:12px 9px}
+ .grid{padding:.8em .2em}
+ #flag{padding:9px 12px;font-size:12px}
+ .sales{padding-bottom:4vh}
+ footer small,footer button{letter-spacing:.04em;font-size:clamp(8px,2.5vw,10px)}
+}
+@media(max-height:530px) and (orientation:landscape){
+ .envelope{font-size:2.6vh}.letter small,.editor small{font-size:9px}.editor{font-size:4vh;padding:.5em}
+ .grid{padding:.55em}.panel p{margin-bottom:2vh}.panel h2{margin-top:1vh}
+}
 </style>
+<div class="stops" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></div>
 <main>
 <canvas aria-hidden="true"></canvas>
 <header><img src="./logo.webp" alt="MindfulTech"><nav aria-label="Experiencias"><a href="../">Demo<span> de la oficina</span></a><a href="../museo/">Museo 3D</a><button id="indexBtn">Índice ＋</button></nav></header>
 <section><article><small class="label">Showroom · MindfulTech</small><h1>La empresa<br>que aprende.</h1><p>Sigue una venta desde la hoja de cálculo hasta el correo del cliente.</p></article></section>
-<section><article><small class="label">01 / Ventas</small><h2>¿Qué cifra<br>es la buena?</h2><p>Hay dos registros de la misma venta. Antes de cerrar el reporte, hay que saber qué pasó.</p></article>
-<div class="paper"><small>ventas_FINAL_v7.xlsx</small>
-<div class="row"><small>Cliente</small><small>Factura</small><small>Importe</small></div>
-<div class="row">Grupo Norte<span>4468</span><span>1.247,50</span></div>
-<div class="row warning">Grupo Norte<span>4468</span><span>1.247,50</span></div>
-<div class="row">Casa Sur<span>4469</span><span>850,00</span></div></div></section>
-<section><article><small class="label">01 / Revisión del agente</small><h2>Una factura,<br>una venta.</h2><p>El agente compara cliente, número e importe. Marca la segunda fila para revisión y la excluye del cálculo provisional.</p></article>
-<div class="paper"><small>Total provisional · USD</small><div class="total">2.097,50</div>
-<div class="row">2 facturas únicas<span class="tag">Verificadas</span></div>
-<div class="row">4468 · Copia<span class="tag warning">Revisar</span></div></div></section>
-<section><article><small class="label">02 / Atención al cliente</small><h2>Entra un<br>mensaje.</h2><p>El cliente quiere confirmar el importe. El agente localiza la factura en el reporte que acabas de ver.</p></article>
-<div class="paper"><small>Bandeja de entrada　 /　 1 nuevo</small><div class="row">Grupo Norte<small>09:42</small></div><p>Hola, ¿me confirman por favor el total de la factura 4468?</p><span class="tag">Factura 4468 encontrada</span></div></section>
-<section><article><small class="label">02 / Respuesta asistida</small><h2>Tú tienes la<br>última palabra.</h2><p>El agente prepara el borrador con el importe verificado. Puedes revisar la referencia antes de aprobarlo.</p></article>
-<div class="paper"><small>Borrador　 /　 Para Grupo Norte</small><p>Hola, el importe de la factura 4468 es de <span style="background:#96d8ce">USD 1.247,50</span>. Quedamos atentos a cualquier consulta.</p><div class="row"><small>Sin enviar</small><button class="cta" id="check">Ver fuente ↗</button></div><small id="source" hidden>ventas_FINAL_v7.xlsx · Fila 2 · Grupo Norte</small></div></section>
-<section><article><small class="label">Fin del recorrido</small><h2>Entra en<br>la isla de la IA.</h2><p>Recorre las seis estaciones de la empresa en 3D y descubre cómo trabaja el agente en cada una.</p><a class="cta" href="../museo/">Visitar el museo ↗</a></article></section>
+<section class="sales"><article><small class="label">01 / Ventas</small><h2>¿Qué cifra<br>es la buena?</h2><p>Grupo Norte figura dos veces. El agente compara el cliente, el número de factura y el importe.</p><button class="replay" id="scanAgain">↻ Repetir análisis</button></article>
+<div class="ledger">
+<div class="paper"><div class="row"><small>Ventas / Diciembre</small><small>USD</small></div>
+<div class="grid"><small>Cliente</small><small>Factura</small><small>Importe</small></div>
+<div class="grid match">Grupo Norte<span>4468</span><span>1.247,50</span></div>
+<div class="grid copy">Grupo Norte<span>4468</span><span>1.247,50</span></div>
+<div class="grid">Casa Sur<span>4469</span><span>850,00</span></div>
+<i id="scanner"></i></div>
+<div id="flag">!　Posible duplicado</div></div></section>
+<section class="audit"><div class="panel">
+<svg viewBox="0 0 1200 620" preserveAspectRatio="xMidYMid slice" aria-hidden="true" id="contours"></svg>
+<small>01　/　Revisión de ventas</small>
+<h2>Una factura, una venta.</h2>
+<div class="amount"><small>USD</small><span id="sum">2.097,50</span></div>
+<p id="explain">2 facturas únicas · Copia de la 4468 excluida</p>
+<div class="switch"><button id="gross" aria-pressed="false">Con duplicado</button><button id="net" aria-pressed="true">Sin duplicado</button></div>
+</div></section>
+<section class="inbox"><article><small class="label">02 / Atención al cliente</small><h2>Entra un<br>mensaje.</h2><p>El agente busca la factura en el reporte que acabas de revisar.</p></article>
+<div class="envelope"><div class="back"></div><div class="flap"></div>
+<div class="letter"><div class="row">Grupo Norte<small>09:42</small></div><p>Hola, ¿me confirman el total de la factura <mark>4468</mark>?</p></div>
+<div class="pocket"></div><div class="seal" aria-hidden="true">✉</div>
+</div></section>
+<section class="draft"><article><small class="label">02 / Respuesta asistida</small><h2>Tú tienes la<br>última palabra.</h2><p>El agente prepara la respuesta. Revisa de dónde sale el importe antes de aprobarla.</p></article>
+<div class="editor"><small>Para　 /　 Grupo Norte</small><p id="reply">Hola, el importe de la factura 4468 es de <mark>USD 1.247,50</mark>. Quedamos atentos a cualquier consulta.</p><div class="row"><small>Sin enviar</small><button class="cta" id="check" aria-expanded="false" aria-controls="source">Ver fuente ↗</button></div>
+<div id="source" hidden><small>Ventas / Fila 2</small><div class="row">Grupo Norte<span>4468</span><span>1.247,50</span></div></div></div></section>
+<section class="island"><article><small class="label">Fin del recorrido</small><h2>Entra en<br>la isla de la IA.</h2><p>Recorre las seis estaciones de la empresa en 3D y descubre cómo trabaja el agente en cada una.</p><a class="cta" href="../museo/">Visitar el museo ↗</a></article>
+<a id="portal" href="../museo/" aria-label="Entrar al museo 3D"><video muted playsinline preload="none" data-poster="../museo/media/recorrido-final-821139ae.webp" data-src="../museo/media/recorrido-final-5908743b.mp4"></video><span>↗</span></a></section>
 <footer><small id="step"></small><div class="line"><i id="bar"></i></div><button id="next">Baja para explorar ↓</button></footer>
 </main>
 <dialog id="menu"><button id="closeBtn">Cerrar　×</button><a href="../">Demo de la oficina ↗</a><a href="../museo/">Museo 3D ↗</a></dialog>
@@ -113,7 +188,100 @@ function go(i){scrollTo({top:i*(document.documentElement.scrollHeight-h)/5,behav
 $('indexBtn').onclick=()=>$('menu').showModal();$('closeBtn').onclick=()=>$('menu').close();
 names.forEach((name,i)=>{let b=document.createElement('button');b.textContent='0'+(i+1)+'　'+name;b.onclick=()=>{$('menu').close();go(i)};$('menu').append(b)});
 $('next').onclick=()=>go((last+1)%6);
-$('check').onclick=()=>{let s=$('source');s.hidden=!s.hidden;$('check').textContent=s.hidden?'Ver fuente ↗':'Ocultar ↑'};
+const easeOut='cubic-bezier(.23,1,.32,1)',sweep='cubic-bezier(.77,0,.175,1)';
+const motion=(el,frames,duration=250,delay=0,easing=easeOut)=>{
+ if(!reduced.matches)return el.animate(frames,{duration,delay,easing,fill:'backwards'})
+};
+const one=q=>document.querySelector(q);
+const ledger=one('.ledger'),vid=one('#portal video');
+const reply=$('reply'),message=reply.innerHTML,words=reply.textContent;
+let scan,typing,counting,value=209750;
+function analyze(){
+ clearTimeout(scan);
+ ledger.getAnimations({subtree:true}).forEach(a=>a.cancel());
+ ledger.classList.remove('found');
+ const finish=()=>{
+  ledger.classList.add('found');
+  motion($('flag'),[{opacity:0,transform:'translateX(24px) rotate(5deg)'},{opacity:1,transform:'rotate(-4deg)'}]);
+  motion(one('.copy'),[{transform:'translateX(0)'},{transform:'translateX(5%)'},{transform:'translateX(0)'}],500);
+ };
+ if(reduced.matches)return finish();
+ motion($('scanner'),[{top:'26%',opacity:0},{opacity:1,offset:.15},{opacity:1,offset:.85},{top:'82%',opacity:0}],750,0,'linear');
+ scan=setTimeout(finish,620)
+}
+$('scanAgain').onclick=analyze;
+const fmt=new Intl.NumberFormat('de-DE',{minimumFractionDigits:2,maximumFractionDigits:2});
+function compare(duplicate){
+ cancelAnimationFrame(counting);
+ $('gross').setAttribute('aria-pressed',duplicate);$('net').setAttribute('aria-pressed',!duplicate);
+ $('explain').textContent=duplicate?'3 filas · La factura 4468 se cuenta dos veces':'2 facturas únicas · Copia de la 4468 excluida';
+ const end=duplicate?334500:209750,from=value,t=performance.now();
+ function tick(now){
+  const f=reduced.matches?1:clamp((now-t)/600);
+  value=Math.round(from+(end-from)*smooth(f));
+  $('sum').textContent=fmt.format(value/100);
+  if(f<1)counting=requestAnimationFrame(tick)
+ }
+ tick(t)
+}
+$('gross').onclick=()=>compare(true);$('net').onclick=()=>compare(false);
+for(let j=0;j<32;j++){
+ const path=document.createElementNS('http://www.w3.org/2000/svg','path');
+ path.setAttribute('d','M -50 '+(185+j*12)+' Q '+(150+j*8)+' 360 '+(220+j*6)+' 690 M 1250 '+(435-j*12)+' Q '+(1050-j*8)+' 260 '+(980-j*6)+' -70');
+ $('contours').append(path)
+}
+function compose(){
+ const t=performance.now();
+ reply.innerHTML=message;
+ if(reduced.matches)return;
+ reply.style.minHeight=reply.offsetHeight+'px';
+ reply.setAttribute('aria-label',words);
+ function tick(now){
+  const f=clamp((now-t)/1450);
+  if(f<1){
+   reply.textContent=words.slice(0,Math.floor(f*words.length))+'▏';
+   typing=requestAnimationFrame(tick)
+  }else{
+   reply.innerHTML=message;reply.style.minHeight='';
+   motion(one('#reply mark'),[{backgroundColor:'transparent'},{backgroundColor:'#96d8ce'}])
+  }
+ }
+ tick(t)
+}
+$('check').onclick=()=>{
+ const source=$('source');source.hidden=!source.hidden;
+ $('check').setAttribute('aria-expanded',!source.hidden);
+ $('check').textContent=source.hidden?'Ver fuente ↗':'Ocultar ↑';
+ if(!source.hidden)motion(source,[{opacity:0,transform:'translateY(-18px)'},{opacity:1,transform:'none'}])
+};
+function chapter(i){
+ clearTimeout(scan);cancelAnimationFrame(typing);cancelAnimationFrame(counting);
+ if(last>=0)scenes[last].getAnimations({subtree:true}).forEach(a=>a.cancel());
+ vid.pause();
+ if(i===1){
+  motion(one('.ledger .paper'),[{transform:'rotateX(42deg) rotateY(-30deg) translateY(15%)'},{transform:'rotateX(6deg) rotateY(-9deg)'}],500);
+  analyze()
+ }else if(i===2){
+  value=334500;compare(false);
+  motion($('contours'),[{transform:'scale(1.6)'},{transform:'scale(1)'}],1000);
+ }else if(i===3){
+  motion(one('.envelope'),[{transform:'translate(-20%,15%) rotate(-12deg)'},{transform:'none'}],500);
+  motion(one('.flap'),[{transform:'rotateX(0deg)'},{transform:'rotateX(180deg)'}],500,0,sweep);
+  motion(one('.letter'),[{transform:'translateY(48%) scale(.87)'},{transform:'none'}],500,250);
+  motion(one('.seal'),[{transform:'scale(.65)',opacity:0},{transform:'none',opacity:1}],250,500);
+ }else if(i===4){
+  $('source').hidden=true;$('check').textContent='Ver fuente ↗';$('check').setAttribute('aria-expanded',false);
+  compose()
+ }else if(i===5){
+  if(!vid.poster)vid.poster=vid.dataset.poster;
+  if(!reduced.matches&&vid.dataset.src){
+   if(!vid.src)vid.src=vid.dataset.src;
+   vid.play().catch(()=>{})
+  }
+  motion($('portal'),[{clipPath:'circle(3% at 50% 50%)'},{clipPath:'circle(68% at 50% 50%)'}],750,0,sweep)
+ }
+ last=i;$('step').textContent='0'+(i+1)+' / 06　'+names[i];$('next').textContent=i===5?'Volver al inicio ↑':i?'Siguiente ↓':'Baja para explorar ↓'
+}
 // Project a bundle of strands along a torus knot. Unwind into waves between cases.
 function sculpture(p,t){
  ctx.clearRect(0,0,w,h);
@@ -122,7 +290,7 @@ function sculpture(p,t){
  const turn=p*1.8+t*.13,ca=Math.cos(turn),sa=Math.sin(turn);
  const glow=ctx.createRadialGradient(cx,cy,0,cx,cy,size*1.8);
  glow.addColorStop(0,'#c5ede6');glow.addColorStop(1,'#ffffff00');ctx.fillStyle=glow;ctx.fillRect(0,0,w,h);
- const strands=mobile?32:54,points=mobile?210:365;
+ const strands=mobile?26:42,points=mobile?165:240;
  for(let j=0;j<strands;j++){
   let f=j/strands,phase=f*Math.PI*2;
   ctx.beginPath();
@@ -137,27 +305,57 @@ function sculpture(p,t){
    if(k===0)ctx.moveTo(px,py);else ctx.lineTo(px,py);
   }
   ctx.strokeStyle=j%7===0?'#0e0d12':j<strands*.5?'#178c81':'#69c7b9';
-  ctx.globalAlpha=(.48+.42*Math.sin(phase)**2)*(1-mid*.72);ctx.lineWidth=j%7===0?.85:1.25;ctx.stroke()
+  ctx.globalAlpha=(1-smooth((p-.4)/.6))*(.48+.42*Math.sin(phase)**2)*(1-mid*.72);ctx.lineWidth=j%7===0?.85:1.25;ctx.stroke()
  }
  ctx.globalAlpha=mid*.9
  const veil=ctx.createLinearGradient(0,0,mobile?0:w,mobile?h:0)
  veil.addColorStop(0,'white');veil.addColorStop(.39,'white');veil.addColorStop(.62,'#ffffff00')
  ctx.fillStyle=veil;ctx.fillRect(0,0,w,h);ctx.globalAlpha=1
 }
-function draw(now){
- const p=clamp(scrollY/(document.documentElement.scrollHeight-h))*5,i=Math.round(p),quiet=reduced.matches;
- if(dirty||!quiet){
-  sculpture(quiet?i:p,quiet?0:now/1000);
-  scenes.forEach((el,n)=>{
-   let d=n-p,alpha=quiet?Number(i===n):1-smooth((Math.abs(d)-.2)/.31);
-   el.style.opacity=alpha;el.inert=i!==n;el.style.pointerEvents=i===n?'auto':'none';
-   el.style.transform=quiet?'none':'translateY('+d*h*.29+'px)';
-   if(el.lastElementChild.className==='paper')el.lastElementChild.style.transform=quiet?'none':'perspective(1000px) rotateY('+(-d*35)+'deg) translateY('+d*h*.18+'px)'
-  });
-  if(i!==last){last=i;$('step').textContent='0'+(i+1)+' / 06　'+names[i];$('next').textContent=i===5?'Volver al inicio ↑':i?'Siguiente ↓':'Baja para explorar ↓'}
-  $('bar').style.transform='scaleX('+((p+1)/6)+')';dirty=false
+// Un hilo cruza la pantalla entre cap?tulos y sigue el sentido del desplazamiento.
+function thread(p){
+ const u=p%1,amp=Math.sin(Math.PI*clamp((u-.24)/.52));
+ if(amp<.01)return;
+ const y=h*(1.3-1.6*u),bend=Math.sin(p*Math.PI)*h*.38;
+ ctx.save();ctx.globalAlpha=amp*.7;
+ for(let i=-8;i<=8;i++){
+  const offset=i*h*.009;
+  ctx.strokeStyle=i===0?'#163e43':'#69c7b9';ctx.lineWidth=i===0?2:1;
+  ctx.beginPath();ctx.moveTo(0,y+offset);
+  ctx.bezierCurveTo(w*.32,y-bend+offset*3,w*.62,y+bend-offset*3,w,y-offset);
+  ctx.stroke()
  }
- requestAnimationFrame(draw)
+ ctx.restore()
+}
+let lastPaint=-100;
+reduced.addEventListener('change',()=>{dirty=true;chapter(Math.max(0,last))});
+function draw(now){
+ requestAnimationFrame(draw);
+ if(!dirty&&(last!==0||reduced.matches||now-lastPaint<32))return;
+ const p=clamp(scrollY/(document.documentElement.scrollHeight-h))*5,i=Math.round(p),quiet=reduced.matches;
+ if(i!==last)chapter(i);
+ if(p<1)sculpture(quiet?i:p,quiet?0:now/1000);
+ else ctx.clearRect(0,0,w,h);
+ if(!quiet)thread(p);
+ if(p>4.15&&!vid.poster)vid.poster=vid.dataset.poster;
+ scenes.forEach((el,n)=>{
+  const d=n-p,dist=Math.abs(d),k=quiet?0:smooth((dist-.18)/.37);
+  el.inert=i!==n;el.style.pointerEvents=i===n?'auto':'none';
+  el.style.opacity=quiet?Number(i===n):1-k;
+  el.style.visibility=dist>.69?'hidden':'visible';
+  if(dist>.69)return;
+  const sign=Math.sign(d);
+  const poses=[
+   'translateY('+sign*k*22+'%)',
+   'translateX('+sign*k*30+'%)',
+   'scale('+(1-sign*k*.35)+')',
+   'translateY('+sign*k*42+'%)',
+   'translateX('+sign*k*36+'%)',
+   'scale('+(1-k*.25)+')'
+  ];
+  el.style.transform=poses[n];
+ });
+ $('bar').style.transform='scaleX('+((p+1)/6)+')';dirty=false;lastPaint=now
 }
 document.querySelector('main').inert=true;
 function start(){

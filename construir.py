@@ -42,7 +42,7 @@ open(OUT+'index.html','w',encoding='utf8').write(s);open(OUT+'.nojekyll','w').cl
 # Showroom independiente. Comparte la marca de la isla sin depender de su versión publicada.
 showroom=OUT+'showroom/'
 os.makedirs(showroom+'fuentes',exist_ok=True)
-shutil.copyfile(R+'src/showroom/index.html',showroom+'index.html')
+
 for recurso in ('logo.webp','fuentes/outfit-latin-500-normal.woff2','fuentes/ibm-plex-mono-latin-500-normal.woff2','fuentes/LICENSE','fuentes/LICENSE-ibm-plex-mono'):
     shutil.copyfile(R+'src/museo/app/'+recurso,showroom+recurso)
 # Museo (carpeta museo/): el código se copia en una carpeta con la huella de su contenido, para que el navegador no mezcle versiones.
@@ -80,5 +80,11 @@ if os.path.exists(C+'recorrido.json'):
         cinta[t]=datos
 r('<script type="application/json" id="cinta-datos">{}</script>','<script type="application/json" id="cinta-datos">'+json.dumps(cinta,separators=(',',':'))+'</script>')
 open(D+'index.html','w',encoding='utf8').write(s)
+# El portal del showroom reutiliza la toma final publicada por el museo.
+s=open(R+'src/showroom/index.html',encoding='utf8').read()
+for token,clave in [('@ISLA_VIDEO@','v'),('@ISLA_POSTER@','p')]:
+    ruta=cinta.get('final',{}).get(clave,'')
+    r(token,ruta.replace('./media/','../museo/media/'))
+open(showroom+'index.html','w',encoding='utf8').write(s)
 if faltan: print('Showroom sin estos archivos (se usa un sustituto):',', '.join(faltan))
 print('MB',round(sum(os.path.getsize(os.path.join(d,f)) for d,_,fs in os.walk(OUT) for f in fs)/1e6,2))
