@@ -9,9 +9,10 @@
 *{box-sizing:border-box}
 body{margin:0;height:600vh;color:#0e0d12;background:#fff;font:500 18px Outfit,Arial,sans-serif}
 html{scroll-snap-type:y mandatory}
-.stops i{display:block;height:100vh;scroll-snap-align:start;pointer-events:none}
+.stops i{display:block;height:100vh;scroll-snap-align:start;scroll-snap-stop:always;pointer-events:none}
 main,canvas,#intro{position:fixed;inset:0}
 main{overflow:hidden}
+main,#intro{touch-action:pinch-zoom}
 header:before,footer:before{content:"";position:absolute;inset:0 -8%;z-index:-1;background:linear-gradient(white 65%,#ffffff00)}
 footer:before{transform:rotate(180deg)}
 canvas{pointer-events:none}
@@ -184,10 +185,75 @@ function resize(){
 }
 resize();onresize=resize;onscroll=()=>dirty=true;
 history.scrollRestoration='manual';scrollTo(0,0);
-function go(i){scrollTo({top:i*(document.documentElement.scrollHeight-h)/5,behavior:reduced.matches?'instant':'smooth'})}
+// Una ráfaga de rueda o un deslizamiento avanza un capítulo, sin acumular pasos.
+const pageHeight=()=>(document.documentElement.scrollHeight-innerHeight)/5;
+const current=()=>Math.round(clamp(scrollY/(pageHeight()*5))*5);
+const travelMs=1150,settleMs=300;
+let trip=null,restUntil=0;
+function go(i,direct=false){
+ if(loading||(!direct&&trip))return;
+ const from=scrollY/pageHeight(),to=Math.max(0,Math.min(5,i));
+ if(direct||reduced.matches||Math.abs(to-from)<.01){
+  trip=null;scrollTo({top:to*pageHeight(),behavior:'instant'});
+  document.documentElement.style.scrollSnapType='';
+  restUntil=performance.now()+settleMs;dirty=true;return
+ }
+ document.documentElement.style.scrollSnapType='none';
+ trip={from,to,start:performance.now()};
+}
+function advance(now){
+ const {from,to,start}=trip;
+ const t=reduced.matches?1:clamp((now-start)/travelMs);
+ scrollTo({top:(from+(to-from)*smooth(t))*pageHeight(),behavior:'instant'});
+ dirty=true;
+ if(t===1){
+  trip=null;restUntil=now+settleMs;
+  document.documentElement.style.scrollSnapType=''
+ }
+}
+function stepBy(direction){
+ if(!trip&&!loading&&performance.now()>=restUntil)go(current()+direction)
+}
+let wheelTime=-Infinity,wheelSum=0,consumed=false;
+addEventListener('wheel',e=>{
+ if(e.ctrlKey||$('menu').open||!e.deltaY||Math.abs(e.deltaX)>Math.abs(e.deltaY))return;
+ e.preventDefault();
+ const now=performance.now();
+ if(now-wheelTime>260){wheelSum=0;consumed=false}
+ wheelTime=now;
+ if(loading||trip||now<restUntil)consumed=true;
+ if(consumed)return;
+ const delta=e.deltaY*(e.deltaMode===1?16:e.deltaMode===2?innerHeight:1);
+ if(delta*wheelSum<0)wheelSum=0;
+ wheelSum+=delta;
+ if(Math.abs(wheelSum)>=42){consumed=true;stepBy(Math.sign(wheelSum))}
+},{passive:false});
+let finger=null;
+addEventListener('touchstart',e=>{
+ finger=!loading&&!trip&&!$('menu').open&&e.touches.length===1&&performance.now()>=restUntil&&(window.visualViewport?.scale??1)===1?e.touches[0]:null
+},{passive:true});
+addEventListener('touchcancel',()=>finger=null);
+addEventListener('touchend',e=>{
+ if(!finger)return;
+ const end=e.changedTouches[0],dy=finger.clientY-end.clientY,dx=finger.clientX-end.clientX;
+ finger=null;
+ if(Math.abs(dy)>Math.max(48,Math.abs(dx))){
+  if(e.cancelable)e.preventDefault();
+  stepBy(Math.sign(dy))
+ }else if(e.target===$('next')&&Math.hypot(dx,dy)<12&&e.cancelable){
+  e.preventDefault();$('next').click()
+ }
+},{passive:false});
+addEventListener('keydown',e=>{
+ if(e.altKey||e.ctrlKey||e.metaKey||$('menu').open||e.defaultPrevented)return;
+ if(e.key===' '&&e.target.closest('button,a'))return;
+ const dir={ArrowDown:1,ArrowUp:-1,PageDown:1,PageUp:-1,' ':e.shiftKey?-1:1}[e.key];
+ if(!dir)return;
+ e.preventDefault();if(!e.repeat)stepBy(dir)
+});
 $('indexBtn').onclick=()=>$('menu').showModal();$('closeBtn').onclick=()=>$('menu').close();
-names.forEach((name,i)=>{let b=document.createElement('button');b.textContent='0'+(i+1)+'　'+name;b.onclick=()=>{$('menu').close();go(i)};$('menu').append(b)});
-$('next').onclick=()=>go((last+1)%6);
+names.forEach((name,i)=>{let b=document.createElement('button');b.textContent='0'+(i+1)+'　'+name;b.onclick=()=>{$('menu').close();go(i,true)};$('menu').append(b)});
+$('next').onclick=()=>{if(!trip)go((last+1)%6,last===5)};
 const easeOut='cubic-bezier(.23,1,.32,1)',sweep='cubic-bezier(.77,0,.175,1)';
 const motion=(el,frames,duration=250,delay=0,easing=easeOut)=>{
  if(!reduced.matches)return el.animate(frames,{duration,delay,easing,fill:'backwards'})
@@ -331,6 +397,7 @@ let lastPaint=-100;
 reduced.addEventListener('change',()=>{dirty=true;chapter(Math.max(0,last))});
 function draw(now){
  requestAnimationFrame(draw);
+ if(trip)advance(now);
  if(!dirty&&(last!==0||reduced.matches||now-lastPaint<32))return;
  const p=clamp(scrollY/(document.documentElement.scrollHeight-h))*5,i=Math.round(p),quiet=reduced.matches;
  if(i!==last)chapter(i);
