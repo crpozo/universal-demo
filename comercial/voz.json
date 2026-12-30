@@ -1,14 +1,14 @@
 {
  "toma": "voz",
- "duracion": 133.25,
+ "duracion": 141.25,
  "F1": {
   "bloque": 1,
   "corte": [
-   0.061,
-   5.223
+   0.114,
+   4.115
   ],
   "entra": 0.5,
-  "sale": 5.662,
+  "sale": 4.501,
   "texto": "Hoy en día, todos son expertos en inteligencia artificial… o al menos eso creen.",
   "palabras": [
    [
@@ -17,1479 +17,1659 @@
    ],
    [
     "en",
-    0.733
+    0.694
    ],
    [
     "dia",
-    0.939
+    0.866
    ],
    [
     "todos",
-    1.397
+    1.223
    ],
    [
     "son",
-    1.703
+    1.479
    ],
    [
     "expertos",
-    1.866
+    1.615
    ],
    [
     "en",
-    2.335
+    2.007
    ],
    [
     "inteligencia",
-    2.479
+    2.128
    ],
    [
     "artificial",
-    3.236
+    2.76
    ],
    [
     "o",
-    4.33
+    3.545
    ],
    [
     "al",
-    4.489
+    3.659
    ],
    [
     "menos",
-    4.672
+    3.791
    ],
    [
     "eso",
-    5.063
+    4.071
    ],
    [
     "creen",
-    5.406
+    4.317
    ]
   ]
  },
  "F2": {
   "bloque": 1,
   "corte": [
-   5.832,
-   9.391
+   5.905,
+   8.947
   ],
-  "entra": 6.062,
-  "sale": 9.621,
+  "entra": 5.001,
+  "sale": 8.044,
   "texto": "¿Cuánto dinero ha ganado tu empresa gracias a la inteligencia artificial?",
   "palabras": [
    [
     "cuanto",
-    6.062
+    5.001
    ],
    [
     "dinero",
-    6.359
+    5.255
    ],
    [
     "ha",
-    6.751
+    5.59
    ],
    [
     "ganado",
-    6.882
+    5.702
    ],
    [
     "tu",
-    7.275
+    6.038
    ],
    [
     "empresa",
-    7.406
+    6.15
    ],
    [
     "gracias",
-    7.816
+    6.5
    ],
    [
     "a",
-    8.13
+    6.769
    ],
    [
     "la",
-    8.243
+    6.866
    ],
    [
     "inteligencia",
-    8.374
+    6.978
    ],
    [
     "artificial",
-    9.063
+    7.567
    ]
   ]
  },
  "F3": {
   "bloque": 1,
   "corte": [
-   10.037,
-   17.079
+   10.737,
+   16.78
   ],
-  "entra": 11.771,
-  "sale": 18.813,
+  "entra": 10.644,
+  "sale": 16.687,
   "texto": "Una cosa es saber usar ChatGPT. Otra muy distinta es saber ganar dinero con inteligencia artificial.",
   "palabras": [
    [
     "una",
-    11.771
+    10.644
    ],
    [
     "cosa",
-    12.143
+    10.961
    ],
    [
     "es",
-    12.54
+    11.301
    ],
    [
     "saber",
-    12.739
+    11.471
    ],
    [
     "usar",
-    13.163
+    11.834
    ],
    [
     "chatgpt",
-    13.56
+    12.174
    ],
    [
     "otra",
-    14.55
+    13.123
    ],
    [
     "muy",
-    14.887
+    13.404
    ],
    [
     "distinta",
-    15.077
+    13.564
    ],
    [
     "es",
-    15.627
+    14.023
    ],
    [
     "saber",
-    15.795
+    14.164
    ],
    [
     "ganar",
-    16.154
+    14.464
    ],
    [
     "dinero",
-    16.513
+    14.764
    ],
    [
     "con",
-    17.018
+    15.186
    ],
    [
     "inteligencia",
-    17.209
+    15.346
    ],
    [
     "artificial",
-    18.095
+    16.087
    ]
   ]
  },
  "F4": {
   "bloque": 1,
   "corte": [
-   17.643,
-   23.425
+   18.57,
+   24.316
   ],
-  "entra": 19.263,
-  "sale": 25.046,
-  "texto": "En MindfulTech te ayudamos a gastar menos, vender más y encontrar nuevas fuentes de ingresos.",
+  "entra": 17.287,
+  "sale": 23.033,
+  "texto": "En MindfulTech trabajamos contigo para que gastes menos, vendas más y encuentres nuevas fuentes de ingresos.",
   "palabras": [
    [
     "en",
-    19.263
+    17.287
    ],
    [
     "mindfultech",
-    19.431
+    17.439
    ],
    [
-    "te",
-    20.045
+    "trabajamos",
+    17.995
    ],
    [
-    "ayudamos",
-    20.212
+    "contigo",
+    18.644
    ],
    [
-    "a",
-    20.883
+    "para",
+    19.12
    ],
    [
-    "gastar",
-    21.028
+    "que",
+    19.424
+   ],
+   [
+    "gastes",
+    19.596
    ],
    [
     "menos",
-    21.408
+    19.94
    ],
    [
-    "vender",
-    21.889
+    "vendas",
+    20.444
    ],
    [
     "mas",
-    22.34
+    20.811
    ],
    [
     "y",
-    22.566
+    20.994
    ],
    [
-    "encontrar",
-    22.592
+    "encuentres",
+    21.016
    ],
    [
     "nuevas",
-    23.268
+    21.587
    ],
    [
     "fuentes",
-    23.719
+    21.954
    ],
    [
     "de",
-    24.196
+    22.342
    ],
    [
     "ingresos",
-    24.396
+    22.504
    ]
   ]
  },
  "F5": {
   "bloque": 2,
   "corte": [
-   0.0,
-   5.744
+   0.079,
+   4.886
   ],
-  "entra": 25.846,
-  "sale": 31.589,
+  "entra": 24.333,
+  "sale": 29.14,
   "texto": "Imagina que tres personas de tu equipo dedican dos horas diarias cada una a revisar facturas.",
   "palabras": [
    [
     "imagina",
-    25.846
+    24.333
    ],
    [
     "que",
-    26.49
+    24.872
    ],
    [
     "tres",
-    26.679
+    25.03
    ],
    [
     "personas",
-    26.89
+    25.207
    ],
    [
     "de",
-    27.434
+    25.662
    ],
    [
     "tu",
-    27.601
+    25.802
    ],
    [
     "equipo",
-    27.767
+    25.941
    ],
    [
     "dedican",
-    28.268
+    26.36
    ],
    [
     "dos",
-    28.79
+    26.797
    ],
    [
     "horas",
-    28.979
+    26.955
    ],
    [
     "diarias",
-    29.334
+    27.252
    ],
    [
     "cada",
-    29.734
+    27.587
    ],
    [
     "una",
-    30.067
+    27.866
    ],
    [
     "a",
-    30.378
+    28.126
    ],
    [
     "revisar",
-    30.523
+    28.247
    ],
    [
     "facturas",
-    31.045
+    28.684
    ]
   ]
  },
  "F6": {
   "bloque": 2,
   "corte": [
-   6.231,
-   14.366
+   6.658,
+   13.26
   ],
-  "entra": 31.939,
-  "sale": 40.074,
+  "entra": 29.59,
+  "sale": 36.192,
   "texto": "Son ciento veinte horas al mes. A diez dólares la hora, esa sola tarea te cuesta catorce mil cuatrocientos dólares al año.",
   "palabras": [
    [
     "son",
-    31.939
+    29.59
    ],
    [
     "ciento",
-    32.184
+    29.761
    ],
    [
     "veinte",
-    32.672
+    30.104
    ],
    [
     "horas",
-    33.161
+    30.448
    ],
    [
     "al",
-    33.621
+    30.771
    ],
    [
     "mes",
-    33.837
+    30.922
    ],
    [
     "a",
-    34.551
+    31.675
    ],
    [
     "diez",
-    34.681
+    31.792
    ],
    [
     "dolares",
-    34.87
+    31.962
    ],
    [
     "la",
-    35.338
+    32.384
    ],
    [
     "hora",
-    35.487
+    32.519
    ],
    [
     "esa",
-    36.036
+    33.052
    ],
    [
     "sola",
-    36.348
+    33.295
    ],
    [
     "tarea",
-    36.681
+    33.554
    ],
    [
     "te",
-    37.037
+    33.831
    ],
    [
     "cuesta",
-    37.204
+    33.961
    ],
    [
     "catorce",
-    37.582
+    34.255
    ],
    [
     "mil",
-    38.105
+    34.661
    ],
    [
     "cuatrocientos",
-    38.294
+    34.808
    ],
    [
     "dolares",
-    39.072
+    35.413
    ],
    [
     "al",
-    39.595
+    35.82
    ],
    [
     "ano",
-    39.762
+    35.95
    ]
   ]
  },
  "F7": {
   "bloque": 2,
   "corte": [
-   14.831,
-   22.446
+   15.037,
+   21.838
   ],
-  "entra": 40.474,
-  "sale": 48.088,
-  "texto": "La IA puede comparar cada factura con su pedido. Si eso reduce el trabajo a la mitad, recuperas sesenta horas al mes.",
+  "entra": 36.892,
+  "sale": 44.443,
+  "texto": "Nosotros automatizamos esa revisión. Si pediste cincuenta cajas y te facturan sesenta, te avisamos antes de que pagues.",
   "palabras": [
    [
-    "la",
-    40.474
+    "nosotros",
+    36.892
    ],
    [
-    "ia",
-    40.63
+    "automatizamos",
+    37.323
    ],
    [
-    "puede",
-    40.924
+    "esa",
+    38.132
    ],
    [
-    "comparar",
-    41.258
-   ],
-   [
-    "cada",
-    41.768
-   ],
-   [
-    "factura",
-    42.081
-   ],
-   [
-    "con",
-    42.571
-   ],
-   [
-    "su",
-    42.748
-   ],
-   [
-    "pedido",
-    42.904
+    "revision",
+    38.379
    ],
    [
     "si",
-    43.862
+    39.403
    ],
    [
-    "eso",
-    43.995
+    "pediste",
+    39.555
    ],
    [
-    "reduce",
-    44.244
+    "cincuenta",
+    40.033
    ],
    [
-    "el",
-    44.645
+    "cajas",
+    40.551
    ],
    [
-    "trabajo",
-    44.778
+    "y",
+    40.876
    ],
    [
-    "a",
-    45.196
+    "te",
+    40.896
    ],
    [
-    "la",
-    45.312
-   ],
-   [
-    "mitad",
-    45.445
-   ],
-   [
-    "recuperas",
-    46.019
+    "facturan",
+    41.048
    ],
    [
     "sesenta",
-    46.761
+    41.546
    ],
    [
-    "horas",
-    47.323
+    "te",
+    43.001
    ],
    [
-    "al",
-    47.706
+    "avisamos",
+    43.126
    ],
    [
-    "mes",
-    47.885
+    "antes",
+    43.627
+   ],
+   [
+    "de",
+    43.893
+   ],
+   [
+    "que",
+    44.018
+   ],
+   [
+    "pagues",
+    44.16
    ]
   ]
  },
  "F8": {
-  "bloque": 3,
+  "bloque": 2,
   "corte": [
-   0.079,
-   7.381
+   23.627,
+   27.53
   ],
-  "entra": 49.838,
-  "sale": 57.441,
-  "texto": "¿Cuánto dinero tienes invertido en productos que no se venden? ¿Y cuántas ventas has perdido por no tener los que sí se venden?",
+  "entra": 46.343,
+  "sale": 50.246,
+  "texto": "Si reducimos ese tiempo a la mitad, tu equipo recupera sesenta horas al mes.",
   "palabras": [
    [
-    "cuanto",
-    49.838
-   ],
-   [
-    "dinero",
-    50.191
-   ],
-   [
-    "tienes",
-    50.657
-   ],
-   [
-    "invertido",
-    51.009
-   ],
-   [
-    "en",
-    51.652
-   ],
-   [
-    "productos",
-    51.807
-   ],
-   [
-    "que",
-    52.336
-   ],
-   [
-    "no",
-    52.512
-   ],
-   [
-    "se",
-    52.667
-   ],
-   [
-    "venden",
-    52.823
-   ],
-   [
-    "y",
-    53.965
-   ],
-   [
-    "cuantas",
-    53.988
-   ],
-   [
-    "ventas",
-    54.408
-   ],
-   [
-    "has",
-    54.804
-   ],
-   [
-    "perdido",
-    55.002
-   ],
-   [
-    "por",
-    55.551
-   ],
-   [
-    "no",
-    55.749
-   ],
-   [
-    "tener",
-    55.924
-   ],
-   [
-    "los",
-    56.297
-   ],
-   [
-    "que",
-    56.496
-   ],
-   [
     "si",
-    56.694
+    46.343
    ],
    [
-    "se",
-    56.869
+    "reducimos",
+    46.471
    ],
    [
-    "venden",
-    57.044
+    "ese",
+    46.998
+   ],
+   [
+    "tiempo",
+    47.236
+   ],
+   [
+    "a",
+    47.525
+   ],
+   [
+    "la",
+    47.636
+   ],
+   [
+    "mitad",
+    47.763
+   ],
+   [
+    "tu",
+    48.271
+   ],
+   [
+    "equipo",
+    48.399
+   ],
+   [
+    "recupera",
+    48.784
+   ],
+   [
+    "sesenta",
+    49.297
+   ],
+   [
+    "horas",
+    49.699
+   ],
+   [
+    "al",
+    49.973
+   ],
+   [
+    "mes",
+    50.101
    ]
   ]
  },
  "F9": {
   "bloque": 3,
   "corte": [
-   7.929,
-   13.059
+   0.101,
+   6.196
   ],
-  "entra": 58.191,
-  "sale": 63.321,
-  "texto": "La IA puede analizar tus ventas y sugerirte qué comprar, cuánto y cuándo.",
+  "entra": 51.946,
+  "sale": 58.39,
+  "texto": "¿Cuánto dinero tienes invertido en productos que no se venden? ¿Y cuántas ventas has perdido por no tener los que sí se venden?",
   "palabras": [
    [
-    "la",
-    58.191
+    "cuanto",
+    51.946
    ],
    [
-    "ia",
-    58.368
+    "dinero",
+    52.225
    ],
    [
-    "puede",
-    58.703
+    "tienes",
+    52.595
    ],
    [
-    "analizar",
-    59.082
+    "invertido",
+    52.874
    ],
    [
-    "tus",
-    59.794
+    "en",
+    53.383
    ],
    [
-    "ventas",
-    59.995
-   ],
-   [
-    "y",
-    60.398
-   ],
-   [
-    "sugerirte",
-    60.421
+    "productos",
+    53.506
    ],
    [
     "que",
-    61.156
+    53.925
    ],
    [
-    "comprar",
-    61.358
+    "no",
+    54.065
    ],
    [
-    "cuanto",
-    62.064
+    "se",
+    54.188
+   ],
+   [
+    "venden",
+    54.311
    ],
    [
     "y",
-    62.675
+    55.278
    ],
    [
-    "cuando",
-    62.71
+    "cuantas",
+    55.299
+   ],
+   [
+    "ventas",
+    55.675
+   ],
+   [
+    "has",
+    56.03
+   ],
+   [
+    "perdido",
+    56.207
+   ],
+   [
+    "por",
+    56.698
+   ],
+   [
+    "no",
+    56.876
+   ],
+   [
+    "tener",
+    57.032
+   ],
+   [
+    "los",
+    57.367
+   ],
+   [
+    "que",
+    57.544
+   ],
+   [
+    "si",
+    57.722
+   ],
+   [
+    "se",
+    57.878
+   ],
+   [
+    "venden",
+    58.035
    ]
   ]
  },
  "F10": {
-  "bloque": 4,
+  "bloque": 3,
   "corte": [
-   0.0,
-   9.328
+   7.985,
+   15.846
   ],
-  "entra": 64.121,
-  "sale": 73.599,
-  "texto": "Anoche, a las diez, un cliente te pidió una cotización por WhatsApp. Tú le respondiste esta mañana. Tu competencia, en diez segundos.",
+  "entra": 59.69,
+  "sale": 67.551,
+  "texto": "Revisamos tus ventas, tu inventario y los plazos de entrega de tus proveedores. Así te recomendamos qué pedir, cuánto y cuándo.",
   "palabras": [
    [
-    "anoche",
-    64.121
+    "revisamos",
+    59.69
    ],
    [
-    "a",
-    64.922
+    "tus",
+    60.389
    ],
    [
-    "las",
-    65.138
+    "ventas",
+    60.581
    ],
    [
-    "diez",
-    65.421
+    "tu",
+    61.157
    ],
    [
-    "un",
-    66.05
+    "inventario",
+    61.302
    ],
    [
-    "cliente",
-    66.201
+    "y",
+    61.923
+   ],
+   [
+    "los",
+    61.942
+   ],
+   [
+    "plazos",
+    62.107
+   ],
+   [
+    "de",
+    62.437
+   ],
+   [
+    "entrega",
+    62.582
+   ],
+   [
+    "de",
+    63.038
+   ],
+   [
+    "tus",
+    63.184
+   ],
+   [
+    "proveedores",
+    63.349
+   ],
+   [
+    "asi",
+    64.495
    ],
    [
     "te",
-    66.563
+    64.786
    ],
    [
-    "pidio",
-    66.714
+    "recomendamos",
+    64.943
    ],
    [
-    "una",
-    67.036
+    "que",
+    65.764
    ],
    [
-    "cotizacion",
-    67.318
+    "pedir",
+    65.941
    ],
    [
-    "por",
-    67.963
+    "cuanto",
+    66.593
    ],
    [
-    "whatsapp",
-    68.134
+    "y",
+    67.058
    ],
    [
-    "tu",
-    69.122
-   ],
-   [
-    "le",
-    69.263
-   ],
-   [
-    "respondiste",
-    69.404
-   ],
-   [
-    "esta",
-    70.025
-   ],
-   [
-    "manana",
-    70.307
-   ],
-   [
-    "tu",
-    71.382
-   ],
-   [
-    "competencia",
-    71.549
-   ],
-   [
-    "en",
-    72.538
-   ],
-   [
-    "diez",
-    72.73
-   ],
-   [
-    "segundos",
-    72.973
+    "cuando",
+    67.086
    ]
   ]
  },
  "F11": {
   "bloque": 4,
   "corte": [
-   9.819,
-   11.177
+   0.0,
+   7.157
   ],
-  "entra": 73.949,
-  "sale": 75.308,
-  "texto": "¿A quién crees que le compró?",
+  "entra": 69.551,
+  "sale": 77.158,
+  "texto": "Anoche, a las diez, un cliente te pidió una cotización por WhatsApp. Tú le respondiste esta mañana. Tu competencia, en diez segundos.",
   "palabras": [
    [
+    "anoche",
+    69.551
+   ],
+   [
     "a",
-    73.949
+    70.205
    ],
    [
-    "quien",
-    74.095
+    "las",
+    70.331
    ],
    [
-    "crees",
-    74.331
+    "diez",
+    70.494
    ],
    [
-    "que",
-    74.566
+    "un",
+    70.677
+   ],
+   [
+    "cliente",
+    70.821
+   ],
+   [
+    "te",
+    71.168
+   ],
+   [
+    "pidio",
+    71.312
+   ],
+   [
+    "una",
+    71.62
+   ],
+   [
+    "cotizacion",
+    71.89
+   ],
+   [
+    "por",
+    72.506
+   ],
+   [
+    "whatsapp",
+    72.669
+   ],
+   [
+    "tu",
+    73.339
    ],
    [
     "le",
-    74.757
+    73.457
    ],
    [
-    "compro",
-    74.926
+    "respondiste",
+    73.575
+   ],
+   [
+    "esta",
+    74.093
+   ],
+   [
+    "manana",
+    74.328
+   ],
+   [
+    "tu",
+    75.362
+   ],
+   [
+    "competencia",
+    75.504
+   ],
+   [
+    "en",
+    76.273
+   ],
+   [
+    "diez",
+    76.433
+   ],
+   [
+    "segundos",
+    76.635
    ]
   ]
  },
  "F12": {
   "bloque": 4,
   "corte": [
-   12.111,
-   20.06
+   8.946,
+   10.036
   ],
-  "entra": 76.458,
-  "sale": 84.407,
-  "texto": "Ahora imagina que tu negocio responde primero. Un asistente con IA revisa tu inventario, cotiza y envía un enlace de pago.",
+  "entra": 77.608,
+  "sale": 78.698,
+  "texto": "¿A quién crees que le compró?",
   "palabras": [
    [
-    "ahora",
-    76.458
+    "a",
+    77.608
    ],
    [
-    "imagina",
-    76.849
+    "quien",
+    77.725
+   ],
+   [
+    "crees",
+    77.914
    ],
    [
     "que",
-    77.377
+    78.103
    ],
    [
-    "tu",
-    77.531
+    "le",
+    78.256
    ],
    [
-    "negocio",
-    77.668
-   ],
-   [
-    "responde",
-    78.095
-   ],
-   [
-    "primero",
-    78.54
-   ],
-   [
-    "un",
-    79.402
-   ],
-   [
-    "asistente",
-    79.559
-   ],
-   [
-    "con",
-    80.209
-   ],
-   [
-    "ia",
-    80.386
-   ],
-   [
-    "revisa",
-    80.682
-   ],
-   [
-    "tu",
-    81.153
-   ],
-   [
-    "inventario",
-    81.311
-   ],
-   [
-    "cotiza",
-    82.165
-   ],
-   [
-    "y",
-    82.714
-   ],
-   [
-    "envia",
-    82.738
-   ],
-   [
-    "un",
-    83.128
-   ],
-   [
-    "enlace",
-    83.31
-   ],
-   [
-    "de",
-    83.859
-   ],
-   [
-    "pago",
-    84.042
+    "compro",
+    78.392
    ]
   ]
  },
  "F13": {
   "bloque": 4,
   "corte": [
-   20.642,
-   23.494
+   11.826,
+   19.669
   ],
-  "entra": 85.757,
-  "sale": 88.96,
-  "texto": "Cerraste a las seis. Vendiste a las diez.",
+  "entra": 80.398,
+  "sale": 88.241,
+  "texto": "Ahora imagina que respondes tú primero. Conectamos WhatsApp con tu inventario y tus precios para que tu cliente reciba la cotización y el enlace de pago al instante.",
   "palabras": [
    [
-    "cerraste",
-    85.757
+    "ahora",
+    80.398
    ],
    [
-    "a",
-    86.38
+    "imagina",
+    80.743
    ],
    [
-    "las",
-    86.545
+    "que",
+    81.208
    ],
    [
-    "seis",
-    86.761
+    "respondes",
+    81.344
    ],
    [
-    "vendiste",
-    87.696
+    "tu",
+    81.752
    ],
    [
-    "a",
-    88.328
+    "primero",
+    81.873
    ],
    [
-    "las",
-    88.496
+    "conectamos",
+    82.511
    ],
    [
-    "diez",
-    88.715
+    "whatsapp",
+    83.078
+   ],
+   [
+    "con",
+    83.415
+   ],
+   [
+    "tu",
+    83.566
+   ],
+   [
+    "inventario",
+    83.699
+   ],
+   [
+    "y",
+    84.267
+   ],
+   [
+    "tus",
+    84.284
+   ],
+   [
+    "precios",
+    84.435
+   ],
+   [
+    "para",
+    84.754
+   ],
+   [
+    "que",
+    85.02
+   ],
+   [
+    "tu",
+    85.171
+   ],
+   [
+    "cliente",
+    85.304
+   ],
+   [
+    "reciba",
+    85.623
+   ],
+   [
+    "la",
+    86.023
+   ],
+   [
+    "cotizacion",
+    86.156
+   ],
+   [
+    "y",
+    86.723
+   ],
+   [
+    "el",
+    86.741
+   ],
+   [
+    "enlace",
+    86.874
+   ],
+   [
+    "de",
+    87.273
+   ],
+   [
+    "pago",
+    87.407
+   ],
+   [
+    "al",
+    87.673
+   ],
+   [
+    "instante",
+    87.806
    ]
   ]
  },
  "F14": {
-  "bloque": 5,
+  "bloque": 4,
   "corte": [
-   0.062,
-   3.591
+   21.436,
+   23.98
   ],
-  "entra": 90.06,
-  "sale": 93.59,
-  "texto": "¿Y si pudieras seguir ganando dinero por un producto que ya vendiste?",
+  "entra": 89.641,
+  "sale": 92.535,
+  "texto": "Cerraste a las seis. Vendiste a las diez.",
   "palabras": [
    [
-    "y",
-    90.06
+    "cerraste",
+    89.641
    ],
    [
-    "si",
-    90.08
+    "a",
+    90.129
    ],
    [
-    "pudieras",
-    90.229
+    "las",
+    90.258
    ],
    [
-    "seguir",
-    90.718
-   ],
-   [
-    "ganando",
-    91.057
-   ],
-   [
-    "dinero",
-    91.526
-   ],
-   [
-    "por",
-    91.974
-   ],
-   [
-    "un",
-    92.144
-   ],
-   [
-    "producto",
-    92.293
-   ],
-   [
-    "que",
-    92.782
-   ],
-   [
-    "ya",
-    92.951
+    "seis",
+    90.428
    ],
    [
     "vendiste",
-    93.101
+    91.425
+   ],
+   [
+    "a",
+    91.98
+   ],
+   [
+    "las",
+    92.128
+   ],
+   [
+    "diez",
+    92.32
    ]
   ]
  },
  "F15": {
   "bloque": 5,
   "corte": [
-   4.099,
-   11.279
+   0.138,
+   3.186
   ],
-  "entra": 94.39,
-  "sale": 101.57,
-  "texto": "Si vendes maquinaria, puedes ofrecer un servicio que detecte señales de falla y avise a tu cliente antes de que se detenga la producción.",
+  "entra": 94.135,
+  "sale": 97.183,
+  "texto": "¿Y si pudieras seguir ganando dinero por un producto que ya vendiste?",
   "palabras": [
    [
+    "y",
+    94.135
+   ],
+   [
     "si",
-    94.39
+    94.152
    ],
    [
-    "vendes",
-    94.542
+    "pudieras",
+    94.281
    ],
    [
-    "maquinaria",
-    94.886
+    "seguir",
+    94.703
    ],
    [
-    "puedes",
-    95.655
+    "ganando",
+    94.996
    ],
    [
-    "ofrecer",
-    95.986
+    "dinero",
+    95.4
+   ],
+   [
+    "por",
+    95.788
    ],
    [
     "un",
-    96.445
+    95.934
    ],
    [
-    "servicio",
-    96.592
-   ],
-   [
-    "que",
-    97.07
-   ],
-   [
-    "detecte",
-    97.236
-   ],
-   [
-    "senales",
-    97.695
-   ],
-   [
-    "de",
-    98.153
-   ],
-   [
-    "falla",
-    98.3
-   ],
-   [
-    "y",
-    98.612
-   ],
-   [
-    "avise",
-    98.632
-   ],
-   [
-    "a",
-    99.052
-   ],
-   [
-    "tu",
-    99.179
-   ],
-   [
-    "cliente",
-    99.325
-   ],
-   [
-    "antes",
-    99.676
-   ],
-   [
-    "de",
-    99.989
+    "producto",
+    96.064
    ],
    [
     "que",
-    100.135
+    96.485
    ],
    [
-    "se",
-    100.301
+    "ya",
+    96.632
    ],
    [
-    "detenga",
-    100.447
-   ],
-   [
-    "la",
-    100.906
-   ],
-   [
-    "produccion",
-    101.053
+    "vendiste",
+    96.761
    ]
   ]
  },
  "F16": {
   "bloque": 5,
   "corte": [
-   11.75,
-   15.98
+   4.976,
+   13.398
   ],
-  "entra": 102.07,
-  "sale": 106.3,
-  "texto": "La máquina la vendes una vez. Por el servicio puedes cobrar cada mes.",
+  "entra": 98.383,
+  "sale": 107.255,
+  "texto": "Si vendes maquinaria, te ayudamos a ofrecer un servicio de monitoreo. Cuando detectamos una vibración inusual, le avisamos a tu cliente para que revise la máquina a tiempo.",
   "palabras": [
    [
-    "la",
-    102.07
-   ],
-   [
-    "maquina",
-    102.22
-   ],
-   [
-    "la",
-    102.69
+    "si",
+    98.383
    ],
    [
     "vendes",
-    102.84
+    98.515
    ],
    [
-    "una",
-    103.18
+    "maquinaria",
+    98.815
    ],
    [
-    "vez",
-    103.461
+    "te",
+    99.559
    ],
    [
-    "por",
-    103.993
+    "ayudamos",
+    99.669
    ],
    [
-    "el",
-    104.193
+    "a",
+    100.107
+   ],
+   [
+    "ofrecer",
+    100.202
+   ],
+   [
+    "un",
+    100.545
    ],
    [
     "servicio",
-    104.37
+    100.654
    ],
    [
-    "puedes",
-    104.946
+    "de",
+    101.012
    ],
    [
-    "cobrar",
-    105.346
+    "monitoreo",
+    101.121
    ],
    [
-    "cada",
-    105.746
+    "cuando",
+    102.195
    ],
    [
-    "mes",
-    106.1
+    "detectamos",
+    102.482
+   ],
+   [
+    "una",
+    103.023
+   ],
+   [
+    "vibracion",
+    103.261
+   ],
+   [
+    "inusual",
+    103.692
+   ],
+   [
+    "le",
+    104.678
+   ],
+   [
+    "avisamos",
+    104.792
+   ],
+   [
+    "a",
+    105.247
+   ],
+   [
+    "tu",
+    105.345
+   ],
+   [
+    "cliente",
+    105.459
+   ],
+   [
+    "para",
+    105.732
+   ],
+   [
+    "que",
+    105.959
+   ],
+   [
+    "revise",
+    106.088
+   ],
+   [
+    "la",
+    106.429
+   ],
+   [
+    "maquina",
+    106.543
+   ],
+   [
+    "a",
+    106.899
+   ],
+   [
+    "tiempo",
+    106.997
    ]
   ]
  },
  "F17": {
-  "bloque": 6,
+  "bloque": 5,
   "corte": [
-   0.0,
-   3.263
+   15.188,
+   19.268
   ],
-  "entra": 107.3,
-  "sale": 110.563,
-  "texto": "En MindfulTech, lo primero que hacemos es escucharte.",
+  "entra": 108.505,
+  "sale": 112.585,
+  "texto": "La máquina la vendes una vez. Por el servicio puedes cobrar cada mes.",
   "palabras": [
    [
-    "en",
-    107.3
+    "la",
+    108.505
    ],
    [
-    "mindfultech",
-    107.498
+    "maquina",
+    108.64
    ],
    [
-    "lo",
-    108.485
+    "la",
+    109.064
    ],
    [
-    "primero",
-    108.637
+    "vendes",
+    109.2
    ],
    [
-    "que",
-    109.114
+    "una",
+    109.507
    ],
    [
-    "hacemos",
-    109.286
+    "vez",
+    109.759
    ],
    [
-    "es",
-    109.762
+    "por",
+    110.512
    ],
    [
-    "escucharte",
-    109.914
+    "el",
+    110.691
+   ],
+   [
+    "servicio",
+    110.85
+   ],
+   [
+    "puedes",
+    111.369
+   ],
+   [
+    "cobrar",
+    111.728
+   ],
+   [
+    "cada",
+    112.088
+   ],
+   [
+    "mes",
+    112.405
    ]
   ]
  },
  "F18": {
   "bloque": 6,
   "corte": [
-   3.8,
-   10.496
+   0.133,
+   5.891
   ],
-  "entra": 110.963,
-  "sale": 117.658,
-  "texto": "Tú conoces tu negocio mejor que nadie. Nosotros sabemos cómo aprovechar la tecnología para hacerlo más rentable.",
+  "entra": 114.085,
+  "sale": 119.843,
+  "texto": "En MindfulTech, lo primero que hacemos es escucharte. Cuéntanos qué te quita tiempo y qué te está impidiendo crecer.",
   "palabras": [
    [
-    "tu",
-    110.963
+    "en",
+    114.085
    ],
    [
-    "conoces",
-    111.119
+    "mindfultech",
+    114.27
    ],
    [
-    "tu",
-    111.609
+    "lo",
+    115.18
    ],
    [
-    "negocio",
-    111.765
-   ],
-   [
-    "mejor",
-    112.255
+    "primero",
+    115.301
    ],
    [
     "que",
-    112.589
+    115.68
    ],
    [
-    "nadie",
-    112.766
+    "hacemos",
+    115.817
    ],
    [
-    "nosotros",
-    113.568
+    "es",
+    116.196
    ],
    [
-    "sabemos",
-    114.054
+    "escucharte",
+    116.317
    ],
    [
-    "como",
-    114.521
+    "cuentanos",
+    117.104
    ],
    [
-    "aprovechar",
-    114.819
+    "que",
+    117.553
    ],
    [
-    "la",
-    115.454
+    "te",
+    117.703
    ],
    [
-    "tecnologia",
-    115.603
+    "quita",
+    117.835
    ],
    [
-    "para",
-    116.239
+    "tiempo",
+    118.117
    ],
    [
-    "hacerlo",
-    116.537
+    "y",
+    118.416
    ],
    [
-    "mas",
-    117.003
+    "que",
+    118.434
    ],
    [
-    "rentable",
-    117.172
+    "te",
+    118.584
+   ],
+   [
+    "esta",
+    118.716
+   ],
+   [
+    "impidiendo",
+    118.98
+   ],
+   [
+    "crecer",
+    119.544
    ]
   ]
  },
  "F19": {
   "bloque": 6,
   "corte": [
-   10.89,
-   19.62
+   7.679,
+   13.298
   ],
-  "entra": 118.158,
-  "sale": 127.639,
-  "texto": "Y la próxima vez que te pregunten «¿Cuánto dinero ha ganado tu empresa gracias a la inteligencia artificial?», queremos que tengas una cifra para responder.",
+  "entra": 120.643,
+  "sale": 126.262,
+  "texto": "Tú conoces tu negocio mejor que nadie. Nosotros sabemos cómo aprovechar la tecnología para hacerlo más rentable.",
   "palabras": [
    [
-    "y",
-    118.158
+    "tu",
+    120.643
    ],
    [
-    "la",
-    118.178
-   ],
-   [
-    "proxima",
-    118.329
-   ],
-   [
-    "vez",
-    118.802
-   ],
-   [
-    "que",
-    118.973
-   ],
-   [
-    "te",
-    119.144
-   ],
-   [
-    "pregunten",
-    119.294
-   ],
-   [
-    "cuanto",
-    119.807
-   ],
-   [
-    "dinero",
-    120.149
-   ],
-   [
-    "ha",
-    120.601
-   ],
-   [
-    "ganado",
-    120.752
+    "conoces",
+    120.765
    ],
    [
     "tu",
-    121.205
+    121.145
    ],
    [
-    "empresa",
-    121.356
+    "negocio",
+    121.267
    ],
    [
-    "gracias",
-    121.829
-   ],
-   [
-    "a",
-    122.19
-   ],
-   [
-    "la",
-    122.321
-   ],
-   [
-    "inteligencia",
-    122.472
-   ],
-   [
-    "artificial",
-    123.266
-   ],
-   [
-    "queremos",
-    125.17
+    "mejor",
+    121.647
    ],
    [
     "que",
-    125.672
+    121.906
    ],
    [
-    "tengas",
-    125.846
+    "nadie",
+    122.044
    ],
    [
-    "una",
-    126.194
+    "nosotros",
+    122.761
    ],
    [
-    "cifra",
-    126.481
+    "sabemos",
+    123.178
+   ],
+   [
+    "como",
+    123.577
+   ],
+   [
+    "aprovechar",
+    123.832
+   ],
+   [
+    "la",
+    124.376
+   ],
+   [
+    "tecnologia",
+    124.503
    ],
    [
     "para",
-    126.809
+    125.047
    ],
    [
-    "responder",
-    127.116
+    "hacerlo",
+    125.302
+   ],
+   [
+    "mas",
+    125.701
+   ],
+   [
+    "rentable",
+    125.846
    ]
   ]
  },
  "F20": {
   "bloque": 6,
   "corte": [
-   20.266,
-   22.754
+   15.088,
+   22.697
   ],
-  "entra": 128.339,
-  "sale": 130.927,
+  "entra": 127.062,
+  "sale": 135.421,
+  "texto": "Y queremos que la próxima vez que alguien te pregunte «¿Cuánto dinero ha ganado tu empresa gracias a la inteligencia artificial?», tengas una cifra para responder.",
+  "palabras": [
+   [
+    "y",
+    127.062
+   ],
+   [
+    "queremos",
+    127.079
+   ],
+   [
+    "que",
+    127.504
+   ],
+   [
+    "la",
+    127.651
+   ],
+   [
+    "proxima",
+    127.781
+   ],
+   [
+    "vez",
+    128.188
+   ],
+   [
+    "que",
+    128.336
+   ],
+   [
+    "alguien",
+    128.483
+   ],
+   [
+    "te",
+    128.795
+   ],
+   [
+    "pregunte",
+    128.925
+   ],
+   [
+    "cuanto",
+    129.349
+   ],
+   [
+    "dinero",
+    129.644
+   ],
+   [
+    "ha",
+    130.034
+   ],
+   [
+    "ganado",
+    130.164
+   ],
+   [
+    "tu",
+    130.554
+   ],
+   [
+    "empresa",
+    130.684
+   ],
+   [
+    "gracias",
+    131.091
+   ],
+   [
+    "a",
+    131.403
+   ],
+   [
+    "la",
+    131.516
+   ],
+   [
+    "inteligencia",
+    131.646
+   ],
+   [
+    "artificial",
+    132.33
+   ],
+   [
+    "tengas",
+    133.902
+   ],
+   [
+    "una",
+    134.197
+   ],
+   [
+    "cifra",
+    134.44
+   ],
+   [
+    "para",
+    134.718
+   ],
+   [
+    "responder",
+    134.979
+   ]
+  ]
+ },
+ "F21": {
+  "bloque": 6,
+  "corte": [
+   24.487,
+   26.598
+  ],
+  "entra": 136.421,
+  "sale": 138.632,
   "texto": "MindfulTech. Hablemos de tu negocio.",
   "palabras": [
    [
     "mindfultech",
-    128.339
+    136.421
    ],
    [
     "hablemos",
-    129.692
+    137.591
    ],
    [
     "de",
-    130.172
+    137.996
    ],
    [
     "tu",
-    130.319
+    138.12
    ],
    [
     "negocio",
-    130.466
+    138.244
    ]
   ]
  }

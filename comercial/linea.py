@@ -8,9 +8,9 @@ import json, os, re, unicodedata
 A = os.path.dirname(os.path.abspath(__file__)); FPS = 24
 BLOQUES = [0, 26, 55, 74, 102, 125, 155]                                            # del guion: 0:00, 0:26, 0:55, 1:14, 1:42, 2:05 y final, 2:35
 # silencio ANTES de cada frase, en segundos. La guía: aire después de cada pregunta y 2 s cuando entran las cifras de McKinsey
-PAUSA = dict(F1=.5, F2=.45, F3=2.2, F4=.5, F5=.8, F6=.4, F7=.6, F8=1.8, F9=1.2, F10=.9, F11=1.6, F12=.4, F13=1.3, F14=1.2, F15=1.1, F16=.9, F17=.6, F18=1.0, F19=.7, F20=.6, F21=.8); COLA = 2.6; REMATE = {3: 1.45, 4: .85, 5: .8}          # REMATE: aire al final de un bloque cuando no hay voz (con voz lo da la pausa de la frase siguiente)
+PAUSA = dict(F1=.5, F2=.5, F3=2.6, F4=.6, F5=1.3, F6=.45, F7=.7, F8=1.9, F9=1.7, F10=1.3, F11=2.0, F12=.45, F13=1.7, F14=1.4, F15=1.6, F16=1.2, F17=1.25, F18=1.5, F19=.8, F20=.8, F21=1.0); COLA = 2.6; REMATE = {3: 1.45, 4: .85, 5: .8}          # REMATE: aire al final de un bloque cuando no hay voz (con voz lo da la pausa de la frase siguiente)
 # silencio AÑADIDO dentro de una frase, antes de esa palabra (la cifra del medio: qué aparición de la palabra)
-DENTRO = {'F7': ('te', 1, .75), 'F9': ('y', 0, .35), 'F14': ('vendiste', 0, .35), 'F20': ('tengas', 0, .75), 'F11': ('tu', 1, .15), 'F21': ('hablemos', 0, .1)}
+DENTRO = {'F7': ('te', 1, .75), 'F9': ('y', 0, .35), 'F14': ('vendiste', 0, .35), 'F20': ('tengas', 0, .75), 'F11': ('tu', 1, .45), 'F16': ('le', 0, .45), 'F21': ('hablemos', 0, .1)}
 # plano: frase y palabra a la que se engancha, y cuánto antes o después entra
 P = [('1a', None, None, 0), ('1b', 'F2', 0, -.2), ('1c', 'F2', 'fin', .4), ('1d', 'F4', 0, -.3), ('1e', 'F4', 'gastes', -.25), ('2a', 'F5', 0, -.3), ('2b', 'F6', 0, -.1), ('2c', 'F7', 0, -.2), ('2n', 'F7', 'avisamos', .1), ('2d', 'F8', 0, -.35),
      ('3a', 'F9', 0, -.3), ('3b', 'F9', 'y', -.15), ('3c', 'F10', 0, -.4), ('4a', 'F11', 0, -.3), ('4b', 'F11', 'tu', -.35), ('4c', 'F11', 'competencia', -.45), ('4d', 'F13', 0, -.4), ('4e', 'F14', 0, -.3), ('4f', 'F14', 'vendiste', -.12),
