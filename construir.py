@@ -1,4 +1,4 @@
-import base64,os,sys,re
+import base64,os,sys,re,shutil,json
 # Arma la carpeta docs/ (lo que publica GitHub Pages) a partir de src/ y assets/.  Uso: python3 construir.py
 R=os.path.dirname(os.path.abspath(__file__))+'/';OUT=os.path.join(os.environ.get('SALIDA') or R+'docs','');os.makedirs(OUT,exist_ok=True)
 # SALIDA sirve para armar una copia de prueba. El script borra archivos sueltos de la salida, así que solo acepta una carpeta vacía o armada por él.
@@ -50,9 +50,14 @@ for f in ['banda.mp3','efectos.mp3','respaldo.js']+[f'modelos{i+1}.js' for i in 
     src=(OUT if f[0:7]=='modelos' else R+'src/' if f=='respaldo.js' else R+'assets/audio/')+f;d=open(src,'rb').read();a,e=f.rsplit('.',1);n=a+'-'+hashlib.sha256(d).hexdigest()[:8]+'.'+e;open(OUT+n,'wb').write(d);s=s.replace('./'+f,'./'+n).replace('"'+f+'"','"'+n+'"')
     if f[0:7]=='modelos': os.remove(OUT+f)
 open(OUT+'index.html','w',encoding='utf8').write(s);open(OUT+'.nojekyll','w').close()
-# Showroom (carpeta museo/): el código se copia en una carpeta con la huella de su contenido, para que el navegador no mezcle versiones.
+# Showroom independiente. Comparte la marca de la isla sin depender de su versión publicada.
+showroom=OUT+'showroom/'
+os.makedirs(showroom+'fuentes',exist_ok=True)
+shutil.copyfile(R+'src/showroom/index.html',showroom+'index.html')
+for recurso in ('logo.webp','fuentes/outfit-latin-500-normal.woff2','fuentes/ibm-plex-mono-latin-500-normal.woff2','fuentes/LICENSE','fuentes/LICENSE-ibm-plex-mono'):
+    shutil.copyfile(R+'src/museo/app/'+recurso,showroom+recurso)
+# Museo (carpeta museo/): el código se copia en una carpeta con la huella de su contenido, para que el navegador no mezcle versiones.
 # Los videos y pósters salen de cinematics/exports/ (MUSEO_MEDIOS permite probar con otra carpeta); si falta alguno, la página usa un sustituto.
-import shutil,json
 O=R+'src/museo/';D=OUT+'museo/';E=os.path.join(os.environ.get('MUSEO_MEDIOS') or R+'cinematics/exports','')
 huella=lambda *b:hashlib.sha256(b''.join(b)).hexdigest()[:8]
 assert not os.path.realpath(E).startswith(os.path.realpath(D)+os.sep),'MUSEO_MEDIOS no puede estar dentro de docs/museo'

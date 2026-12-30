@@ -2,7 +2,7 @@
 
 Demo de MindfulTech: una oficina en 3D que muestra seis etapas de la IA en una empresa. Abre sola, dura unos 2 minutos y medio y tiene narradora, música y efectos.
 
-**Ver la demo** en https://crpozo.github.io/universal-demo/ o [entrar directamente al showroom](https://crpozo.github.io/universal-demo/museo/).
+**Ver la demo** en https://crpozo.github.io/universal-demo/ · [Showroom](https://crpozo.github.io/universal-demo/showroom/) · [Museo 3D](https://crpozo.github.io/universal-demo/museo/)
 
 ## Empezar
 
@@ -17,7 +17,11 @@ Abre http://localhost:8000. Edita los archivos de `src/` y vuelve a ejecutar `co
 
 ## El showroom
 
-Vive en `docs/museo/` (enlace «Entrar al showroom» en la demo; la dirección sigue siendo `museo/` para no romper enlaces). Es un mundo 3D que se recorre: una isla entre nubes con un pabellón curvo y seis estaciones. La guía va sobre una patineta flotante y la acompaña el agente de MindfulTech, que gana una capacidad en cada estación.
+El botón «Entrar al showroom» abre `/showroom/`. El recorrido vertical de `src/showroom/index.html` usa datos de ejemplo hasta que se elijan los proyectos. La última escena enlaza al museo.
+
+## El museo 3D
+
+Vive en `docs/museo/`. Es un mundo 3D que se recorre: una isla entre nubes con un pabellón curvo y seis estaciones. La guía va sobre una patineta flotante y la acompaña el agente de MindfulTech, que gana una capacidad en cada estación.
 
 - **Portada**: título, personaje y un portal que se asoma al pasar por el botón y se abre al entrar.
 - **Moverse**: `W A S D` o flechas, `Shift` para el turbo y arrastrar para girar la vista. En teléfonos hay una palanca y un botón de turbo.
