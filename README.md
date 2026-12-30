@@ -24,10 +24,11 @@ Vive en `docs/museo/` (enlace «Entrar al showroom» en la demo; la dirección s
 - **Ir directo**: teclas `1` a `6`, los marcadores, el minimapa o el menú de estaciones (`M`). La guía busca el camino sola.
 - **Cada estación** tiene su video, una pieza en 3D y su ficha: «Explorar» (`E`) abre el relato, la pantalla del agente trabajando y el enlace a esa etapa de la demo (`../#etapa=1` a `#etapa=6`).
 - **Día y noche** (`N`), pausa (`P`), mapa y sonido están arriba a la derecha.
-- `museo/?obra=3` entra directamente en esa estación y `?obra=3&ver` abre su ficha. `?noche` empieza de noche. `?plano` muestra la versión sin 3D, la misma que sale si no hay WebGL2.
+- `museo/?obra=3` entra directamente en esa estación y `?obra=3&ver` abre su ficha. `?noche` empieza de noche.
 - Con «reducir movimiento» activado en el sistema no hay vuelos de cámara: la guía aparece directamente en cada estación y todo empieza en pausa.
-- Si el equipo va lento, baja sola la resolución, después los reflejos y al final las plantas pequeñas. `?calidad=media` fuerza la versión de los teléfonos y `?calidad=ligera` la más liviana.
-- Si la tarjeta gráfica se cae, la página se abre de nuevo sola en versión ligera (dos veces como máximo). Si el navegador no da 3D, muestra las seis estaciones con los pasos para activarlo y un botón para reintentar.
+- **Se abre en cualquier computadora, sin configurar nada.** El 3D empieza con calidad baja y sube solo mientras el equipo mantenga el ritmo; si se traba, baja y se queda ahí.
+- Si no hay tarjeta gráfica, el navegador no da 3D o va demasiado lento, la página pasa sola al **recorrido grabado**: los mismos viajes entre estaciones en video, con los mismos botones, fichas y enlaces, y el video de cada estación vivo dentro de su pantalla. Usa `src/museo/app/cinta.js`.
+- Para probar cada versión: `?calidad=alta`, `?calidad=ligera`, `?cinta` (recorrido grabado) y `?plano` (texto y videos).
 
 ### Cambiar el mundo
 

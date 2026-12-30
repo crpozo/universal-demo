@@ -8,7 +8,3 @@
 #lista details .nota{padding-bottom:14px}
 #lista a.claro{display:inline-flex;align-items:center;min-height:44px;text-decoration:none}
 #lista header>p:not(.marca){font-size:18px;line-height:1.45}
-#lista .l-ayuda{width:100%;padding:20px 22px;border-radius:12px;background:#edf2fa;display:flex;flex-direction:column;align-items:flex-start;gap:12px}
-#lista .l-ayuda h2{font-size:20px;font-weight:600}
-#lista .l-ayuda ol{margin:0;padding-left:22px;display:grid;gap:6px;font-size:16.5px;line-height:1.45}
-#lista .l-ayuda details{background:none;padding:0;font-size:14px;overflow-wrap:anywhere}#lista .l-ayuda summary{padding:4px 0}

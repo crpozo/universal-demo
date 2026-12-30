@@ -20,7 +20,7 @@ h1,h2,p,dl,dd,figure{margin:0}
 .deposito{position:fixed;left:0;top:0;width:2px;height:2px;overflow:hidden;opacity:.01;pointer-events:none;z-index:-1}
 .deposito video{width:2px;height:2px}
 
-#museo{position:fixed;inset:0;overflow:hidden}
+#museo{position:fixed;inset:0;overflow:hidden;overflow:clip}
 .marca{width:clamp(140px,13vw,196px);aspect-ratio:1340/446;background:url(logo.webp) left center/contain no-repeat}
 .cuenta{color:var(--tealt);font-family:var(--etq);font-weight:500;font-size:clamp(13px,1.15vw,18px);letter-spacing:.14em;line-height:1.1}
 .boton{display:inline-flex;align-items:center;justify-content:center;gap:10px;min-height:clamp(40px,6vh,52px);padding:8px clamp(26px,2.6vw,38px);border:0;border-radius:6px;background:var(--grafito);color:#fff;font-family:var(--etq);font-weight:500;font-size:clamp(12px,.95vw,14px);letter-spacing:.1em;text-transform:uppercase;text-decoration:none;text-align:center;line-height:1.3;transition:background .2s}

@@ -75,8 +75,16 @@ for k in range(1,7):
         else: faltan.append(n)
     medios.append(m)
 s=open(O+'index.html',encoding='utf8').read()
-r('./app/',f'./{cod}/app/',3)
+r('./app/',f'./{cod}/app/',5)
 r('<script type="application/json" id="medios">[]</script>','<script type="application/json" id="medios">'+json.dumps(medios,separators=(',',':'))+'</script>')
+# Recorrido grabado para equipos sin 3D (cinematics/showroom/grabar.js y montar.py): cada toma con su video, su imagen final y las esquinas de la pantalla.
+C=R+'cinematics/exports/recorrido/';cinta={}
+if os.path.exists(C+'recorrido.json'):
+    for t,datos in json.load(open(C+'recorrido.json')).items():
+        for c,n,e in (('v',t,'mp4'),('p',t,'webp'),('m',t+'-mascara','webp')):   # la máscara deja ver a la guía delante de la pantalla
+            if os.path.exists(C+f'{n}.{e}'): h=f'recorrido-{n}-'+huella(lee(C+f'{n}.{e}'))+'.'+e;shutil.copyfile(C+f'{n}.{e}',D+'media/'+h);datos[c]='./media/'+h
+        cinta[t]=datos
+r('<script type="application/json" id="cinta-datos">{}</script>','<script type="application/json" id="cinta-datos">'+json.dumps(cinta,separators=(',',':'))+'</script>')
 open(D+'index.html','w',encoding='utf8').write(s)
 if faltan: print('Showroom sin estos archivos (se usa un sustituto):',', '.join(faltan))
 print('MB',round(sum(os.path.getsize(os.path.join(d,f)) for d,_,fs in os.walk(OUT) for f in fs)/1e6,2))

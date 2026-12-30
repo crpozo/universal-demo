@@ -37,6 +37,19 @@ ffmpeg -y -i "$T/dia.ppm" -vf scale=4096:-1:flags=area -quality 82 ../../src/mus
 
 Igual con `noche`. Para la portada: `nubes portada 3840`, reducido a 1920.
 
+## Recorrido grabado (equipos sin 3D)
+
+Hay que repetirlo si cambia algo visible del showroom. `T` es una carpeta de trabajo; cada toma tarda de dos a ocho minutos sin tarjeta gráfica y se pueden lanzar tres a la vez.
+
+```bash
+python3 construir.py
+for t in portada entrada 2 3 4 5 6 final; do node cinematics/showroom/grabar.js docs "$T" $t; done
+python3 cinematics/showroom/montar.py "$T"
+python3 construir.py
+```
+
+`grabar.js` mueve el motor cuadro por cuadro a calidad completa y guarda, además, una máscara de lo que queda delante de cada pantalla. `montar.py` deja los videos (720p) en `cinematics/exports/recorrido/`.
+
 ## Guía
 
 ```bash

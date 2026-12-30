@@ -8,7 +8,7 @@
 <meta name="theme-color" content="#dfe8f5">
 <link rel="stylesheet" href="./app/estilo.css">
 <link rel="stylesheet" href="./app/recorrido.css">
-<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
+<script type="importmap">{"imports":{"three":"./app/lib/three.module.min.js","three/addons/":"./app/lib/addons/"}}</script>
 </head>
 <body>
 <div id="museo">
@@ -126,6 +126,7 @@
 <div id="lista" hidden></div>
 <noscript><p class="sin-js">El showroom necesita JavaScript. <a href="../">Volver a la oficina</a></p></noscript>
 <script type="application/json" id="medios">[]</script>
+<script type="application/json" id="cinta-datos">{}</script>
 <script type="module" src="./app/principal.js"></script>
 </body>
 </html>
