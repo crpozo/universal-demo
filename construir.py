@@ -1,8 +1,28 @@
 import base64,os,sys,re,shutil,json
 # Arma la carpeta docs/ (lo que publica GitHub Pages) a partir de src/ y assets/.  Uso: python3 construir.py
+# python3 construir.py experiencia arma solo docs/showroom/experiencia/, sin tocar lo demás.
 R=os.path.dirname(os.path.abspath(__file__))+'/';OUT=os.path.join(os.environ.get('SALIDA') or R+'docs','');os.makedirs(OUT,exist_ok=True)
 # SALIDA sirve para armar una copia de prueba. El script borra archivos sueltos de la salida, así que solo acepta una carpeta vacía o armada por él.
 if os.environ.get('SALIDA') and os.listdir(OUT) and not os.path.exists(OUT+'.nojekyll'): sys.exit('SALIDA debe ser una carpeta nueva o una armada antes por construir.py')
+def experiencia():
+    # El código, el robot, las texturas y el audio van juntos en una carpeta con su huella, como en el museo. Three.js se toma del museo.
+    import hashlib,glob
+    O=R+'src/showroom/experiencia/';D=OUT+'showroom/experiencia/';lee=lambda p:open(p,'rb').read()
+    lib=sorted(glob.glob(OUT+'museo/codigo-*/app/lib/three.module.min.js'))
+    if not lib: sys.exit('Falta docs/museo: ejecuta antes python3 construir.py')
+    fuentes=sorted(os.path.relpath(os.path.join(d,f),O).replace(os.sep,'/') for d,_,fs in os.walk(O) for f in fs if not f.startswith('.') and f!='index.html')
+    cod='codigo-'+hashlib.sha256(b''.join(f.encode()+lee(O+f).replace(b'\r\n',b'\n') for f in fuentes)).hexdigest()[:8]
+    shutil.rmtree(D,ignore_errors=True)
+    for f in fuentes:
+        os.makedirs(os.path.dirname(D+cod+'/'+f),exist_ok=True);d=lee(O+f)
+        if f.endswith('.css'): d=d.replace(b'../fuentes/',b'../../fuentes/')
+        open(D+cod+'/'+f,'wb').write(d)
+    s=open(O+'index.html',encoding='utf8').read()
+    for a,b in (('./estilo.css',f'./{cod}/estilo.css'),('./entrada.js',f'./{cod}/entrada.js'),('@LIB@','../../'+os.path.relpath(lib[-1],OUT).replace(os.sep,'/').rsplit('/',1)[0]+'/')):
+        assert a in s,a
+        s=s.replace(a,b)
+    open(D+'index.html','w',encoding='utf8',newline='\n').write(s);print('experiencia',cod)
+if sys.argv[1:]==['experiencia']: experiencia();sys.exit()
 M=R+'assets/modelos/';names=["plant.floor-tall","plant.floor-02","plant.table","shelf.steel-modern","cabinet.wood-modern","art.frame-landscape","sofa.two-seat","table.coffee-round","floor.oak","floor.carpet-wool","timber.grey-oak","wall.oak"]
 ppl=sorted(f[:-4] for f in os.listdir(M) if f.startswith('q_'))
 it=[(n,base64.b64encode(open(M+n+'.glb','rb').read()).decode()) for n in names+ppl]
@@ -109,5 +129,6 @@ r('@THREE@','../museo/'+cod+'/app/lib/three.module.min.js')
 for f in ('viaje.css','viaje.js'):
     r('./cerebro/'+f,'./cerebro/'+f+version)
 open(showroom+'index.html','w',encoding='utf8').write(s)
+experiencia()
 if faltan: print('Showroom sin estos archivos (se usa un sustituto):',', '.join(faltan))
 print('MB',round(sum(os.path.getsize(os.path.join(d,f)) for d,_,fs in os.walk(OUT) for f in fs)/1e6,2))

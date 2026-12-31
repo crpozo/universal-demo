@@ -1,33 +1,18 @@
 const $=id=>document.getElementById(id);
-const body=document.body,music=$('music'),main=document.querySelector('main');
+const body=document.body,main=document.querySelector('main');
 const reduced=matchMedia('(prefers-reduced-motion: reduce)');
 const clamp=x=>Math.min(1,Math.max(0,x));
 const ease=x=>clamp(x)**2*(3-2*clamp(x));
-let entered=false,started=0,draw,dirty=true,x=0,y=0,px=0,py=0;
-let enabled=false,context;
-function unlock(){
- const Audio=window.AudioContext||window.webkitAudioContext;
- if(!Audio)return;
- try{
-  if(!context){
-   context=new Audio({latencyHint:'interactive'});
-   context.createMediaElementSource(music).connect(context.destination)
-  }
-  if(context.state!=='running')context.resume().catch(()=>play(false))
- }catch(error){console.warn(error)}
-}
-function play(on){
- enabled=on;
- $('sound').setAttribute('aria-pressed',on);
- if(!on){music.pause();return}
- music.volume=.91;
- music.play().catch(e=>{if(e.name!=='AbortError')play(false)})
-}
+let entered=false,started=0,dirty=true,x=0,y=0,px=0,py=0;
+import {crearSonido} from './sonido.js';
+import {crearEscena} from './escena.js';
+const sonido=crearSonido();
+function play(on){$('sound').setAttribute('aria-pressed',on);sonido.enciende(on)}
 function start(withSound){
  if(entered||!ready)return;
- unlock();
+ sonido.abre();
  entered=true;started=performance.now();dirty=true;
- play(withSound);
+ $('sound').setAttribute('aria-pressed',withSound);sonido.entra(withSound);
  $('start').inert=true;
  main.hidden=false;route();
  body.classList.remove('waiting');layout();
@@ -38,7 +23,7 @@ function start(withSound){
 }
 $('enter').onclick=()=>start(true);
 $('silent').onclick=()=>start(false);
-$('sound').onclick=()=>{unlock();play(!enabled)};
+$('sound').onclick=()=>{sonido.abre();play(!sonido.activo)};
 function menu(open){
  $('links').hidden=!open;main.inert=open;$('menu').setAttribute('aria-expanded',open)
 }
@@ -46,21 +31,44 @@ $('menu').onclick=()=>menu($('links').hidden);
 document.addEventListener('click',e=>{if(!e.target.closest('#menu,#links'))menu(false)});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!page.open){menu(false);$('menu').focus()}});
 document.addEventListener('visibilitychange',()=>{
- if(document.hidden)music.pause();else if(enabled)play(true);
+ sonido.pausa(document.hidden);
  dirty=true
 });
-addEventListener('pointermove',e=>{
- if(e.pointerType==='mouse'&&!reduced.matches){px=e.clientX/innerWidth*2-1;py=e.clientY/innerHeight*2-1}
-},{passive:true});
-import {makeRobot} from './robot.js?v=bot2';
-import {swarm} from './particulas.js?v=bot1';
+// El puntero mueve la mirada del robot, el agua y el humo, y el sonido del roce.
+const cursor=$('cursor');let toque=null,sobreRobot=false;
+function puntero(e){
+ const cx=e.clientX/innerWidth,cy=1-e.clientY/innerHeight,ahora=performance.now();
+ if(e.pointerType==='mouse'){px=cx*2-1;py=1-cy*2;cursor.style.transform='translate3d('+e.clientX+'px,'+e.clientY+'px,0)'}
+ if(entered&&escena&&!page.open&&$('links').hidden){
+  if(toque&&ahora-toque.t<140){
+   const dt=Math.max(.004,(ahora-toque.t)/1000),d=Math.hypot((cx-toque.x)*innerWidth,(cy-toque.y)*innerHeight);
+   if(d>.5){escena.agita(toque.x,toque.y,cx,cy,dt);sonido.roza(d/dt/2600)}
+  }
+  toque={x:cx,y:cy,t:ahora};
+  const libre=!e.target.closest('a,button,header,dialog');
+  sobreRobot=libre&&(chapter===0||chapter===5)&&escena.toca(cx,cy);
+  body.classList.toggle('sobre-robot',sobreRobot);
+  cursor.classList.toggle('ver',e.pointerType==='mouse'&&libre&&(sobreRobot||(chapter>=2&&chapter<=4&&!pressed)));
+  const rotulo=sobreRobot?'Clic':'Mantén pulsado';if(cursor.firstChild.textContent!==rotulo)cursor.firstChild.textContent=rotulo
+ }
+}
+addEventListener('pointermove',e=>{if(!reduced.matches)puntero(e)},{passive:true});
+document.documentElement.addEventListener('pointerleave',()=>{cursor.classList.remove('ver');toque=null});
+let bajada=null;
+addEventListener('pointerdown',e=>{bajada=[e.clientX,e.clientY,scrollY];toque=null});
+addEventListener('click',e=>{
+ if(!entered||!escena||page.open||!$('links').hidden||e.target.closest('a,button,header,dialog')||!bajada)return;
+ if(Math.hypot(e.clientX-bajada[0],e.clientY-bajada[1])>9||Math.abs(scrollY-bajada[2])>9)return;
+ if((chapter===0||chapter===5)&&escena.toca(e.clientX/innerWidth,1-e.clientY/innerHeight))gag()
+});
+function gag(){dirty=true;if(escena?.hazGag())$('estado').textContent='El robot reacciona'}
 const titles=['MindfulTech','Proyectos seleccionados','La próxima pregunta','Tecnología y personas','En movimiento','Qué conectamos'];
 const chapters=[...main.querySelectorAll('section')];
-let timeline=0,chapter=-1,renderCloud,force=0,pressed=false,phase=0;
+let timeline=0,chapter=-1,force=0,pressed=false;
 const page=$('page');
 function go(i){
  menu(false);
- const top=innerHeight*(chapterUnit*i+(i>1?trackLength:0));
+ const top=innerHeight*lugar(i);
  window.scrollTo({top,behavior:reduced.matches?'instant':'smooth'})
 }
 function control(parent,label,fn){
@@ -96,13 +104,16 @@ $('copy').onclick=async()=>{
 addEventListener('hashchange',route);
 
 const interact=$('interact');
+const rotulos={0:'Toca al robot',5:'Toca al robot'};
+function rotula(){interact.textContent=rotulos[chapter]||(pressed?'Soltar para volver':'Mantén pulsado para interactuar')}
 function hold(v){
- pressed=v;dirty=true;interact.setAttribute('aria-pressed',v);
- interact.textContent=v?'Soltar para volver':'Mantén pulsado para interactuar'
+ if(v&&rotulos[chapter])return;
+ if(v!==pressed){sonido.sumerge(v);sonido.suena(v?'pulsa':'suelta');body.classList.toggle('pulsando',v)}
+ pressed=v;dirty=true;interact.setAttribute('aria-pressed',v);rotula()
 }
 interact.onpointerdown=e=>{interact.setPointerCapture(e.pointerId);hold(true)};
 interact.onpointerup=interact.onlostpointercapture=interact.onpointercancel=()=>hold(false);
-interact.onclick=e=>{if(e.detail===0)hold(!pressed)};
+interact.onclick=e=>{if(rotulos[chapter])gag();else if(e.detail===0)hold(!pressed)};
 interact.onblur=()=>hold(false);
 window.addEventListener('blur',()=>hold(false));
 window.addEventListener('pointerdown',e=>{
@@ -123,7 +134,7 @@ function compose(value){
    $('dots').children[i].setAttribute('aria-current',index===i);
    $('chapters').children[i].setAttribute('aria-current',index===i)
   });
-  hold(false);interact.hidden=index<2||index>4||!renderCloud||reduced.matches;
+  hold(false);rotula();interact.hidden=index===1||!escena||reduced.matches;cursor.classList.remove('ver');
   body.dataset.chapter=index;
 
 
@@ -137,7 +148,7 @@ function compose(value){
   }
  });
  body.style.setProperty('--progress',Math.min(1,value));
- body.style.setProperty('--mark',1-ease((value-.12)/.78)+ease((value-4.3)/.7))
+ body.style.setProperty('--mark',1-ease((value-.12)/.78)+ease((value-1.3)/.7))
 }
 // One continuous vertical track. Reserve scroll space for every frame.
 const frames=[...$('works').querySelectorAll('figure')];
@@ -152,12 +163,21 @@ function layout(){
  step=single?frameHeight+Math.max(78,h*.12):Math.max(frameHeight*.94,h*.36);
  trackLength=(first+step*(frames.length-1)+frameHeight-h*.72)/h;
  body.style.setProperty('--frame',width+'px');
- if(entered)body.style.height=(8.8+trackLength)*h+'px';
+ if(entered)body.style.height=(lugar(5)+1)*h+'px';
+ titulo();
  scroll()
 }
-const chapterUnit=1.56;
+// Alto de pantalla que ocupa cada tramo entre capítulos. La galería añade su propio recorrido al llegar a 1.
+const tramos=[1.56,1.7,2.2,2.1,2.4];
+function lugar(i){let s=i>1?trackLength:0;for(let k=0;k<i;k++)s+=tramos[k];return s}
+function capitulo(p){
+ if(p<=tramos[0])return p/tramos[0];
+ p-=tramos[0]+trackLength;if(p<=0)return 1;
+ for(let k=1;k<5;k++){if(p<=tramos[k])return k+p/tramos[k];p-=tramos[k]}
+ return 5
+}
 function gallery(){
- const scrollY=(track-chapterUnit)*innerHeight;
+ const scrollY=(track-tramos[0])*innerHeight;
  $('worksTitle').style.transform='translateY('+(-scrollY*.94)+'px)';
  frames.forEach((el,i)=>{
   const y=first+step*i-scrollY;
@@ -169,148 +189,77 @@ function gallery(){
  })
 }
 function scroll(){
- trackTarget=(5*chapterUnit+trackLength)*clamp(scrollY/Math.max(1,document.documentElement.scrollHeight-innerHeight));
+ trackTarget=lugar(5)*clamp(scrollY/Math.max(1,document.documentElement.scrollHeight-innerHeight));
  dirty=true
 }
 addEventListener('resize',layout);
 addEventListener('scroll',scroll,{passive:true});
 reduced.onchange=()=>{chapter=-1;scroll()};
-function createProgram(gl,vertex,fragment){
-  const p=gl.createProgram();
-  for(const [type,src] of [[gl.VERTEX_SHADER,vertex],[gl.FRAGMENT_SHADER,fragment]]){
-   const shader=gl.createShader(type);
-   gl.shaderSource(shader,'#version 300 es\nprecision highp float;\n'+src);
-   gl.compileShader(shader);
-   if(!gl.getShaderParameter(shader,gl.COMPILE_STATUS))throw Error(gl.getShaderInfoLog(shader));
-   gl.attachShader(p,shader);gl.deleteShader(shader)
-  }
-  gl.linkProgram(p);
-  if(!gl.getProgramParameter(p,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(p));
-  gl.useProgram(p);
-  return p
- }
-
-// Low-cost moving background shared by all chapters.
-function background(gl){
- const canvas=gl.canvas;
- const dust=createProgram(gl,`
- layout(location=0) in vec3 point;
- uniform float clock,zoom;
- uniform vec2 turn;
- out float alpha;
- void main(){
-  float z=1.+point.z*3.;
-  vec2 p=fract(point.xy+vec2(.01*sin(clock*.27+z),clock*.016)/z)*2.-1.;
-  gl_Position=vec4((p+turn*.05/z)*zoom,0.,1.);
-  gl_PointSize=8./z;
-  alpha=(.25+.3*abs(sin(z*65.+clock)))*(1.-point.z*.75);
- }`,`
- in float alpha;
- out vec4 color;
- void main(){
-  float r=length(gl_PointCoord-.5);
-  color=vec4(.86,.88,.98,alpha*(1.-smoothstep(.05,.49,r)));
- }`);
- const cloud=gl.createVertexArray();gl.bindVertexArray(cloud);
- gl.bindBuffer(gl.ARRAY_BUFFER,gl.createBuffer());
- gl.bufferData(gl.ARRAY_BUFFER,Float32Array.from({length:3600},()=>Math.random()),gl.STATIC_DRAW);
- gl.vertexAttribPointer(0,3,gl.FLOAT,false,0,0);gl.enableVertexAttribArray(0);
- gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);
- const time=gl.getUniformLocation(dust,'clock'),turn=gl.getUniformLocation(dust,'turn'),zoom=gl.getUniformLocation(dust,'zoom');
- return (t,travel)=>{
-  const ratio=Math.min(devicePixelRatio,1.8,Math.sqrt(1900000/(innerWidth*innerHeight)));
-  const w=Math.round(innerWidth*ratio),h=Math.round(innerHeight*ratio);
-  if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h;gl.viewport(0,0,w,h)}
-  gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
-  gl.useProgram(dust);gl.uniform1f(time,t);gl.uniform2f(turn,x,y);
-  gl.uniform1f(zoom,1+.38*Math.sin(travel*Math.PI)**2);
-  gl.disable(gl.DEPTH_TEST);gl.bindVertexArray(cloud);gl.drawArrays(gl.POINTS,0,1200)
- }
-}
 const canvas=$('neural');
-let ready=false,robot;
+let ready=false,escena=null;
 const nextFrame=()=>new Promise(resolve=>requestAnimationFrame(resolve));
+let mostrado=0;
 function report(value){
+ value=Math.max(mostrado,Math.round(value*100));if(value===mostrado)return;mostrado=value;
  $('percent').textContent=value+'%';
  $('percent').setAttribute('aria-valuenow',value)
 }
-async function waitForGPU(gl){
- // Wait for program linking and all warm-up draws, without blocking input.
- const sync=gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE,0);
- if(!sync)throw Error('GPU sync unavailable');
- gl.flush();
- try{
-  while(true){
-   await nextFrame();
-   const state=gl.clientWaitSync(sync,0,0);
-   if(state===gl.WAIT_FAILED||gl.isContextLost())throw Error('GPU sync failed');
-   if(state!==gl.TIMEOUT_EXPIRED)break
-  }
-  if(gl.getError()!==gl.NO_ERROR)throw Error('GPU warm-up failed')
- }finally{gl.deleteSync(sync)}
-}
+// El título del golpe se dibuja dentro de la escena para que las rocas pasen por delante.
+function titulo(){if(escena&&entered){const s=$('fusion'),h=s.hidden;s.hidden=false;escena.escribe(s.querySelector('h2'));s.hidden=h}}
+function sinEscena(){escena=null;body.classList.remove('con-escena');interact.hidden=true;$('poster').hidden=false;dirty=true}
 async function load(){
  $('start').setAttribute('aria-busy','true');
  await nextFrame();await nextFrame();
- const gl=canvas.getContext('webgl2',{alpha:true,antialias:true,powerPreference:'high-performance'});
- if(gl){
-  report(8);
-  await document.querySelector('.mark img').decode();
-  report(28);await nextFrame();
-  draw=background(gl);
-  report(74);
-  await nextFrame();
-  renderCloud=swarm(gl,createProgram);
-  robot=makeRobot(gl,createProgram);
-  report(88);
-  draw(0,0);renderCloud(0,2,0,0,0,0);robot(0,0,1,0,0,0,true);
-  await waitForGPU(gl);
-  $('poster').hidden=true
- }else{
-  $('notice').textContent='Tu navegador no admite WebGL2. Puedes continuar con la versión sin 3D.'
- }
- report(100);
+ const audio=sonido.prepara().catch(error=>console.warn(error));
+ if(document.createElement('canvas').getContext('webgl2')&&!new URLSearchParams(location.search).has('ligero')){
+  try{
+   escena=await crearEscena(canvas,{avisa:v=>report(v*.92),suena:(n,o)=>sonido.suena(n,o)});
+   await nextFrame();await escena.calienta();report(.97);
+   body.classList.add('con-escena');$('poster').hidden=true
+  }catch(error){console.error(error);sinEscena();$('notice').textContent='No se pudo iniciar el 3D. Puedes continuar con la versión sin 3D.'}
+ }else $('notice').textContent='Tu navegador no admite WebGL2. Puedes continuar con la versión sin 3D.';
+ await Promise.race([audio,new Promise(resolve=>setTimeout(resolve,6000))]);
+ await document.fonts?.ready;
+ report(1);
  $('start').setAttribute('aria-busy','false');
  // Leave the completed number readable, without advancing the counter on a timer.
  await new Promise(resolve=>setTimeout(resolve,reduced.matches?0:320));
  $('loading').hidden=true;$('actions').hidden=false;ready=true
 }
 $('retry').onclick=()=>location.reload();
-canvas.addEventListener('webglcontextlost',()=>{
- draw=null;robot=null;renderCloud=null;interact.hidden=true;$('poster').hidden=false;dirty=true
-});
+canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();sinEscena()});
 load().catch(error=>{
  console.error(error);
  $('loading').hidden=true;$('retry').hidden=false;
  $('start').setAttribute('aria-busy','false');
  $('notice').textContent='No se pudo completar la carga. Vuelve a intentarlo.'
 });
+addEventListener('resize',()=>{escena?.mide(innerWidth,innerHeight,devicePixelRatio||1);dirty=true});
+document.fonts?.ready.then(titulo);
 let previous=0;
 function frame(ms){
  requestAnimationFrame(frame);
- if(!entered||document.hidden||page.open||!$('links').hidden||(!dirty&&reduced.matches))return;
- const dt=Math.max(0,Math.min(.06,(ms-previous)/1000));previous=ms;dirty=false;
+ if(!entered||document.hidden||page.open||!$('links').hidden||(!dirty&&reduced.matches)){previous=ms;return}
+ const paso=ms-previous,dt=Math.max(.001,Math.min(.06,paso/1000));previous=ms;dirty=false;
  const still=reduced.matches,age=Math.max(0,(ms-started)/1000);
- const zoom=still||!robot?1:ease(age/1.85);
  const last=track;
- track=still?trackTarget:track+(trackTarget-track)*(1-Math.exp(-dt*10));
+ track=still?trackTarget:track+(trackTarget-track)*(1-Math.exp(-dt*7));
  if(Math.abs(trackTarget-track)<.0002)track=trackTarget;
- const u=track<chapterUnit?track/chapterUnit:Math.max(1,(track-trackLength)/chapterUnit);
+ const u=capitulo(track);
  timeline=still?Math.round(u):u;
  if(last!==track||chapter<0){compose(timeline);if(Math.abs(timeline-1)<.7)gallery()}
  force+=(Number(pressed)-force)*(1-Math.exp(-dt*6));
- if(!still)phase+=dt*(6.2+force*7.5);
-
  const t=still?4:age;
  x=still?0:x+(px-x)*(1-Math.exp(-dt*4));
  y=still?0:y+(py-y)*(1-Math.exp(-dt*4));
-
- if(t<2.8||!body.hasAttribute('data-ready')){
-  body.style.setProperty('--reveal',ease((t-1.02)/.92));
-  if(t>=2.64)body.dataset.ready=''
+ if(t<4||!body.hasAttribute('data-ready')){
+  body.style.setProperty('--reveal',ease((t-1.5)/1.1));
+  if(t>=3)body.dataset.ready=''
  }
- draw?.(still?0:t,timeline);
- if(timeline>2.2&&timeline<4.9)renderCloud?.(still?0:t,timeline,x,y,force,phase);
- robot?.(still?0:t,timeline,zoom,x,y,force,still);
+ escena?.dibuja({t,dt,u:timeline,x,y,fuerza:force,quieto:still,llega:still?1:clamp(age/2.4)});
+ if(escena&&!still&&paso<250)escena.ritmo(paso);
+ // Cada escena tiene su capa: el pulso para la carrera y el golpe, los arpegios para el planeta despierto.
+ sonido.mezcla({ambiente:.95-.25*ease((timeline-1.6)/.4),carrera:.85*ease((timeline-1.35)/.5)*(1-ease((timeline-3.45)/.4)),despertar:.9*ease((timeline-3.35)/.45)})
 }
+if(new URLSearchParams(location.search).has('prueba'))window.__exp={get escena(){return escena},sonido,estado:()=>({timeline,chapter,track,trackTarget,ready}),capitulo:i=>lugar(i)};
 layout();requestAnimationFrame(frame);

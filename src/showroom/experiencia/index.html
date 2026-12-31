@@ -5,12 +5,14 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#010203">
 <title>Experiencia · MindfulTech</title>
-<link rel="stylesheet" href="./estilo.css?v=bot2">
+<link rel="stylesheet" href="./estilo.css">
+<script type="importmap">{"imports":{"three":"@LIB@three.module.min.js","three/addons/":"@LIB@addons/"}}</script>
 </head>
 <body class="waiting">
-<audio id="music" src="./ambiente.mp3?v=bot1" loop preload="auto"></audio>
 <div class="stage" aria-hidden="true"><div id="poster"></div><canvas id="neural"></canvas></div>
 <div id="cover"></div>
+<div id="cursor" aria-hidden="true"><span>Mantén pulsado</span></div>
+<div id="estado" role="status"></div>
 <header>
 <a class="mark" href="../" aria-label="Showroom de MindfulTech"><img src="../logo.webp" alt=""></a>
 <strong>MindfulTech</strong>
@@ -34,7 +36,7 @@
 <p>MEJOR CON SONIDO ACTIVADO</p>
 </div>
 <div id="actions" hidden>
-<button id="enter">INICIAR<br>EXPERIENCIA</button>
+<button id="enter"><span>INICIAR<br>EXPERIENCIA</span></button>
 <button id="silent">Entrar sin sonido</button>
 </div>
 <div id="notice" role="status"></div>
@@ -96,5 +98,5 @@
  <p><a href="https://mindfultech.ec/contact/">Contactar al equipo ↗</a></p>
  <a href="#nosotros">Quiénes somos →</a>
 </article></dialog><noscript><a href="../">Visita el showroom de MindfulTech</a></noscript>
-<script type="module" src="./entrada.js?v=bot2"></script>
+<script type="module" src="./entrada.js"></script>
 </body></html>

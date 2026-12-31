@@ -25,9 +25,17 @@ svg{stroke:white;fill:none;width:26px;transition:transform .4s}
 nav,.mark{transition:opacity 1.2s .55s}
 .waiting nav,.waiting .mark{visibility:hidden;opacity:0}
 #start{display:grid;place-items:center;transition:opacity .55s;z-index:2}
-#enter{width:clamp(142px,18vh,196px);aspect-ratio:1;line-height:1.04;border-radius:50%;transform:translateY(1.8vh);background:radial-gradient(circle at 47% 58%,#0c0e15 27%,#0c0e15 49%,#36363b 69%,#d6d6da 75%);box-shadow:inset 0 1px 1px #fff9,inset 0 -8px 20px #ffffff17;animation:breathe 4s ease-in-out infinite;transition:scale .45s}
-#enter:hover{scale:1.08}
-#enter:active{scale:.96}
+#enter{position:relative;isolation:isolate;width:clamp(142px,18vh,196px);aspect-ratio:1;line-height:1.04;border-radius:50%;transform:translateY(1.8vh);background:radial-gradient(circle at 47% 58%,#0c0e15 27%,#0c0e15 49%,#36363b 69%,#d6d6da 75%);box-shadow:inset 0 1px 1px #fff9,inset 0 -8px 20px #ffffff17;animation:breathe 4s ease-in-out infinite;transition:scale .9s cubic-bezier(.16,1.25,.3,1),color .45s,box-shadow .7s}
+#enter:before{content:'';position:absolute;inset:0;z-index:-1;border-radius:50%;background:radial-gradient(circle at 42% 30%,#eafffa 0,#8df3e0 22%,#2fc4b2 52%,#0b6f6d 80%,#8ff5e4 100%);opacity:0;scale:.55;transition:opacity .45s,scale .8s cubic-bezier(.16,1,.3,1)}
+#enter:after{content:'';position:absolute;inset:-1px;z-index:-2;border-radius:50%;border:1px solid #7df0de;opacity:0;pointer-events:none}
+#enter span{display:block;transition:letter-spacing .7s cubic-bezier(.16,1,.3,1)}
+#enter:is(:hover,:focus-visible){scale:1.25;color:#02211f;animation-play-state:paused;box-shadow:inset 0 1px 1px #fff,0 0 70px 6px #35d6c270,0 0 160px 30px #1b9e9540}
+#enter:is(:hover,:focus-visible):before{opacity:1;scale:1}
+#enter:is(:hover,:focus-visible):after{animation:onda 1.5s ease-out infinite}
+#enter:is(:hover,:focus-visible) span{letter-spacing:.035em}
+#enter:active{scale:1.12;transition-duration:.12s}
+@keyframes onda{from{opacity:.9;scale:1}to{opacity:0;scale:1.65}}
+body:not(.waiting) #enter{scale:7;opacity:0;transition:scale .75s cubic-bezier(.5,0,.9,.6),opacity .5s .12s}
 @keyframes breathe{50%{filter:brightness(1.42)}}
 #actions:not([hidden]){display:grid;justify-items:center;animation:appear .5s ease-out}
 #silent{position:absolute;top:calc(52% + clamp(85px,11vh,124px));color:#aaaeb5;padding:14px;font-size:12px;text-transform:none}
@@ -153,3 +161,15 @@ main #works:not(#lead){display:block;overflow:hidden;padding:0;mask-image:linear
  #works figcaption{font-size:21px;margin-top:12px}
 }
 @media(max-height:530px) and (orientation:landscape){#worksTitle{top:15%;font-size:5vh}}
+/* Interacción con la escena */
+#cursor{position:fixed;left:0;top:0;z-index:2;pointer-events:none}
+#cursor span{position:absolute;left:0;top:0;width:104px;height:104px;margin:-52px;display:grid;place-items:center;text-align:center;border:1px solid #ffffff52;border-radius:50%;font-size:10px;line-height:1.3;letter-spacing:.07em;text-transform:uppercase;padding:14px;opacity:0;scale:.6;transition:opacity .3s,scale .55s cubic-bezier(.16,1,.3,1),border-color .3s;text-shadow:0 0 12px #000}
+#cursor.ver span{opacity:.92;scale:1}
+.sobre-robot,.sobre-robot *{cursor:pointer}
+.sobre-robot #cursor span{width:58px;height:58px;margin:-29px;padding:0;border-color:#89e3d6;color:#c9fff5;translate:46px 46px}
+.pulsando #cursor span{opacity:0;scale:1.9}
+#estado{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+.con-escena #fusion h2{color:transparent;text-shadow:none}
+.story{transition:none}
+@media(hover:none){#cursor{display:none}}
+@media(max-width:800px),(max-aspect-ratio:4/5){[data-chapter="0"] #interact,[data-chapter="5"] #interact{bottom:auto;top:clamp(74px,12vh,120px)}}
