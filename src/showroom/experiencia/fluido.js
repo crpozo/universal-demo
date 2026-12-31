@@ -92,7 +92,7 @@ export function crearImagen(renderer){
    a.vel.value=vel.lee.texture;a.campo.value=tinta.lee.texture;a.pierde.value=.95;a.tinta.value=1;pinta(avanza,tinta.escribe);tinta.gira()
   },
   compone(destino=null){
-   baja.uniforms.corta.value=.95;let t=escena.texture;
+   baja.uniforms.corta.value=1.2;let t=escena.texture;
    for(const n of niveles){baja.uniforms.t.value=t;baja.uniforms.px.value.set(1/(t.image.width),1/(t.image.height));pinta(baja,n);t=n.texture;baja.uniforms.corta.value=0}
    const auto=renderer.autoClear;renderer.autoClear=false;
    for(let k=niveles.length-1;k>0;k--){const n=niveles[k];sube.uniforms.t.value=n.texture;sube.uniforms.px.value.set(1/n.width,1/n.height);sube.uniforms.g.value=.82;pinta(sube,niveles[k-1])}

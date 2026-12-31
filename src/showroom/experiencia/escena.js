@@ -3,22 +3,22 @@
 import * as THREE from 'three';
 import {cargarRobot,P,pose,mezclaPose,suave,mezcla,OJO,GAGS} from './robot.js';
 import {crearPlaneta,crearGolpe,RADIO} from './planeta.js';
-import {crearPortal,PORTAL,PEDESTAL} from './portal.js';
+import {crearPortal,PORTAL} from './portal.js';
 import {crearImagen} from './fluido.js';
 const {sin,cos,PI,min,max,abs,exp}=Math,V=(x,y,z)=>new THREE.Vector3(x,y,z);
 // Cámara: [u, posición, mira, lente, desplazamiento x, desplazamiento y]. El desplazamiento deja aire para el texto.
 const TOMAS=[
- [0,   [-.95,5.35,7.35],[0,4.98,0],30, 0,.13],
+ [0,   [-1.0,5.35,8.1],[0,4.98,0],30, 0,.085],
  [.42, [-.4,8.6,13],[0,7.4,0],32, 0,0],
  [1,   [0,24,27],[0,30,0],34, 0,0],
  [1.5, [-9,17,31],[-2,12,0],34, .15,0],
- [2,   [-3.4,3.7,22.5],[.2,3.5,0],30, .40,-.10],
+ [2,   [-3.4,3.7,20.6],[.2,3.45,0],30, .42,-.09],
  [2.38,[2.2,2.7,19],[.8,4.4,0],33, .30,-.06],
  [2.62,[6.5,3.2,17.5],[.6,6.0,0],37, .06,-.10],
  [2.80,[4.4,1.5,11.6],[1.5,2.1,0],40, -.20,-.14],
  [3,   [4.9,1.75,11.9],[1.7,2.75,0],38, -.36,-.14],
  [3.3, [6.6,2.6,16.5],[1.6,3.8,0],38, -.30,-.10],
- [4,   [-7,9,88],[0,-12.5,0],36, .36,0],
+ [4,   [-7,9,90],[0,-12.5,0],36, .45,0],
  [4.3, [-3,-6,122],[0,-18,0],38, .10,0],
  [4.62,[0,-22,172],[0,-26,60],40, 0,0],
  [5,   [-3,-22.5,PORTAL.z+96],[1.2,-28.2,PORTAL.z],33, 0,.05]];
@@ -73,7 +73,7 @@ export async function crearEscena(canvas,{avisa=()=>{},suena=()=>{},gesto=()=>{}
   const g=new THREE.BufferGeometry;g.setAttribute('position',new THREE.BufferAttribute(p,3));g.setAttribute('color',new THREE.BufferAttribute(c,3));const m=new THREE.Points(g,new THREE.PointsMaterial({size:2.1,sizeAttenuation:false,vertexColors:true,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending}));m.frustumCulled=false;m.name='estrellas';escena.add(m);var estrellas=m}
  // ---- texto que pasa por detrás de las rocas ----
  const lt=document.createElement('canvas'),tt=new THREE.CanvasTexture(lt);tt.colorSpace=THREE.SRGBColorSpace;tt.generateMipmaps=false;tt.minFilter=THREE.LinearFilter;
- const letrero=new THREE.Mesh(new THREE.PlaneGeometry(1,1),new THREE.MeshBasicMaterial({map:tt,transparent:true,depthWrite:false,color:new THREE.Color(1.5,1.5,1.5)}));letrero.visible=false;letrero.renderOrder=2;camara.add(letrero);let tituloEl=null,talla=[0,0];
+ const letrero=new THREE.Mesh(new THREE.PlaneGeometry(1,1),new THREE.MeshBasicMaterial({map:tt,transparent:true,depthWrite:false,color:new THREE.Color(1.75,1.75,1.75)}));letrero.visible=false;letrero.renderOrder=2;camara.add(letrero);let tituloEl=null,talla=[0,0];
  function escribe(el){tituloEl=el;const e=getComputedStyle(el),r=el.getBoundingClientRect(),d=min(2.5,devicePixelRatio||1),w=Math.ceil(r.width),h=Math.ceil(r.height);if(!w||!h){talla=[0,0];return}
   talla=[w,h];const m=16;lt.width=(w+m*2)*d;lt.height=(h+m*2)*d;const g=lt.getContext('2d');g.scale(d,d);g.font=`${e.fontWeight} ${e.fontSize} ${e.fontFamily}`;if('letterSpacing'in g)g.letterSpacing=e.letterSpacing;g.fillStyle='#fff';g.textBaseline='middle';g.textAlign=e.textAlign==='right'?'right':e.textAlign==='center'?'center':'left';
   const l=el.innerText.split('\n').filter(Boolean),x=g.textAlign==='right'?w+m:g.textAlign==='center'?w/2+m:m;l.forEach((s,i)=>g.fillText(s,x,m+h*(i+.5)/l.length));letrero.geometry.dispose();letrero.geometry=new THREE.PlaneGeometry((w+m*2),(h+m*2));tt.dispose();tt.needsUpdate=true}
@@ -82,7 +82,7 @@ export async function crearEscena(canvas,{avisa=()=>{},suena=()=>{},gesto=()=>{}
  let ancho=1,alto=1,fase=0,giro=0,imp=0,onda=0,luzP=0,temblor=0,rapidez=0,gag=null,cual=-1,uPrev=0,brinco=0,despierto=1,ultimoPaso=0,escala=1,lento=0,cuenta=0,pideCaptura=null;
  const marcaImpacto=()=>{planeta.u.impacto.value.copy(golpe.grupo.position).setY(golpe.grupo.position.y+RADIO).normalize().applyAxisAngle(v1.set(0,0,1),-giro)};
  golpe.grupo.position.set(1.72,-.05,.62);marcaImpacto();
- function mide(w,h,dpr){ancho=w;alto=h;const base=min(dpr,1.75,Math.sqrt(2.6e6/(w*h)))*escala;renderer.setPixelRatio(1);renderer.setSize(Math.round(w*base),Math.round(h*base),false);imagen.mide(Math.round(w*base),Math.round(h*base))}
+ function mide(w,h,dpr){ancho=w;alto=h;const base=min(dpr,1.75,Math.sqrt(2.2e6/(w*h)))*escala;renderer.setPixelRatio(1);renderer.setSize(Math.round(w*base),Math.round(h*base),false);imagen.mide(Math.round(w*base),Math.round(h*base))}
  const esAlto=()=>ancho/alto<.86||(ancho<=800&&alto>530);
  const aPantalla=o=>{o.getWorldPosition(v1).project(camara);return[v1.x*.5+.5,v1.y*.5+.5,v1.z<1]};
  /** Mueve el agua y el humo entre dos puntos de la pantalla, en 0..1 con y hacia arriba. */
@@ -103,6 +103,7 @@ export async function crearEscena(canvas,{avisa=()=>{},suena=()=>{},gesto=()=>{}
   imp=sigue(imp,u>2.80?1:0,3.4,6);const vaO=u<2.8?0:suave(u,3.32,3.98)*PI*1.06;onda+=(vaO-onda)*(quieto?1:1-exp(-dt*3.2));if(u<2.7)onda=0;
   const vida=suave(onda,.7,3.0),sale=suave(u,3.18,3.62);luzP=suave(u,4.05,4.6);temblor*=exp(-dt*2.6);
   if(!quieto){fase+=dt*rapidez*1.62;giro+=dt*rapidez*1.62*3.75/RADIO;if(u>3.9)giro+=dt*.045*(1+fuerza*2)}
+  portal.coloca(alt);
   // ---- pose del robot ----
   const lugar=robot.raiz.position;let gr=0,px=0,py=0,pz=0,esc=1,cara=OJO.redondo,sigueMouse=1;
   const suelta=(p,x)=>mezclaPose(A,p,x);
@@ -116,7 +117,7 @@ export async function crearEscena(canvas,{avisa=()=>{},suena=()=>{},gesto=()=>{}
   }else if(u<4.12){gr=PI/2;P.corre(fase,1+.4*fuerza,A);cara=OJO.feliz;sigueMouse=.3}
   else{
    const k=(u-4.12)/.70;P.salta(min(.42,k*2.2),A);P.vuela(t,B);suelta(B,suave(k,.16,.34));
-   const f=suave(k,.14,.98),a=V(0,0,0),d=v2.copy(PORTAL).add(PEDESTAL),c1=V(0,16,60),c2=V(-2,-17,PORTAL.z+22),g=1-f;
+   const f=suave(k,.14,.98),a=V(0,0,0),d=v2.copy(PORTAL).add(portal.sitio),c1=V(alt?-3:-11,9,52),c2=V(alt?-2:-7,-23,PORTAL.z+9),g=1-f;
    px=g*g*g*a.x+3*g*g*f*c1.x+3*g*f*f*c2.x+f*f*f*d.x;py=g*g*g*a.y+3*g*g*f*c1.y+3*g*f*f*c2.y+f*f*f*d.y;pz=g*g*g*a.z+3*g*g*f*c1.z+3*g*f*f*c2.z+f*f*f*d.z;
    gr=mezcla(PI/2,.0,suave(k,.05,.3));esc=mezcla(1,1.72,suave(k,.45,1));cara=OJO.feliz;sigueMouse=suave(k,1,1.1);
    const l=suave(k,.86,1.0);if(l>0){P.quieto(t,C);mezclaPose(C,P.saluda(t,D),suave(sin(t*.45)*.5+.5,.25,.6),C);gr=mezcla(gr,-.42+.12*x,l);suelta(C,l);A[0]-=.35*sin(PI*suave(k,.94,1.12))}
@@ -153,7 +154,7 @@ export async function crearEscena(canvas,{avisa=()=>{},suena=()=>{},gesto=()=>{}
   up.t.value=t;up.centro.value.copy(camara.position).addScaledVector(camara.getWorldDirection(v2),24);const vc=up.vel.value;vc.set(-rapidez*15.5*(u<3?1:0),0,0);if(u>4.2&&u<4.9)vc.z=-abs(brinco)*50;up.corre.value.addScaledVector(vc,dt);up.px.value=2*Math.tan(camara.fov*PI/360)/alto;up.brillo.value=mezcla(.5,1,osc)*(u>3.5&&u<4.4?.5:1);
   brinco+=((u-uPrev)/max(dt,.004)-brinco)*(1-exp(-dt*8));estrellas.position.copy(camara.position);
   // ---- letrero detrás de las rocas ----
-  letrero.visible=false;if(tituloEl&&talla[0]&&u>2.55&&u<3.6){const r=tituloEl.getBoundingClientRect(),op=+getComputedStyle(tituloEl.parentNode).opacity;if(op>.004&&r.width){const Z=alt?15:10.9,e=2*Z*Math.tan(camara.fov*PI/360)/alto;letrero.visible=true;letrero.material.opacity=op;letrero.scale.setScalar(e);letrero.position.set(((r.left+r.width/2)-ancho/2-toma.dx*ancho/2)*e,(alto/2-(r.top+r.height/2)-toma.dy*alto/2)*e,-Z)}}
+  letrero.visible=false;if(!alt&&tituloEl&&talla[0]&&u>2.55&&u<3.6){const r=tituloEl.getBoundingClientRect(),op=+getComputedStyle(tituloEl.parentNode).opacity;if(op>.004&&r.width){const Z=10.9,e=2*Z*Math.tan(camara.fov*PI/360)/alto;letrero.visible=true;letrero.material.opacity=op;letrero.scale.setScalar(e);letrero.position.set(((r.left+r.width/2)-ancho/2-toma.dx*ancho/2)*e,(alto/2-(r.top+r.height/2)-toma.dy*alto/2)*e,-Z)}}
   // ---- render ----
   const f=imagen.final;f.t.value=t%100;f.golpe.value=temblor*.7+min(.32,abs(brinco)*.10)*(u>4.1&&u<4.95?1:.2);f.luz.value=mezcla(.02,1,suave(llega,0,.4));f.vineta.value=.85;
   if(portal.grupo.visible&&u>4.5&&!imagen.sinReflejo)portal.refleja(renderer,escena,camara,renderer.domElement.width,renderer.domElement.height);

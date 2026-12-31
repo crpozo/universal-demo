@@ -68,6 +68,7 @@ export function crearPlaneta(tex,humo){
  const g=cuboEsfera(118);{const p=g.attributes.position,d=V3();for(let i=0;i<p.count;i++){d.fromBufferAttribute(p,i);const h=RADIO+altura(d);p.setXYZ(i,d.x*h,d.y*h,d.z*h)}g.computeVertexNormals()}
  const suelo=new THREE.Mesh(g,roca(tex,{color:0x7d8a90,oscuro:0x12191d,escala:.105,fuerza:1.05,rug:.96,uniforms:u,cabeza:COMUN+`
   float rR(vec2 p){return texture(roca,p).z;}
+  float rS(vec2 p){return textureLod(roca,p,4.).z;}
   vec3 brasa(vec3 p){
    vec3 d=normalize(p),e=vec3(0);float a=acos(clamp(dot(d,impacto),-1.,1.));
    // pisadas de luz: quedan marcadas detrás del robot y se apagan
@@ -76,16 +77,19 @@ export function crearPlaneta(tex,humo){
     float ap=exp(-max(s,0.)*.12)*smoothstep(-.5,.1,s)*corre;e+=menta*ap*(2.6*smoothstep(1.,.72,h)*(.35+.65*smoothstep(.15,.8,h))+.20*exp(-h*.9)+.05*exp(-abs(p.z)*.7));}
    // grietas del golpe
    if(grieta>0.&&a<.62){vec3 x=normalize(cross(impacto,vec3(.13,.2,1.))),y=cross(impacto,x);vec2 q=vec2(dot(d,x),dot(d,y));float an=atan(q.y,q.x),R=length(q)*30.;
-    float w=(rR(q*2.3)-.5)*1.5+(rR(q*7.)-.5)*.45,sec=an*1.9099+w*min(1.,R*.22);float z=abs(fract(sec)-.5)*2.*R*.5236;float an2=abs(fract(sec*2.+.31)-.5)*R*.5236;
+    float w=(rS(q*2.3)-.5)*2.2+(rS(q*5.)-.5)*.30,sec=an*1.9099+w*min(1.,R*.22);float z=abs(fract(sec)-.5)*2.*R*.5236;float an2=abs(fract(sec*2.+.31)-.5)*R*.5236;
     float lim=grieta*13.*(.55+.6*fract(sin(floor(sec)*17.3)*91.7));float en=smoothstep(lim,lim*.45,R);float l=max((1.-smoothstep(.0,.10+.16*en,z))*en,(1.-smoothstep(0.,.05+.08*en,an2))*en*smoothstep(1.4,3.,R)*.8);
     float an3=abs(R-3.1-w*2.6);l=max(l,(1.-smoothstep(0.,.13,an3))*en*.9);
-    vec3 cal=mix(ambar,menta,smoothstep(.05,.6,onda));e+=cal*(l*7.*(.8+.2*sin(t*2.+R))+.42*exp(-R*.42)*grieta+.10*en*exp(-z*1.6));}
+    l/=1.+max(0.,fwidth(R)-.02)*9.;vec3 cal=mix(ambar,menta,smoothstep(.05,.6,onda));e+=cal*(l*7.*(.8+.2*sin(t*2.+R))+.42*exp(-R*.42)*grieta+.10*en*exp(-z*1.6));}
    // frente de la ola que despierta al planeta
    float fr=a-onda*1.06;e+=menta*(exp(-fr*fr*190.)*1.7*step(.001,onda)*(1.-smoothstep(2.7,3.2,onda)));
    // brillo de ciudad en lo ya despierto
-   float on=smoothstep(.02,-.25,fr)*step(.001,onda);float n=rR(p.xz*.021+.2)*rR(p.zy*.026+.6);e+=menta*on*(.035+.32*smoothstep(.30,.52,n))*(.8+.2*sin(t*1.3+n*40.))*(1.+pulso*1.6);
-   return e;}\n`,emite:`{vec3 bz=brasa(pR);totalEmissiveRadiance+=bz;}`}));
- suelo.receiveShadow=true;grupo.add(suelo);
+   float on=smoothstep(.02,-.25,fr)*step(.001,onda);float n=rR(p.xz*.021+.2)*rR(p.zy*.026+.6);e+=menta*on*(.030+.42*smoothstep(.28,.50,n))*(.8+.2*sin(t*1.3+n*40.))*(1.+pulso*1.6);
+   // luces de ciudad: puntos en una rejilla sobre la cara dominante
+   vec3 ab=abs(d);vec2 g2=(ab.x>ab.y&&ab.x>ab.z?p.yz:ab.y>ab.z?p.xz:p.xy)*2.6;vec2 id=floor(g2);float z1=fract(sin(dot(id,vec2(12.98,78.23)))*43758.5),z2=fract(z1*91.7);vec2 c2=fract(g2)-.5-(vec2(z2,fract(z2*37.))-.5)*.6;
+   float dens=smoothstep(.20,.46,n);float pt=smoothstep(.16,.03,length(c2))*step(1.-dens*.62,z1)/(1.+max(0.,fwidth(g2.x)-.12)*7.);e+=on*pt*mix(menta,vec3(1.,.66,.30),step(.55,z2))*(2.4+1.6*sin(t*(1.+z2*2.)+z1*50.))*(1.+pulso);
+   return e;}\n`,emite:`{vec3 bz=brasa(pR);float aD=acos(clamp(dot(normalize(pR),impacto),-1.,1.));diffuseColor.rgb*=mix(vec3(1.),vec3(.34,.62,.64),smoothstep(.02,-.4,aD-onda*1.06)*step(.001,onda));totalEmissiveRadiance+=bz;}`}));
+ suelo.material.userData.despierta=true;suelo.receiveShadow=true;grupo.add(suelo);
  // ---- red: nodos, tramos y arcos ----
  const nodos=[];for(let i=0;i<150;i++){const y=1-2*(i+.5)/150,a=i*2.399963,q=sqrt(1-y*y);const d=V3(cos(a)*q,y,sin(a)*q);d.x+=(r()-.5)*.12;d.y+=(r()-.5)*.12;d.z+=(r()-.5)*.12;d.normalize();if(abs(d.z)*RADIO<PISTA)d.z=(d.z<0?-1:1)*(PISTA+.6)/RADIO;nodos.push(d.normalize())}
  const pares=new Set;nodos.forEach((d,i)=>nodos.map((q,j)=>[d.dot(q),j]).sort((a,b)=>b[0]-a[0]).slice(1,4).forEach(([,j])=>pares.add(min(i,j)+'_'+max(i,j))));
@@ -105,7 +109,7 @@ export function crearPlaneta(tex,humo){
  grupo.add(red,vuelos);
  // ---- ciudades ----
  const torre=mergeGeometries([[1,1,1,0,.5,0],[.72,.55,.72,0,1.25,0],[.34,.35,.34,0,1.68,0]].map(([a,b,c,x,y,z])=>new THREE.BoxGeometry(a,b,c).translate(x,y,z))),domo=mergeGeometries([new THREE.SphereGeometry(1,22,10,0,2*PI,0,PI/2),new THREE.CylinderGeometry(1.12,1.18,.16,24).translate(0,.05,0)]),antena=mergeGeometries([new THREE.CylinderGeometry(.03,.09,2,6).translate(0,1,0),new THREE.SphereGeometry(.13,8,6).translate(0,2.02,0),new THREE.CylinderGeometry(.34,.05,.16,14).rotateX(.7).translate(.12,1.35,.10)]);
- const casa=(tipo)=>{const m=new THREE.MeshStandardMaterial({color:tipo===1?0x7fb8b5:0xc9c5b8,roughness:tipo===1?.18:.55,metalness:tipo===2?.8:.12,envMapIntensity:.8});
+ const casa=(tipo)=>{const m=new THREE.MeshStandardMaterial({color:tipo===1?0x4f8f8c:0x7d8784,roughness:tipo===1?.18:.55,metalness:tipo===2?.8:.12,envMapIntensity:.8});
   m.onBeforeCompile=s=>{Object.assign(s.uniforms,u);s.vertexShader='out vec3 pc;out float sc;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\npc=position;sc=fract(instanceMatrix[3].x*3.7+instanceMatrix[3].z*1.3);');
    s.fragmentShader='uniform float t,pulso;uniform vec3 menta,ambar;in vec3 pc;in float sc;\n'+s.fragmentShader.replace('#include <emissivemap_fragment>',tipo===0?'{vec2 w=vec2((abs(pc.x)>abs(pc.z)?pc.z:pc.x)*5.,pc.y*7.);vec2 f=abs(fract(w)-.5),id=floor(w);float az=fract(sin(dot(id,vec2(12.9,78.2))+sc*91.)*4375.5);float v=step(f.x,.30)*step(f.y,.26)*step(.42,az)*step(pc.y,1.5);totalEmissiveRadiance+=mix(menta,vec3(1.,.72,.38),step(.66,az))*v*(1.7+1.2*pulso)*(.75+.25*sin(t*(1.+az*2.)+az*30.));totalEmissiveRadiance+=menta*step(1.84,pc.y)*3.;}'
     :tipo===1?'{float g=min(abs(fract(atan(pc.z,pc.x)*1.9099)-.5),abs(fract(pc.y*4.)-.5));totalEmissiveRadiance+=menta*(.22+1.3*smoothstep(.46,.5,max(abs(fract(atan(pc.z,pc.x)*1.9099)-.5),abs(fract(pc.y*4.)-.5))))*(1.+pulso);}':'{totalEmissiveRadiance+=ambar*step(1.88,pc.y)*5.*(.5+.5*sin(t*3.+sc*40.));}')};m.customProgramCacheKey=()=>'casa'+tipo;return m};
@@ -148,7 +152,7 @@ export function crearGolpe(tex,humo){
   #endif
   pM=(modelMatrix*wM).xyz;`}),mr=mat();
  // grandes, colocadas a mano: [x,y,z,tamaño] respecto del puño, con la cámara en +z
- const grandes=[[3.0,2.05,5.0,.50],[-4.6,4.2,-3.5,.95],[4.9,4.7,-2.6,.78],[1.3,5.9,-3.8,.62],[-3.6,.9,4.0,.30],[5.6,3.3,2.2,.46],[-6.4,2.0,-1.0,.60],[2.2,.55,5.4,.24],[9.6,5.2,-5.5,1.15],[2.9,7.0,-1.5,.40],[-1.6,6.8,-2.0,.34],[7.4,1.4,-.5,.62]].map(([x,y,z,s],i)=>{const m=new THREE.Mesh(piedra(50+i,26,16,.06),mr);m.castShadow=true;m.receiveShadow=true;grupo.add(m);return{m,p:V3(x,y,z),s,eje:V3(r()-.5,r()-.5,r()-.5).normalize(),g:(.6+r())*(r()<.5?-1:1),f:r()*6}});
+ const grandes=[[1.75,1.15,5.2,.40],[3.30,3.42,4.0,.27],[-4.6,4.2,-3.5,.95],[4.4,5.1,-2.6,.80],[1.3,5.9,-3.8,.62],[-3.6,.9,4.0,.30],[5.9,3.6,-1.8,.62],[-6.4,2.0,-1.0,.60],[2.2,.55,5.4,.24],[9.6,5.2,-5.5,1.15],[2.9,7.0,-1.5,.40],[-1.6,6.8,-2.0,.34],[7.4,1.4,-.5,.62]].map(([x,y,z,s],i)=>{const m=new THREE.Mesh(piedra(50+i,26,16,.06),mr);m.castShadow=true;m.receiveShadow=true;grupo.add(m);return{m,p:V3(x,y,z),s,eje:V3(r()-.5,r()-.5,r()-.5).normalize(),g:(.6+r())*(r()<.5?-1:1),f:r()*6}});
  const serie=(n,geo,tam,abre,alto)=>{const m=new THREE.InstancedMesh(geo,mr,n);m.frustumCulled=false;grupo.add(m);const l=[];for(let i=0;i<n;i++){const a=r()*2*PI,d=.8+abre*r()**.8;l.push({p:V3(cos(a)*d,.2+alto*r()**1.25*(1.25-d/abre*.7),sin(a)*d*.85),s:tam[0]+(tam[1]-tam[0])*r()**3,eje:V3(r()-.5,r()-.5,r()-.5).normalize(),g:(1+3*r())*(r()<.5?-1:1),f:r()*6})}return{m,l}};
  const series=[serie(64,piedra(80,9,13,.08),[.09,.34],11,7),serie(420,piedra(81,3,9,.0),[.014,.075],12,8.5)];
  // losas que se levantan alrededor del cráter

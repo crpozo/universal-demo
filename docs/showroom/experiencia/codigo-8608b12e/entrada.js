@@ -116,10 +116,14 @@ interact.onpointerup=interact.onlostpointercapture=interact.onpointercancel=()=>
 interact.onclick=e=>{if(rotulos[chapter])gag();else if(e.detail===0)hold(!pressed)};
 interact.onblur=()=>hold(false);
 window.addEventListener('blur',()=>hold(false));
+let espera=0;
 window.addEventListener('pointerdown',e=>{
- if(chapter>=2&&chapter<=4&&!page.open&&$('links').hidden&&!e.target.closest('a,button,header,dialog'))hold(true)
+ if(chapter>=2&&chapter<=4&&!page.open&&$('links').hidden&&!e.target.closest('a,button,header,dialog')){
+  // En táctil se espera un poco: deslizar no cuenta como mantener pulsado.
+  clearTimeout(espera);if(e.pointerType==='mouse')hold(true);else espera=setTimeout(()=>hold(true),220)
+ }
 });
-for(const type of ['pointerup','pointercancel'])window.addEventListener(type,()=>{if(pressed)hold(false)});
+for(const type of ['pointerup','pointercancel'])window.addEventListener(type,()=>{clearTimeout(espera);if(pressed)hold(false)});
 
 addEventListener('keydown',e=>{
  if(!entered||page.open||!$('links').hidden)return;
@@ -217,7 +221,7 @@ async function load(){
    await nextFrame();await escena.calienta();report(.97);
    body.classList.add('con-escena');$('poster').hidden=true
   }catch(error){console.error(error);sinEscena();$('notice').textContent='No se pudo iniciar el 3D. Puedes continuar con la versión sin 3D.'}
- }else $('notice').textContent='Tu navegador no admite WebGL2. Puedes continuar con la versión sin 3D.';
+ }else if(!new URLSearchParams(location.search).has('ligero'))$('notice').textContent='Tu navegador no admite WebGL2. Puedes continuar con la versión sin 3D.';
  await Promise.race([audio,new Promise(resolve=>setTimeout(resolve,6000))]);
  await document.fonts?.ready;
  report(1);

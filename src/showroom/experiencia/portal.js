@@ -4,7 +4,8 @@ import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 import {suave} from './robot.js';
 import {piedra,roca,azar} from './planeta.js';
 const {sin,cos,PI,max}=Math;
-export const PORTAL=new THREE.Vector3(0,-26,150),PEDESTAL=new THREE.Vector3(27.5,-6.4,7);
+export const PORTAL=new THREE.Vector3(0,-26,150);
+const ANCHO=new THREE.Vector3(27.5,-6.4,7),ANGOSTO=new THREE.Vector3(8.6,-15.6,19),PEDESTAL=ANCHO.clone();
 const AGUA=-19.5;
 export function crearPortal(tex){
  const grupo=new THREE.Group();grupo.position.copy(PORTAL);
@@ -35,8 +36,8 @@ export function crearPortal(tex){
  for(const[x,y,z,sx,sy,sz,g,ry]of [[-22,-15,-2,10,9,8,0,.3],[-31,-17,-6,11,12,9,1,1.2],[-17.5,-17,5,6,5.4,6,2,2.1],[-40,-19,2,10,6,9,3,.6],[-28,-19,9,8,4,7,4,2.7],[21,-17,-3,8,9,8,2,1.7],[28,-15.4,5,9,10.2,8.4,0,2.6],[36,-17,-5,11,9.5,9,4,.4],[44,-19,3,9,5.5,8,1,2.2],[22,-19,12,7,3.6,6,3,1.1],[-52,-20,-9,12,6,10,0,1.9],[55,-20,-10,13,5.4,10,2,.2],[-15,-19.4,13,4,2,4,1,.9],[14.5,-19.6,17,3.4,1.7,3.2,4,2.4]]){const m=new THREE.Mesh(geos[g],mr);m.position.set(x,y,z);m.scale.set(sx,sy,sz);m.rotation.set(.2*sin(x),ry,.18*cos(x*2));m.castShadow=m.receiveShadow=true;grupo.add(m)}
  const suelta=new THREE.InstancedMesh(piedra(230,9,14,.07),mr,90);{const m=new THREE.Matrix4,q=new THREE.Quaternion,e=new THREE.Euler;for(let i=0;i<90;i++){const s=i%2?1:-1,x=s*(12+44*r()**1.3),s0=.4+1.9*r()**2;q.setFromEuler(e.set(r()*6,r()*6,r()*6));m.compose(new THREE.Vector3(x,AGUA+.1+.25*s0*r(),-4+27*r()),q,new THREE.Vector3(s0,s0*.75,s0));suelta.setMatrixAt(i,m)}}grupo.add(suelta);
  // pedestal del robot
- const base=new THREE.Mesh(mergeGeometries([new THREE.CylinderGeometry(4.3,4.7,.7,8).translate(0,-.36,0),new THREE.CylinderGeometry(3.3,3.9,1.5,8).translate(0,-1.4,0)]).toNonIndexed(),esc);base.geometry.computeVertexNormals();base.position.copy(PEDESTAL);base.receiveShadow=base.castShadow=true;
- const cinto=new THREE.Mesh(new THREE.TorusGeometry(4.42,.09,8,8),filo);cinto.rotation.set(PI/2,0,PI/8);cinto.position.copy(PEDESTAL);cinto.position.y-=.30;grupo.add(base,cinto);
+ const base=new THREE.Mesh(mergeGeometries([new THREE.CylinderGeometry(4.3,4.7,.7,8).translate(0,-.36,0),new THREE.CylinderGeometry(3.3,3.9,1.5,8).translate(0,-1.4,0)]).toNonIndexed(),esc);base.geometry.computeVertexNormals();base.receiveShadow=base.castShadow=true;
+ const cinto=new THREE.Mesh(new THREE.TorusGeometry(4.42,.09,8,8),filo);cinto.rotation.set(PI/2,0,PI/8);cinto.position.y=-.30;const tarima=new THREE.Group();tarima.position.copy(PEDESTAL);tarima.add(base,cinto);grupo.add(tarima);
  // agua con reflejo
  const espejo=new THREE.WebGLRenderTarget(512,288,{type:THREE.HalfFloatType}),MP=new THREE.Matrix4,cam2=new THREE.PerspectiveCamera;
  const agua=new THREE.Mesh(new THREE.PlaneGeometry(520,240),new THREE.ShaderMaterial({glslVersion:THREE.GLSL3,transparent:true,uniforms:{...u,ref:{value:espejo.texture},roca:{value:tex},mp:{value:MP}},vertexShader:'uniform mat4 mp;out vec4 q;out vec3 w;void main(){vec4 p=modelMatrix*vec4(position,1.);w=p.xyz;q=mp*p;gl_Position=projectionMatrix*viewMatrix*p;}',
@@ -47,8 +48,10 @@ export function crearPortal(tex){
    float f=.10+.90*pow(1.-max(0.,v.y),3.2);c=vec4(vec3(.0016,.0060,.0085)+r*f*.86,smoothstep(122.,140.,w.z));}`}));
  agua.rotation.x=-PI/2;agua.position.set(0,AGUA,90);grupo.add(agua);
  const corte=new THREE.Plane(new THREE.Vector3(0,1,0),-(PORTAL.y+AGUA)-.05),lampara=new THREE.PointLight(0x4fe8cf,0,95,1.1);lampara.position.set(0,0,9);grupo.add(lampara);
- const calida=new THREE.PointLight(0xffb25a,0,30,1.4);calida.position.set(PEDESTAL.x-3,PEDESTAL.y+2,PEDESTAL.z+6);grupo.add(calida);
- return {grupo,u,giro,actualiza(t,luz,pulso){grupo.visible=luz>.001;if(!grupo.visible)return;u.t.value=t;u.luz.value=luz;u.pulso.value=pulso;giro.rotation.z=-t*.06;clave.position.y=18.4+.12*sin(t*.8);
+ const calida=new THREE.PointLight(0xffb25a,0,30,1.4);calida.position.set(-3,2,6);tarima.add(calida);
+ /** En pantallas verticales el robot espera en los escalones, para que quepa en el cuadro. */
+ const coloca=angosto=>{PEDESTAL.copy(angosto?ANGOSTO:ANCHO);tarima.position.copy(PEDESTAL)};
+ return {grupo,u,giro,coloca,sitio:PEDESTAL,actualiza(t,luz,pulso){grupo.visible=luz>.001;if(!grupo.visible)return;u.t.value=t;u.luz.value=luz;u.pulso.value=pulso;giro.rotation.z=-t*.06;clave.position.y=18.4+.12*sin(t*.8);
    oro.setRGB(2.6,1.5,.55).multiplyScalar(luz*(1+.5*pulso));men.setRGB(.25,2.3,1.95).multiplyScalar(luz*(1+pulso));h1.material.color.copy(oro);h2.material.color.copy(men);filo.color.copy(oro).multiplyScalar(.8);lampara.intensity=95*luz*(1+pulso);calida.intensity=42*luz},
   refleja(renderer,escena,camara,ancho,alto){
    const w=Math.round(ancho*.45),h=Math.round(alto*.45);if(espejo.width!==w||espejo.height!==h)espejo.setSize(w,h);

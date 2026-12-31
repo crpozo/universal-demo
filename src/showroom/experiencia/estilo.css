@@ -7,7 +7,7 @@ button,a{font:inherit;text-transform:uppercase;color:inherit;cursor:pointer;back
 button:focus-visible,a:focus-visible{outline:2px solid white;outline-offset:6px}
 .stage,canvas,#poster,#cover,#start,main,section{position:fixed;inset:0;width:100%;height:100%}
 .stage{background:linear-gradient(170deg,#123c42,#04242a 40%,#01050b 88%);opacity:var(--show,1)}
-#poster{inset:36% auto auto 50%;transform:translate(-50%,-50%);background:url(./robot.png) center/contain no-repeat;width:min(78vw,55vh);height:min(78vw,55vh)}
+#poster{inset:36% auto auto 50%;transform:translate(-50%,-50%);background:url(./robot.webp) center/contain no-repeat;width:min(78vw,55vh);height:min(78vw,55vh)}
 canvas{display:block}
 #cover{background:#000;transition:opacity .72s;pointer-events:none}
 header{position:fixed;z-index:3;left:var(--edge);right:var(--edge);display:flex;align-items:center;justify-content:space-between;top:clamp(16px,5.6vh,65px);height:44px}
@@ -169,7 +169,13 @@ main #works:not(#lead){display:block;overflow:hidden;padding:0;mask-image:linear
 .sobre-robot #cursor span{width:58px;height:58px;margin:-29px;padding:0;border-color:#89e3d6;color:#c9fff5;translate:46px 46px}
 .pulsando #cursor span{opacity:0;scale:1.9}
 #estado{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
-.con-escena #fusion h2{color:transparent;text-shadow:none}
+@media(min-width:801px) and (min-aspect-ratio:86/100){.con-escena #fusion h2{color:transparent;text-shadow:none}}
 .story{transition:none}
 @media(hover:none){#cursor{display:none}}
 @media(max-width:800px),(max-aspect-ratio:4/5){[data-chapter="0"] #interact,[data-chapter="5"] #interact{bottom:auto;top:clamp(74px,12vh,120px)}}
+@media(max-width:800px) and (min-height:531px),(max-aspect-ratio:86/100){main #fusion:not(#lead){background:linear-gradient(transparent 46%,#01060cd9 66%,#01060cf2)}}
+/* Sin 3D: el robot se aparta del texto de cada capítulo */
+#poster{transition:left .8s cubic-bezier(.16,1,.3,1),opacity .4s}
+@media(min-width:801px) and (min-aspect-ratio:4/5){[data-chapter="2"] #poster,[data-chapter="4"] #poster{left:74%;top:50%}[data-chapter="3"] #poster{left:25%;top:50%}}
+@media(max-width:800px),(max-aspect-ratio:4/5){[data-chapter="2"] #poster,[data-chapter="4"] #poster{top:66%}}
+@media(min-width:801px) and (min-aspect-ratio:1/1) and (min-height:531px){main #finale:not(#lead){padding-top:58vh;gap:2.4vh}#finale h2{font-size:clamp(34px,min(4.1vw,7vh),84px)}#finale h2 br{display:none}}

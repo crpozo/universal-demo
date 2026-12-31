@@ -23,6 +23,29 @@ Abre http://localhost:8000. Edita los archivos de `src/` y vuelve a ejecutar `co
 
 La portada vive en `src/showroom/index.html`. En `src/showroom/cerebro/`, `viaje.js` controla la navegación, `volumen.js` dibuja los objetos 3D con Three.js y `escena.js` genera los fondos y la alternativa sin WebGL. La experiencia anterior sigue en [Ejemplo de ventas](https://crpozo.github.io/universal-demo/showroom/ventas.html), generada a partir de `src/showroom/ventas.html` y `src/showroom/world.js`.
 
+## La experiencia
+
+[Experiencia](https://crpozo.github.io/universal-demo/showroom/experiencia/) cuenta una historia continua con el robot de MindfulTech: portada, galería, carrera sobre un planeta apagado, golpe con rocas, planeta automatizado y portal final.
+
+- **Clic en el robot** (portada y final): reacciona con un gag distinto cada vez. Los gags están en `GAGS`, en `robot.js`.
+- **Mover el puntero**: agua y humo con una simulación de fluido (`fluido.js`), la mirada del robot y el sonido del roce.
+- **Mantener pulsado** (carrera, golpe y planeta): el robot acelera, las rocas se agitan o el planeta late, y la música se sumerge.
+- `?ligero` abre la versión sin 3D. Con «reducir movimiento» cada capítulo es una imagen fija.
+
+Los archivos viven en `src/showroom/experiencia/`: `entrada.js` (interfaz y desplazamiento), `escena.js` (cámara, luces y línea de tiempo; las tomas están en `TOMAS`), `robot.js`, `planeta.js`, `portal.js`, `fluido.js` y `sonido.js`. Para armar solo esta ruta:
+
+```bash
+python3 construir.py experiencia
+```
+
+El robot, las texturas y el sonido se generan con scripts, sin recursos de terceros:
+
+| Qué | Cómo |
+| --- | --- |
+| Robot (`robot/`) | `herramientas/robot/modelar.py CARPETA` lo modela y hornea con Blender (unos 10 minutos); `herramientas/robot/empaquetar.py CARPETA` lo comprime |
+| Roca y humo (`texturas/`) | `herramientas/texturas_experiencia.py` |
+| Tambor, efectos y capas de música (`audio/`) | `herramientas/sonido_experiencia.py`. Las capas duran 36 s, igual que `ambiente.mp3` |
+
 ## El museo 3D
 
 Vive en `docs/museo/`. Es un mundo 3D que se recorre: una isla entre nubes con un pabellón curvo y seis estaciones. La guía va sobre una patineta flotante y la acompaña el agente de MindfulTech, que gana una capacidad en cada estación.
