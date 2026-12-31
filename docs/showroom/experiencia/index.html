@@ -1,4 +1,4 @@
-﻿<!doctype html>
+<!doctype html>
 <html lang="es">
 <head>
 <meta charset="utf-8">
@@ -7,7 +7,7 @@
 <title>Experiencia · MindfulTech</title>
 <link rel="preload" as="image" href="./sombra.webp">
 <link rel="preload" as="image" href="./luz.webp">
-<link rel="stylesheet" href="./estilo.css?v=gate1">
+<link rel="stylesheet" href="./estilo.css?v=viaje2">
 </head>
 <body class="waiting">
 <audio id="music" src="./ambiente.mp3" loop preload="auto"></audio>
@@ -18,11 +18,18 @@
 <strong>MindfulTech</strong>
 <nav>
 <button id="sound" aria-label="Sonido" aria-pressed="false"><svg viewBox="0 0 34 20"><path d="M1 15C8 15 6 3 12 3S18 17 23 17 28 5 33 5"/></svg></button>
-<a href="https://mindfultech.ec/contact/">Contacto</a>
+<a href="#contacto">Contacto</a>
 <button id="menu" aria-label="Menú" aria-expanded="false" aria-controls="links">•••</button>
 </nav>
-<div id="links" hidden><a href="../">Showroom</a><a href="../ventas.html">Ventas</a><a href="../../museo/">Museo 3D</a><a href="../../">Oficina</a><a href="https://mindfultech.ec/contact/">Contacto</a></div>
-</header>
+<div id="links" hidden>
+<div id="chapters"></div>
+<div class="other">
+<a href="#nosotros">Nosotros</a><a href="#contacto">Contacto</a>
+<a href="../">Showroom ↗</a><a href="../ventas.html">Ventas ↗</a>
+<a href="../../museo/">Museo 3D ↗</a><a href="../../">Oficina ↗</a>
+<a href="https://mindfultech.ec/work/">Proyectos ↗</a><a href="https://mindfultech.ec/blog/">Blog ↗</a>
+<small>© MindfulTech · Quito</small>
+</div></div></header>
 <div id="start">
 <div id="loading">
 <div id="percent" role="progressbar" aria-label="Carga de la experiencia" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">0%</div>
@@ -39,14 +46,57 @@
 <section id="lead">
 <h1>Dentro del<br>cerebro.</h1>
 <p>Una señal puede despertar toda una empresa.</p>
-<a href="#explorar" id="next">Desliza para continuar</a>
+<button id="next" data-go="1">Desliza para continuar</button>
 </section>
-<section id="destinations" inert>
-<h2>¿Qué conectamos<br>primero?</h2>
-<a href="../">Entrar al showroom →</a>
+<section id="works" inert>
+ <div class="worklist"><h2>Selección de demos</h2><div id="choices"></div></div>
+ <button id="preview" aria-label="Ampliar video"><video id="film" muted loop playsinline preload="none"></video><span>Ver video ↗</span></button>
+ <button class="continue" data-go="2">Desliza para continuar ↓</button>
 </section>
+<section class="story" id="chase" inert>
+ <h2>Siempre tras la<br>próxima pregunta.</h2>
+ <p>¿Cuánto tiempo pasa tu equipo buscando un dato que alguien más ya tiene? Ahí empieza nuestro trabajo.</p>
+ <button class="continue" data-go="3">Desliza para continuar ↓</button>
+</section>
+<section class="story" id="fusion" inert>
+ <h2>Unimos tecnología,<br>diseño y personas.</h2>
+ <p>Un mensaje se convierte en una tarea. El agente consulta tus sistemas y prepara una respuesta para que tú decidas.</p>
+ <button class="continue" data-go="4">Desliza para continuar ↓</button>
+</section>
+<section class="story" id="impact" inert>
+ <h2>Una decisión.<br>Todo en movimiento.</h2>
+ <p>Cuando apruebas una propuesta, el equipo recibe la actualización y los datos llegan a donde hacen falta.</p>
+ <button class="continue" data-go="5">Desliza para continuar ↓</button>
+</section>
+<section id="finale" inert>
+ <h2>¿Qué conectamos<br>primero?</h2>
+ <a href="#nosotros">Conoce MindfulTech ↗</a>
+ <button class="continue" data-go="0">Volver al inicio ↑</button>
+</section>
+<div id="dots" role="navigation" aria-label="Secciones"></div>
+<button id="interact">Mantén pulsado para interactuar</button>
 </main>
-<div id="explorar"></div>
-<noscript><a href="../">Visita el showroom de MindfulTech</a></noscript>
-<script type="module" src="./entrada.js?v=gate1"></script>
+<dialog id="viewer" aria-label="Demo"><button class="close" aria-label="Cerrar video">×</button>
+<video id="full" controls muted playsinline loop></video>
+<div><strong id="filmTitle"></strong><a id="visit">Visitar en el museo ↗</a></div></dialog>
+<dialog id="page" aria-label="MindfulTech">
+<button class="close" aria-label="Cerrar">×</button>
+<article id="nosotros">
+ <small>MindfulTech · Quito, Ecuador</small>
+ <h2>Software pensado<br>para las personas.</h2>
+ <p>Desde 2016 trabajamos con equipos que quieren mejorar la forma en que atienden a sus clientes y organizan sus operaciones.</p>
+ <p>Empezamos observando una tarea real. La probamos con quienes la hacen cada día y construimos el producto a partir de lo que aprendemos.</p>
+ <div class="columns"><div><h3>Especialidades</h3>Aplicaciones web y móviles<br>Inteligencia artificial<br>Automatización de procesos<br>Integración de sistemas</div>
+ <div><h3>Cómo trabajamos</h3>Investigación con usuarios<br>Diseño de producto<br>Prototipos interactivos<br>Desarrollo y pruebas</div></div>
+ <a href="#contacto">Hablemos →</a>
+</article>
+<article id="contacto">
+ <small>MindfulTech · Quito, Ecuador</small>
+ <h2>Hablemos de<br>tu proyecto.</h2>
+ <div class="address"><a href="mailto:info@mindfultech.ec">info@mindfultech.ec</a><button id="copy">Copiar correo</button></div>
+ <a href="tel:+593958731994">+593 958 731 994</a>
+ <p><a href="https://mindfultech.ec/contact/">Contactar al equipo ↗</a></p>
+ <a href="#nosotros">Quiénes somos →</a>
+</article></dialog><noscript><a href="../">Visita el showroom de MindfulTech</a></noscript>
+<script type="module" src="./entrada.js?v=viaje2"></script>
 </body></html>

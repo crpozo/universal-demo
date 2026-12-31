@@ -1,4 +1,4 @@
-﻿const $=id=>document.getElementById(id);
+const $=id=>document.getElementById(id);
 const body=document.body,music=$('music'),main=document.querySelector('main');
 const reduced=matchMedia('(prefers-reduced-motion: reduce)');
 const clamp=x=>Math.min(1,Math.max(0,x));
@@ -29,7 +29,7 @@ function start(withSound){
  entered=true;started=performance.now();dirty=true;
  play(withSound);
  $('start').inert=true;
- main.hidden=false;
+ main.hidden=false;route();
  body.classList.remove('waiting');
  window.scrollTo({top:0,behavior:'instant'});
  $('sound').focus({preventScroll:true});
@@ -40,11 +40,11 @@ $('enter').onclick=()=>start(true);
 $('silent').onclick=()=>start(false);
 $('sound').onclick=()=>{unlock();play(!enabled)};
 function menu(open){
- $('links').hidden=!open;$('menu').setAttribute('aria-expanded',open)
+ $('links').hidden=!open;main.inert=open;playback();$('menu').setAttribute('aria-expanded',open)
 }
 $('menu').onclick=()=>menu($('links').hidden);
 document.addEventListener('click',e=>{if(!e.target.closest('#menu,#links'))menu(false)});
-document.addEventListener('keydown',e=>{if(e.key==='Escape'){menu(false);$('menu').focus()}});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!page.open&&!viewer.open){menu(false);$('menu').focus()}});
 document.addEventListener('visibilitychange',()=>{
  if(document.hidden)music.pause();else if(enabled)play(true);
  dirty=true
@@ -52,17 +52,139 @@ document.addEventListener('visibilitychange',()=>{
 addEventListener('pointermove',e=>{
  if(e.pointerType==='mouse'&&!reduced.matches){px=e.clientX/innerWidth*2-1;py=e.clientY/innerHeight*2-1}
 },{passive:true});
+import {swarm} from './particulas.js?v=2';
+const titles=['Dentro del cerebro','Selección de demos','La próxima pregunta','Tecnología y personas','En movimiento','Qué conectamos'];
+const chapters=[...main.querySelectorAll('section')];
+// Título, categoría y huellas del póster, video ligero y video completo del museo.
+const demos=[
+ ['Conectada','Integración de sistemas','7a1f4c7e','8692b9be','1e4159f0'],
+ ['Ve','Visión artificial','f97a717f','042a78cc','b2de13b6'],
+ ['Habla','Agentes de voz','5b3182ca','0a0e8c5c','3f2e1ff0'],
+ ['Propone','Generación de ideas','80601f03','74b5f23c','1f90bae7'],
+ ['Toda la empresa','Automatización','c9fb3d38','626eed99','4cd8bea1']
+];
+let timeline=0,target=0,chapter=-1,work=-1,renderCloud,force=0,pressed=false,phase=0;
+const film=$('film'),full=$('full'),viewer=$('viewer'),page=$('page');
+const media='../../museo/media/obra-0';
+const fine=matchMedia('(hover:hover) and (pointer:fine)');
+function go(i){
+ menu(false);
+ const top=(document.documentElement.scrollHeight-innerHeight)*i/5;
+ window.scrollTo({top,behavior:reduced.matches?'instant':'smooth'})
+}
+function control(parent,label,fn){
+ const button=document.createElement('button');button.textContent=label;
+ button.onclick=fn;$(parent).append(button);return button
+}
+titles.forEach((title,i)=>{
+ const dot=control('dots','',()=>go(i));dot.setAttribute('aria-label',title);
+ control('chapters',title,()=>go(i))
+});
+document.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>go(+b.dataset.go));
+function playback(){
+ const visible=entered&&!document.hidden&&$('links').hidden&&!page.open;
+ if(visible&&chapter===1&&!viewer.open&&!reduced.matches)film.play().catch(()=>{});
+ else film.pause();
+ if(document.hidden)full.pause()
+}
+function choose(i){
+ if(work===i)return;
+ work=i;
+ const [label,,image,small]=demos[i],prefix=media+(i+2);
+ film.poster=prefix+'-'+image+'.webp';film.src=prefix+'-s-'+small+'.mp4';
+ $('preview').setAttribute('aria-label','Ver video de '+label);
+ [...$('choices').children].forEach((b,j)=>b.setAttribute('aria-pressed',i===j));
+ playback()
+}
+demos.forEach(([title,type],i)=>{
+ const b=control('choices',title,()=>{if(i===work)view();else choose(i)});
+ const caption=document.createElement('small');caption.textContent=type;b.append(caption);
+ b.onpointerenter=()=>{if(fine.matches)choose(i)};
+ b.onfocus=()=>{if(fine.matches)choose(i)}
+});
+function view(){
+ if(work<0)return;
+ full.poster=film.poster;full.src=media+(work+2)+'-'+demos[work][4]+'.mp4';
+ $('filmTitle').textContent=demos[work][0];
+ $('visit').href='../../museo/?obra='+(work+2)+'&ver';
+ viewer.showModal();playback();full.play().catch(()=>{})
+}
+$('preview').onclick=view;
+viewer.onclose=()=>{full.pause();full.removeAttribute('src');full.load();playback()};
+function route(){
+ const name=location.hash.slice(1);
+ if(['nosotros','contacto'].includes(name)){
+  menu(false);
+  $('nosotros').hidden=name!=='nosotros';$('contacto').hidden=name!=='contacto';
+  if(!page.open)page.showModal();
+  page.scrollTop=0
+ }else if(page.open)page.close();
+ playback()
+}
+for(const d of [viewer,page]){
+ d.querySelector('.close').onclick=()=>d.close();
+ d.onclick=e=>{if(e.target===d)d.close()}
+}
+page.onclose=()=>{
+ if(location.hash)history.replaceState(null,'',location.pathname+location.search);
+ playback()
+};
+$('copy').onclick=async()=>{
+ try{await navigator.clipboard.writeText('info@mindfultech.ec');$('copy').textContent='Copiado'}
+ catch{const r=document.createRange();r.selectNodeContents(document.querySelector('.address a'));getSelection().removeAllRanges();getSelection().addRange(r);$('copy').textContent='Correo seleccionado'}
+ setTimeout(()=>$('copy').textContent='Copiar correo',2000)
+};
+addEventListener('hashchange',route);
+document.addEventListener('visibilitychange',playback);
+const interact=$('interact');
+function hold(v){
+ pressed=v;dirty=true;interact.setAttribute('aria-pressed',v);
+ interact.textContent=v?'Soltar para volver':'Mantén pulsado para interactuar'
+}
+interact.onpointerdown=e=>{interact.setPointerCapture(e.pointerId);hold(true)};
+interact.onpointerup=interact.onlostpointercapture=interact.onpointercancel=()=>hold(false);
+interact.onclick=e=>{if(e.detail===0)hold(!pressed)};
+interact.onblur=()=>hold(false);
+window.addEventListener('blur',()=>hold(false));
+window.addEventListener('pointerdown',e=>{
+ if(chapter>=2&&chapter<=4&&!page.open&&$('links').hidden&&!e.target.closest('a,button,header,dialog'))hold(true)
+});
+for(const type of ['pointerup','pointercancel'])window.addEventListener(type,()=>{if(pressed)hold(false)});
+
+addEventListener('keydown',e=>{
+ if(!entered||viewer.open||page.open||!$('links').hidden)return;
+ if(e.key==='ArrowRight'||e.key==='ArrowLeft')go(Math.max(0,Math.min(5,chapter+(e.key==='ArrowRight'?1:-1))))
+});
+function compose(value){
+ const index=Math.round(value);
+ if(index!==chapter){
+  chapter=index;
+  chapters.forEach((el,i)=>{
+   el.inert=i!==index;
+   $('dots').children[i].setAttribute('aria-current',index===i);
+   $('chapters').children[i].setAttribute('aria-current',index===i)
+  });
+  hold(false);interact.hidden=index<2||index>4||!renderCloud||reduced.matches;
+  body.dataset.chapter=index;
+  if(index===1&&work<0)choose(0);
+  playback()
+ }
+ chapters.forEach((el,i)=>{
+  const delta=i-value;
+  el.hidden=Math.abs(delta)>.66;
+  if(!el.hidden){
+   el.style.setProperty('--opacity',1-ease((Math.abs(delta)-.31)/.32));
+   el.style.setProperty('--shift',reduced.matches?'0px':delta*32+'vh')
+  }
+ });
+ body.style.setProperty('--progress',Math.min(1,value));
+ body.style.setProperty('--portrait',1-ease((value-.12)/.78)+ease((value-4.3)/.7)*.55)
+}
 function scroll(){
- progress=clamp(scrollY/Math.max(1,document.documentElement.scrollHeight-innerHeight));
- body.style.setProperty('--progress',progress);
- body.style.setProperty('--show',1-.81*ease(progress));
- $('lead').inert=progress>.43;
- $('destinations').inert=progress<=.53;
- dirty=true
+ target=5*clamp(scrollY/Math.max(1,document.documentElement.scrollHeight-innerHeight));dirty=true
 }
 addEventListener('scroll',scroll,{passive:true});addEventListener('resize',scroll);
-reduced.onchange=scroll;
-
+reduced.onchange=()=>{chapter=-1;scroll()};
 function createProgram(gl,vertex,fragment){
   const p=gl.createProgram();
   for(const [type,src] of [[gl.VERTEX_SHADER,vertex],[gl.FRAGMENT_SHADER,fragment]]){
@@ -120,6 +242,7 @@ function portrait(gl,photos){
  in vec4 tex;
  in float height;
  uniform sampler2D darkFace,litFace;
+ uniform float visibility;
  uniform float pose;
  out vec4 color;
  void main(){
@@ -140,7 +263,7 @@ function portrait(gl,photos){
   alpha=max(alpha,max(ear,cheek));
   float fur=1.-smoothstep(141.,218.,x);
   alpha*=mix(1.,fur,smoothstep(400.,533.,height));
-  color=vec4(rgb,alpha);
+  color=vec4(rgb,alpha*visibility);
  }`);
  function buffer(loc,values,n){
   gl.bindBuffer(gl.ARRAY_BUFFER,gl.createBuffer());
@@ -204,7 +327,7 @@ function portrait(gl,photos){
  gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);
  const loc=(p,key)=>gl.getUniformLocation(p,key);
  const programs=[dust,head].map(p=>[p,loc(p,'clock'),loc(p,'turn'),loc(p,'zoom')]);
- const screen=loc(head,'screen'),pose=loc(head,'pose');
+ const visibility=loc(head,'visibility'),screen=loc(head,'screen'),pose=loc(head,'pose');
  return (t,light,scroll,covered=false)=>{
   const ratio=Math.min(devicePixelRatio,1.8,Math.sqrt(1900000/(innerWidth*innerHeight)));
   const w=Math.round(innerWidth*ratio),h=Math.round(innerHeight*ratio);
@@ -217,6 +340,9 @@ function portrait(gl,photos){
    if(p===dust){
     gl.disable(gl.DEPTH_TEST);gl.bindVertexArray(cloud);gl.drawArrays(gl.POINTS,0,1200)
    }else{
+    const opacity=1-ease((timeline-.12)/.78)+ease((timeline-4.3)/.7)*.55;
+    if(opacity<=0)continue;
+    gl.uniform1f(visibility,opacity);
     gl.enable(gl.DEPTH_TEST);gl.bindVertexArray(face);
     gl.uniform2f(screen,w,h);gl.uniform1f(pose,light);
     gl.drawElements(gl.TRIANGLES,indices.length,gl.UNSIGNED_SHORT,0)
@@ -365,12 +491,12 @@ async function load(){
    report(8+16*++decoded);return img
   }));
   await nextFrame();
-  draw=portrait(gl,photos);
+  draw=portrait(gl,photos);renderCloud=swarm(gl,createProgram);
   report(74);
   await nextFrame();
   brain=makeBrain(gl,(vs,fs)=>createProgram(gl,vs,fs));
   hadBrain=true;report(88);
-  draw(0,0,0);brain.paint(0);
+  draw(0,0,0);renderCloud(0,2,0,0,0,0);brain.paint(0);
   await waitForGPU(gl);
   $('poster').hidden=true
  }else{
@@ -384,7 +510,7 @@ async function load(){
 }
 $('retry').onclick=()=>location.reload();
 canvas.addEventListener('webglcontextlost',()=>{
- draw=null;brain=null;$('poster').hidden=false;dirty=true
+ draw=null;brain=null;renderCloud=null;interact.hidden=true;$('poster').hidden=false;dirty=true
 });
 load().catch(error=>{
  console.error(error);
@@ -395,10 +521,18 @@ load().catch(error=>{
 let previous=0;
 function frame(ms){
  requestAnimationFrame(frame);
- if(!entered||document.hidden||(!dirty&&(reduced.matches||(progress===1&&body.hasAttribute("data-ready")))))return;
+ if(!entered||document.hidden||page.open||viewer.open||!$('links').hidden||(!dirty&&reduced.matches))return;
  const dt=Math.max(0,Math.min(.06,(ms-previous)/1000));previous=ms;dirty=false;
  const still=reduced.matches,age=Math.max(0,(ms-started)/1000);
  const zoom=still||!brain?1:clamp(age/2.25);
+ const last=timeline;
+ timeline=still?Math.round(target):timeline+(target-timeline)*(1-Math.exp(-dt*10));
+ if(Math.abs(target-timeline)<.0002)timeline=target;
+ if(last!==timeline||chapter<0)compose(timeline);
+ progress=Math.min(1,timeline);
+ force+=(Number(pressed)-force)*(1-Math.exp(-dt*6));
+ if(!still)phase+=dt*(6.2+force*7.5);
+
  const t=still?4:Math.max(0,age-(hadBrain?1.92:0));
  x=still?0:x+(px-x)*(1-Math.exp(-dt*4));
  y=still?0:y+(py-y)*(1-Math.exp(-dt*4));
@@ -408,6 +542,7 @@ function frame(ms){
   if(t>=2.64)body.dataset.ready=''
  }
  draw?.(still?0:t,light,still?0:progress,zoom<.68);
+ if(zoom>=1&&timeline>1.1&&timeline<4.9)renderCloud?.(still?0:t,timeline,x,y,force,phase);
  if(zoom<1)brain.paint(zoom);
  else if(brain){brain.dispose();brain=null}
 }
