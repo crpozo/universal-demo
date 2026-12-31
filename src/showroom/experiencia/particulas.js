@@ -1,6 +1,6 @@
 // A single vertex buffer carries signals between the nodes of the brand mark.
 // The same points flow into the spiral and the closing pulse.
-export function swarm(gl,createProgram,branches,loose){
+export function swarm(gl,createProgram){
  const program=createProgram(gl,`
  layout(location=0) in vec4 signal;
  layout(location=1) in vec4 seed;
@@ -46,7 +46,7 @@ export function swarm(gl,createProgram,branches,loose){
   vec3 rgb=mix(mint,vec3(1.,.62,.26),pulse*(1.-scatter));
   gl_PointSize*=1.+pulse*(1.-scatter)*.6;
   rgb=mix(rgb,mix(vec3(.15,.71,.65),vec3(.94,1.,.87),energy),blast);
-  float alpha=(.13+.32*energy)*smoothstep(1.12,1.89,chapter)*(1.-fade);
+  float alpha=(.13+.32*energy)*smoothstep(2.24,2.93,chapter)*(1.-fade);
   tint=vec4(rgb,alpha*(1.-blast*speed*.67));
  }`,`
  in vec4 tint;out vec4 color;
@@ -54,22 +54,10 @@ export function swarm(gl,createProgram,branches,loose){
  `);
  const vao=gl.createVertexArray();gl.bindVertexArray(vao);
  const data=[];
- const point=(p,phase,r)=>{
-  const a=Math.random()*Math.PI*2,h=Math.random()*2-1,d=Math.sqrt(1-h*h);
-  data.push(p[0]+r*d*Math.cos(a),p[1]+r*d*Math.sin(a),p[2]+r*h,phase,
+ for(let i=0;i<14000;i++){
+  data.push(Math.random()-.5,Math.random()-.5,Math.random()-.5,Math.random(),
    Math.random(),Math.random(),Math.random(),Math.random())
- };
- const node=(p,r,n)=>{for(let i=0;i<n;i++)point(p,p[1]*.2,r)};
- branches.forEach(path=>path.forEach((p,i)=>{
-  node(p,.184,430);
-  if(i===0)return;
-  const from=path[i-1];
-  for(let j=0;j<470;j++){
-   const f=j/470;
-   point(p.map((v,k)=>from[k]+(v-from[k])*f),(i-1+f)/4,.06*Math.random())
-  }
- }));
- loose.forEach(p=>node(p,.105,175));
+ }
  const buf=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,buf);
  gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(data),gl.STATIC_DRAW);
  for(let i=0;i<2;i++){gl.enableVertexAttribArray(i);gl.vertexAttribPointer(i,4,gl.FLOAT,false,32,i*16)}

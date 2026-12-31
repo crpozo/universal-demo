@@ -20,7 +20,7 @@ function play(on){
  enabled=on;
  $('sound').setAttribute('aria-pressed',on);
  if(!on){music.pause();return}
- music.volume=.54;
+ music.volume=.91;
  music.play().catch(e=>{if(e.name!=='AbortError')play(false)})
 }
 function start(withSound){
@@ -30,7 +30,7 @@ function start(withSound){
  play(withSound);
  $('start').inert=true;
  main.hidden=false;route();
- body.classList.remove('waiting');
+ body.classList.remove('waiting');layout();
  window.scrollTo({top:0,behavior:'instant'});
  $('sound').focus({preventScroll:true});
  $('sound').blur();
@@ -40,11 +40,11 @@ $('enter').onclick=()=>start(true);
 $('silent').onclick=()=>start(false);
 $('sound').onclick=()=>{unlock();play(!enabled)};
 function menu(open){
- $('links').hidden=!open;main.inert=open;playback();$('menu').setAttribute('aria-expanded',open)
+ $('links').hidden=!open;main.inert=open;$('menu').setAttribute('aria-expanded',open)
 }
 $('menu').onclick=()=>menu($('links').hidden);
 document.addEventListener('click',e=>{if(!e.target.closest('#menu,#links'))menu(false)});
-document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!page.open&&!viewer.open){menu(false);$('menu').focus()}});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!page.open){menu(false);$('menu').focus()}});
 document.addEventListener('visibilitychange',()=>{
  if(document.hidden)music.pause();else if(enabled)play(true);
  dirty=true
@@ -52,24 +52,15 @@ document.addEventListener('visibilitychange',()=>{
 addEventListener('pointermove',e=>{
  if(e.pointerType==='mouse'&&!reduced.matches){px=e.clientX/innerWidth*2-1;py=e.clientY/innerHeight*2-1}
 },{passive:true});
-import {swarm} from './particulas.js?v=mente3';
-const titles=['Dentro del cerebro','Selección de demos','La próxima pregunta','Tecnología y personas','En movimiento','Qué conectamos'];
+import {makeRobot} from './robot.js?v=bot1';
+import {swarm} from './particulas.js?v=bot1';
+const titles=['MindfulTech','Proyectos seleccionados','La próxima pregunta','Tecnología y personas','En movimiento','Qué conectamos'];
 const chapters=[...main.querySelectorAll('section')];
-// Título, categoría y huellas del póster, video ligero y video completo del museo.
-const demos=[
- ['Conectada','Integración de sistemas','7a1f4c7e','8692b9be','1e4159f0'],
- ['Ve','Visión artificial','f97a717f','042a78cc','b2de13b6'],
- ['Habla','Agentes de voz','5b3182ca','0a0e8c5c','3f2e1ff0'],
- ['Propone','Generación de ideas','80601f03','74b5f23c','1f90bae7'],
- ['Toda la empresa','Automatización','c9fb3d38','626eed99','4cd8bea1']
-];
-let timeline=0,target=0,chapter=-1,work=-1,renderCloud,force=0,pressed=false,phase=0;
-const film=$('film'),full=$('full'),viewer=$('viewer'),page=$('page');
-const media='../../museo/media/obra-0';
-const fine=matchMedia('(hover:hover) and (pointer:fine)');
+let timeline=0,chapter=-1,renderCloud,force=0,pressed=false,phase=0;
+const page=$('page');
 function go(i){
  menu(false);
- const top=(document.documentElement.scrollHeight-innerHeight)*i/5;
+ const top=innerHeight*(chapterUnit*i+(i>1?trackLength:0));
  window.scrollTo({top,behavior:reduced.matches?'instant':'smooth'})
 }
 function control(parent,label,fn){
@@ -81,36 +72,6 @@ titles.forEach((title,i)=>{
  control('chapters',title,()=>go(i))
 });
 document.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>go(+b.dataset.go));
-function playback(){
- const visible=entered&&!document.hidden&&$('links').hidden&&!page.open;
- if(visible&&chapter===1&&!viewer.open&&!reduced.matches)film.play().catch(()=>{});
- else film.pause();
- if(document.hidden)full.pause()
-}
-function choose(i){
- if(work===i)return;
- work=i;
- const [label,,image,small]=demos[i],prefix=media+(i+2);
- film.poster=prefix+'-'+image+'.webp';film.src=prefix+'-s-'+small+'.mp4';
- $('preview').setAttribute('aria-label','Ver video de '+label);
- [...$('choices').children].forEach((b,j)=>b.setAttribute('aria-pressed',i===j));
- playback()
-}
-demos.forEach(([title,type],i)=>{
- const b=control('choices',title,()=>{if(i===work)view();else choose(i)});
- const caption=document.createElement('small');caption.textContent=type;b.append(caption);
- b.onpointerenter=()=>{if(fine.matches)choose(i)};
- b.onfocus=()=>{if(fine.matches)choose(i)}
-});
-function view(){
- if(work<0)return;
- full.poster=film.poster;full.src=media+(work+2)+'-'+demos[work][4]+'.mp4';
- $('filmTitle').textContent=demos[work][0];
- $('visit').href='../../museo/?obra='+(work+2)+'&ver';
- viewer.showModal();playback();full.play().catch(()=>{})
-}
-$('preview').onclick=view;
-viewer.onclose=()=>{full.pause();full.removeAttribute('src');full.load();playback()};
 function route(){
  const name=location.hash.slice(1);
  if(['nosotros','contacto'].includes(name)){
@@ -119,15 +80,13 @@ function route(){
   if(!page.open)page.showModal();
   page.scrollTop=0
  }else if(page.open)page.close();
- playback()
+
 }
-for(const d of [viewer,page]){
- d.querySelector('.close').onclick=()=>d.close();
- d.onclick=e=>{if(e.target===d)d.close()}
-}
+page.querySelector('.close').onclick=()=>page.close();
+page.onclick=e=>{if(e.target===page)page.close()};
 page.onclose=()=>{
  if(location.hash)history.replaceState(null,'',location.pathname+location.search);
- playback()
+
 };
 $('copy').onclick=async()=>{
  try{await navigator.clipboard.writeText('info@mindfultech.ec');$('copy').textContent='Copiado'}
@@ -135,7 +94,7 @@ $('copy').onclick=async()=>{
  setTimeout(()=>$('copy').textContent='Copiar correo',2000)
 };
 addEventListener('hashchange',route);
-document.addEventListener('visibilitychange',playback);
+
 const interact=$('interact');
 function hold(v){
  pressed=v;dirty=true;interact.setAttribute('aria-pressed',v);
@@ -152,7 +111,7 @@ window.addEventListener('pointerdown',e=>{
 for(const type of ['pointerup','pointercancel'])window.addEventListener(type,()=>{if(pressed)hold(false)});
 
 addEventListener('keydown',e=>{
- if(!entered||viewer.open||page.open||!$('links').hidden)return;
+ if(!entered||page.open||!$('links').hidden)return;
  if(e.key==='ArrowRight'||e.key==='ArrowLeft')go(Math.max(0,Math.min(5,chapter+(e.key==='ArrowRight'?1:-1))))
 });
 function compose(value){
@@ -166,8 +125,8 @@ function compose(value){
   });
   hold(false);interact.hidden=index<2||index>4||!renderCloud||reduced.matches;
   body.dataset.chapter=index;
-  if(index===1&&work<0)choose(0);
-  playback()
+
+
  }
  chapters.forEach((el,i)=>{
   const delta=i-value;
@@ -180,10 +139,41 @@ function compose(value){
  body.style.setProperty('--progress',Math.min(1,value));
  body.style.setProperty('--mark',1-ease((value-.12)/.78)+ease((value-4.3)/.7))
 }
-function scroll(){
- target=5*clamp(scrollY/Math.max(1,document.documentElement.scrollHeight-innerHeight));dirty=true
+// One continuous vertical track. Reserve scroll space for every frame.
+const frames=[...$('works').querySelectorAll('figure')];
+let track=0,trackTarget=0,trackLength=0,step=0,first=0,frameHeight=0;
+const narrow=matchMedia('(max-width:760px),(max-aspect-ratio:4/5)');
+function layout(){
+ const h=innerHeight,w=innerWidth;
+ const single=narrow.matches;
+ const width=single?Math.min(.81*w,.68*h):Math.min(.341*w,.85*h);
+ frameHeight=width*9/16;
+ first=single?.32*h:.238*h;
+ step=single?frameHeight+Math.max(78,h*.12):Math.max(frameHeight*.94,h*.36);
+ trackLength=(first+step*(frames.length-1)+frameHeight-h*.72)/h;
+ body.style.setProperty('--frame',width+'px');
+ if(entered)body.style.height=(8.8+trackLength)*h+'px';
+ scroll()
 }
-addEventListener('scroll',scroll,{passive:true});addEventListener('resize',scroll);
+const chapterUnit=1.56;
+function gallery(){
+ const scrollY=(track-chapterUnit)*innerHeight;
+ $('worksTitle').style.transform='translateY('+(-scrollY*.94)+'px)';
+ frames.forEach((el,i)=>{
+  const y=first+step*i-scrollY;
+  const depth=(y+frameHeight*.5)/innerHeight-.48;
+  const twist=reduced.matches?0:Math.min(1.35,Math.max(-1.35,depth*2));
+  const sign=i%2?1:-1;
+  el.style.transform='translate3d(0,'+y+'px,0) perspective(1250px) rotateY('+sign*twist*16+'deg) rotateX('+(-twist*6)+'deg) rotateZ('+(-sign*twist*2.6)+'deg)';
+  el.style.opacity=reduced.matches?1:ease((innerHeight-y)/(.26*innerHeight))*ease((y+frameHeight+60)/(.32*innerHeight));
+ })
+}
+function scroll(){
+ trackTarget=(5*chapterUnit+trackLength)*clamp(scrollY/Math.max(1,document.documentElement.scrollHeight-innerHeight));
+ dirty=true
+}
+addEventListener('resize',layout);
+addEventListener('scroll',scroll,{passive:true});
 reduced.onchange=()=>{chapter=-1;scroll()};
 function createProgram(gl,vertex,fragment){
   const p=gl.createProgram();
@@ -237,110 +227,8 @@ function background(gl){
   gl.disable(gl.DEPTH_TEST);gl.bindVertexArray(cloud);gl.drawArrays(gl.POINTS,0,1200)
  }
 }
-// The three branches and eight free nodes use the coordinates of the MindfulTech mark.
-function makeBrain(gl,program){
- const branches=[
-  [[141,136,0],[119,65,12],[165,22,-7],[114,18,2],[64,35,-5]],
-  [[156,91,9],[192,55,-6],[218,96,3],[195,143,10],[168,196,-5]],
-  [[84,95,3],[95,134,0],[46,133,-8],[33,58,7],[14,99,0]]
- ];
- const loose=[[113,113],[159,57],[187,101],[89,58],[60,70],[169,127],[19,129],[151,169]];
- const vertices=[],indices=[],tau=2*Math.PI;
- const xyz=([a,b,c=0])=>[(a-116)/46,(106-b)/46,c/32];
- function surface(rows,cols,sample){
-  const base=vertices.length/6;
-  for(let j=0;j<=rows;j++)for(let i=0;i<=cols;i++){
-   sample(j/rows,tau*i/cols);
-   if(i===cols||j===rows)continue;
-   const a=base+j*(cols+1)+i,b=a+cols+1;
-   indices.push(a,b,a+1,b,b+1,a+1)
-  }
- }
- function node(center,r){
-  surface(16,24,(f,t)=>{
-   const a=f*Math.PI,n=[Math.sin(a)*Math.cos(t),Math.cos(a),Math.sin(a)*Math.sin(t)];
-   vertices.push(...center.map((v,k)=>v+r*n[k]),...n)
-  })
- }
- function pipe(a,b){
-  const [dx,dy,dz]=b.map((v,k)=>v-a[k]);
-  const ang=Math.atan2(dy,dx),s=Math.sin(ang),c=Math.cos(ang);
-  const tilt=Math.atan2(dz,Math.hypot(dx,dy));
-  surface(1,16,(f,t)=>{
-   const u=Math.cos(t),v=Math.sin(t)*Math.sin(tilt);
-   const n=[-s*u-c*v,c*u-s*v,Math.sin(t)*Math.cos(tilt)];
-   vertices.push(...a.map((p,k)=>p+(b[k]-p)*f+.081*n[k]),...n)
-  })
- }
- for(const branch of branches)branch.map(xyz).forEach((p,i,list)=>{
-  node(p,.21);if(i)pipe(list[i-1],p)
- });
- loose.forEach(p=>node(xyz(p),.114));
- renderCloud=swarm(gl,createProgram,branches.map(path=>path.map(xyz)),loose.map(xyz));
- const shader=program(`
- layout(location=0) in vec3 position;
- layout(location=1) in vec3 normal;
- uniform vec2 lens;
- uniform float time;
- uniform vec4 pose;
- out vec3 N,V;
- void main(){
-  float turn=pose.x;
-  mat3 rot=mat3(cos(turn),0.,sin(turn),0.,1.,0.,-sin(turn),0.,cos(turn));
-  vec3 p=rot*position;
-  p.x+=pose.y;
-  p.y+=.06*sin(time*1.25);
-  p.z-=pose.z;
-  N=rot*normal;V=-p;
-  gl_Position=vec4(p.xy*lens+vec2(0.,pose.w)*(-p.z),-1.003*p.z-.16,-p.z);
- }`,`
- in vec3 N,V;
- uniform float time;
- uniform float opacity;
- out vec4 color;
- vec3 acesFilm(vec3 c){
-  return clamp((c*(2.51*c+.03))/(c*(2.43*c+.59)+.14),0.,1.);
- }
- void main(){
-  float alpha=opacity;
-  vec3 n=normalize(N),v=normalize(V),r=reflect(-v,n);
-  float rim=pow(1.-clamp(dot(n,v),0.,1.),2.3);
-  float shine=pow(max(dot(r,normalize(vec3(-.5,.72,.5))),0.),24.);
-  vec3 c=vec3(.012,.125,.15)*(.3+smoothstep(-.8,1.,r.y));
-  c+=vec3(.05,.46,.34)*pow(max(0.,dot(r,vec3(sin(time),cos(time),0.))),6.);
-  c+=vec3(.18,.82,.76)*rim+vec3(1.6)*shine;
-  c+=vec3(.18,.52,.55)*smoothstep(.76,.96,abs(r.y));
-  color=vec4(pow(acesFilm(c),vec3(.4545)),alpha);
- }`);
- const vao=gl.createVertexArray();gl.bindVertexArray(vao);
- const buffer=gl.createBuffer(),elements=gl.createBuffer();
- gl.bindBuffer(gl.ARRAY_BUFFER,buffer);
- gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(vertices),gl.STATIC_DRAW);
- for(let i=0;i<2;i++){
-  gl.enableVertexAttribArray(i);gl.vertexAttribPointer(i,3,gl.FLOAT,false,24,i*12)
- }
- gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,elements);
- gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,new Uint16Array(indices),gl.STATIC_DRAW);
- const lens=gl.getUniformLocation(shader,'lens'),time=gl.getUniformLocation(shader,'time');
- const pose=gl.getUniformLocation(shader,'pose'),opacity=gl.getUniformLocation(shader,'opacity');
- return (clock,u,arrival)=>{
-  const close=ease((u-4.3)/.7),leave=ease((u-.08)/.69);
-  const alpha=1-leave+close;
-  if(alpha<=0)return;
-  const w=gl.canvas.width,h=gl.canvas.height;
-  const span=Math.min(w*.79,h*(innerHeight<=520?.42:.49));
-  const focal=span*(3.93-.42*close);
-  const distance=9.6-6.8*(1-arrival)-5.6*leave*(1-close);
-  gl.useProgram(shader);gl.bindVertexArray(vao);
-  gl.uniform2f(lens,focal/w,focal/h);
-  gl.uniform1f(time,clock);gl.uniform1f(opacity,alpha);
-  gl.uniform4f(pose,x*.21+.16*Math.sin(clock*.7)+.66*(1-arrival)+.48*(leave-close),
-   .07*x,distance,.27+.055*close+.023*y);
-  gl.enable(gl.DEPTH_TEST);gl.drawElements(gl.TRIANGLES,indices.length,gl.UNSIGNED_SHORT,0)
- }
-}
 const canvas=$('neural');
-let ready=false,brain;
+let ready=false,robot;
 const nextFrame=()=>new Promise(resolve=>requestAnimationFrame(resolve));
 function report(value){
  $('percent').textContent=value+'%';
@@ -372,9 +260,10 @@ async function load(){
   draw=background(gl);
   report(74);
   await nextFrame();
-  brain=makeBrain(gl,(vs,fs)=>createProgram(gl,vs,fs));
+  renderCloud=swarm(gl,createProgram);
+  robot=makeRobot(gl,createProgram);
   report(88);
-  draw(0,0);renderCloud(0,2,0,0,0,0);brain(0,0,1);
+  draw(0,0);renderCloud(0,2,0,0,0,0);robot(0,0,1,0,0,0,true);
   await waitForGPU(gl);
   $('poster').hidden=true
  }else{
@@ -388,7 +277,7 @@ async function load(){
 }
 $('retry').onclick=()=>location.reload();
 canvas.addEventListener('webglcontextlost',()=>{
- draw=null;brain=null;renderCloud=null;interact.hidden=true;$('poster').hidden=false;dirty=true
+ draw=null;robot=null;renderCloud=null;interact.hidden=true;$('poster').hidden=false;dirty=true
 });
 load().catch(error=>{
  console.error(error);
@@ -399,15 +288,16 @@ load().catch(error=>{
 let previous=0;
 function frame(ms){
  requestAnimationFrame(frame);
- if(!entered||document.hidden||page.open||viewer.open||!$('links').hidden||(!dirty&&reduced.matches))return;
+ if(!entered||document.hidden||page.open||!$('links').hidden||(!dirty&&reduced.matches))return;
  const dt=Math.max(0,Math.min(.06,(ms-previous)/1000));previous=ms;dirty=false;
  const still=reduced.matches,age=Math.max(0,(ms-started)/1000);
- const zoom=still||!brain?1:ease(age/2.1);
- const last=timeline;
- timeline=still?Math.round(target):timeline+(target-timeline)*(1-Math.exp(-dt*10));
- if(Math.abs(target-timeline)<.0002)timeline=target;
- if(last!==timeline||chapter<0)compose(timeline);
-
+ const zoom=still||!robot?1:ease(age/1.85);
+ const last=track;
+ track=still?trackTarget:track+(trackTarget-track)*(1-Math.exp(-dt*10));
+ if(Math.abs(trackTarget-track)<.0002)track=trackTarget;
+ const u=track<chapterUnit?track/chapterUnit:Math.max(1,(track-trackLength)/chapterUnit);
+ timeline=still?Math.round(u):u;
+ if(last!==track||chapter<0){compose(timeline);if(Math.abs(timeline-1)<.7)gallery()}
  force+=(Number(pressed)-force)*(1-Math.exp(-dt*6));
  if(!still)phase+=dt*(6.2+force*7.5);
 
@@ -420,7 +310,7 @@ function frame(ms){
   if(t>=2.64)body.dataset.ready=''
  }
  draw?.(still?0:t,timeline);
- if(timeline>1.1&&timeline<4.9)renderCloud?.(still?0:t,timeline,x,y,force,phase);
- brain?.(still?0:t,timeline,zoom);
+ if(timeline>2.2&&timeline<4.9)renderCloud?.(still?0:t,timeline,x,y,force,phase);
+ robot?.(still?0:t,timeline,zoom,x,y,force,still);
 }
-scroll();requestAnimationFrame(frame);
+layout();requestAnimationFrame(frame);
