@@ -192,6 +192,14 @@ export function makeRobot(gl,compile){
   gl.uniformMatrix4fv(bones,false,poses);
   gl.uniform4f(lens,focal/ratio,focal,cx,cy);
   gl.uniform1f(opacity,alpha);gl.uniform1f(wake,.08+.92*smooth((arrival-.29)/.47));
-  gl.drawElements(gl.TRIANGLES,indices.length,gl.UNSIGNED_INT,0)
+  // Fade only the nearest surface so hidden joints and back faces stay hidden.
+  if(alpha<1){
+   gl.colorMask(false,false,false,false);
+   gl.drawElements(gl.TRIANGLES,indices.length,gl.UNSIGNED_INT,0);
+   gl.colorMask(true,true,true,true);
+   gl.depthFunc(gl.EQUAL)
+  }
+  gl.drawElements(gl.TRIANGLES,indices.length,gl.UNSIGNED_INT,0);
+  if(alpha<1)gl.depthFunc(gl.LESS)
  }
 }

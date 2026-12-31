@@ -66,7 +66,13 @@ main button{pointer-events:auto}
 @media(hover:hover) and (min-width:950px){#dots button:hover:after{content:attr(aria-label);position:absolute;right:100%;white-space:nowrap;background:#020c19dc;padding:9px 12px;border-radius:4px;font-size:11px}}
 main section:not(#lead){display:flex;justify-content:center;align-items:flex-start;flex-direction:column;padding:0 9vw;opacity:var(--opacity);transform:translateY(var(--shift));text-shadow:0 1px 20px #01081699}
 main section[inert] :is(button,a){pointer-events:none}
-#lead{background:linear-gradient(transparent 52%,#010712bd 72%,#01050bf2);opacity:calc(var(--reveal,0)*var(--opacity,1));transform:translateY(calc((1 - var(--reveal,0))*24px + var(--shift,0px)))}
+/* Keep the fade against the viewport edge while the copy rises. */
+#lead{
+ --rise:calc((1 - var(--reveal,0))*24px + var(--shift,0px));
+ background:linear-gradient(transparent calc(52% + var(--rise)),#010712bd calc(72% + var(--rise)),#01050bf2 calc(100% + var(--rise)));
+ opacity:calc(var(--reveal,0)*var(--opacity,1))
+}
+#lead > *{transform:translateY(var(--rise))}
 #dots{position:fixed;right:calc(var(--edge) + 8px);top:50%;transform:translateY(-50%);display:grid}
 #dots button{width:36px;height:clamp(30px,6vh,55px);display:grid;place-items:center}
 #dots button:before{content:'';background:#ffffff70;width:5px;aspect-ratio:1;border-radius:50%;transition:.3s}

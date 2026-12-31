@@ -52,7 +52,7 @@ document.addEventListener('visibilitychange',()=>{
 addEventListener('pointermove',e=>{
  if(e.pointerType==='mouse'&&!reduced.matches){px=e.clientX/innerWidth*2-1;py=e.clientY/innerHeight*2-1}
 },{passive:true});
-import {makeRobot} from './robot.js?v=bot1';
+import {makeRobot} from './robot.js?v=bot2';
 import {swarm} from './particulas.js?v=bot1';
 const titles=['MindfulTech','Proyectos seleccionados','La próxima pregunta','Tecnología y personas','En movimiento','Qué conectamos'];
 const chapters=[...main.querySelectorAll('section')];
