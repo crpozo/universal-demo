@@ -86,7 +86,7 @@ export async function crearEscena(canvas,{avisa=()=>{},suena=()=>{},gesto=()=>{}
  const esAlto=()=>ancho/alto<.86||(ancho<=800&&alto>530);
  const aPantalla=o=>{o.getWorldPosition(v1).project(camara);return[v1.x*.5+.5,v1.y*.5+.5,v1.z<1]};
  /** Mueve el agua y el humo entre dos puntos de la pantalla, en 0..1 con y hacia arriba. */
- const agita=(ax,ay,bx,by,dt)=>{const k=1/max(dt,.008),fx=(bx-ax)*k*ancho/alto,fy=(by-ay)*k,r=Math.hypot(fx,fy),t=min(1,r*.6);imagen.toca(ax,ay,bx,by,fx*52,fy*52,{radio:.0011+.0008*t,tinta:.05+.20*t})};
+ const agita=imagen.estela; // constantes en RASTRO, en fluido.js
  const soplo=(x,y,fx,fy,n=1)=>imagen.toca(x,y,x+.0005,y,fx,fy,{radio:.0030*n,tinta:.30});
  // zonas de clic
  const rayo=new THREE.Raycaster,pm=new THREE.Vector2;
