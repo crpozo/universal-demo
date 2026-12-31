@@ -28,7 +28,7 @@ La portada vive en `src/showroom/index.html`. En `src/showroom/cerebro/`, `viaje
 [Experiencia](https://crpozo.github.io/universal-demo/showroom/experiencia/) cuenta una historia continua con el robot de MindfulTech: portada, galería, carrera sobre un planeta apagado, golpe con rocas, planeta automatizado y portal final.
 
 - **Clic en el robot** (portada y final): reacciona con un gag distinto cada vez. Los gags están en `GAGS`, en `robot.js`.
-- **Mover el puntero**: agua y humo con una simulación de fluido (`fluido.js`), la mirada del robot y el sonido del roce.
+- **Mover el puntero**: agua y humo con una simulación de fluido (`fluido.js`) y la mirada del robot. No produce sonido.
 - **Mantener pulsado** (carrera, golpe y planeta): el robot acelera, las rocas se agitan o el planeta late, y la música se sumerge.
 - `?ligero` abre la versión sin 3D. Con «reducir movimiento» cada capítulo es una imagen fija.
 

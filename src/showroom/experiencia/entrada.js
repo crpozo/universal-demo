@@ -34,7 +34,7 @@ document.addEventListener('visibilitychange',()=>{
  sonido.pausa(document.hidden);
  dirty=true
 });
-// El puntero mueve la mirada del robot, el agua y el humo, y el sonido del roce.
+// El puntero mueve la mirada del robot, el agua y el humo, siempre en silencio.
 const cursor=$('cursor');let toque=null,sobreRobot=false;
 function puntero(e){
  const cx=e.clientX/innerWidth,cy=1-e.clientY/innerHeight,ahora=performance.now();
@@ -42,7 +42,7 @@ function puntero(e){
  if(entered&&escena&&!page.open&&$('links').hidden){
   if(toque&&ahora-toque.t<140){
    const dt=Math.max(.004,(ahora-toque.t)/1000),d=Math.hypot((cx-toque.x)*innerWidth,(cy-toque.y)*innerHeight);
-   if(d>.5){escena.agita(toque.x,toque.y,cx,cy,dt);sonido.roza(d/dt/2600)}
+   if(d>.5)escena.agita(toque.x,toque.y,cx,cy,dt)
   }
   toque={x:cx,y:cy,t:ahora};
   const libre=!e.target.closest('a,button,header,dialog');
